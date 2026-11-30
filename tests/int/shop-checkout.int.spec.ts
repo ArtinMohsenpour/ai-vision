@@ -12,6 +12,8 @@ let payload: Payload
 let customer: Customer
 let other: Customer
 let service: Service
+/** A service with order questions (design, hosting). */
+let questioned: Service
 let previousSettings: ShopSetting
 const stamp = randomUUID().slice(0, 8)
 const origin = 'http://localhost:3000'
@@ -27,6 +29,7 @@ function fakeStripe() {
       const id = `cs_test_${stamp}_${sessions.length}`
       return { id, url: `https://checkout.stripe.com/c/pay/${id}`, expiresAt: input.expiresAt }
     },
+    async expireCheckoutSession() {},
   }
   return { gateway, sessions }
 }
@@ -80,9 +83,46 @@ describe('checkout', () => {
           basePrice: 20000,
           baseDays: 7,
           extras: [
-            { title: 'CMS', price: 35000, days: 5 },
+            { title: 'CMS', price: 35000, days: 5, maintenanceSurcharge: 2000 },
             { title: 'AI chatbot', price: 45000, days: 4 },
           ],
+          maintenancePrice: 5000,
+          maintenancePlusPrice: 20000,
+          maintenancePlusHours: 2,
+        },
+        _status: 'published',
+      },
+    })
+    questioned = await payload.create({
+      collection: 'services',
+      data: {
+        slug: `shop-checkout-questions-${stamp}`,
+        sortOrder: 901,
+        title: 'Website with questions',
+        summary: 'Checkout test service with order questions.',
+        ordering: {
+          mode: 'order',
+          baseName: 'Simple website',
+          basePrice: 20000,
+          baseDays: 7,
+          questions: [
+            {
+              question: 'Design',
+              answers: [
+                { label: 'Simple design' },
+                { label: 'Custom design', price: 90000, days: 5 },
+              ],
+            },
+            {
+              question: 'Domain and hosting',
+              answers: [
+                { label: "I'll take care of it" },
+                { label: 'Hosting monthly', recurringPrice: 1500, interval: 'month' },
+                { label: 'Hosting yearly', recurringPrice: 15000, interval: 'year' },
+              ],
+            },
+          ],
+          extras: [{ title: 'CMS', price: 35000, days: 5 }],
         },
         _status: 'published',
       },
@@ -103,6 +143,7 @@ describe('checkout', () => {
       where: { id: { in: [customer.id, other.id] } },
     })
     await payload.delete({ collection: 'services', id: service.id })
+    await payload.delete({ collection: 'services', id: questioned.id })
     await settings({
       orderingEnabled: previousSettings.orderingEnabled,
       vatRate: previousSettings.vatRate,
@@ -123,6 +164,165 @@ describe('checkout', () => {
       },
     )
 
+  describe('order questions', () => {
+    const ids = () => {
+      const [design, hosting] = questioned.ordering!.questions!
+      return {
+        design: design.id!,
+        simple: design.answers![0].id!,
+        custom: design.answers![1].id!,
+        hosting: hosting.id!,
+        yearly: hosting.answers![2].id!,
+        cms: questioned.ordering!.extras![0].id!,
+      }
+    }
+    const startQuestioned = (stripe: StripeGateway, answers: Record<string, string>) =>
+      createCheckout(
+        { payload, stripe },
+        {
+          customer,
+          locale: 'en',
+          origin,
+          kind: 'new',
+          slug: questioned.slug,
+          extraIds: [ids().cms],
+          answers,
+          termsAccepted: true,
+        },
+      )
+
+    it('saves every answer on the order and charges only one-off answers', async () => {
+      const { design, custom, hosting, yearly, cms } = ids()
+      const { gateway, sessions } = fakeStripe()
+      const result = await startQuestioned(gateway, { [design]: custom, [hosting]: yearly })
+      expect(result).toEqual({ url: expect.stringContaining('https://checkout.stripe.com/') })
+      // Base, custom design, CMS and VAT on €1,450; the yearly hosting is not charged now.
+      expect(sessions[0].input.lines).toEqual([
+        { name: 'Simple website', amount: 20000 },
+        { name: 'Custom design', amount: 90000 },
+        { name: 'CMS', amount: 35000 },
+        { name: expect.stringContaining('VAT'), amount: 27550 },
+      ])
+      const saved = await order(sessions[0].input.reference.id)
+      expect(saved.snapshot).toMatchObject({ total: 172550, deliveryDays: 7 + 5 + 5 })
+      expect(saved.snapshot.extras?.map((extra) => extra.extraId)).toEqual([cms])
+      expect(
+        saved.snapshot.answers?.map(({ id: _id, ...answer }) => answer),
+      ).toEqual([
+        {
+          questionId: design,
+          question: 'Design',
+          answerId: custom,
+          answer: 'Custom design',
+          price: 90000,
+          days: 5,
+          recurringPrice: null,
+          recurringInterval: null,
+        },
+        {
+          questionId: hosting,
+          question: 'Domain and hosting',
+          answerId: yearly,
+          answer: 'Hosting yearly',
+          price: 0,
+          days: 0,
+          recurringPrice: 15000,
+          recurringInterval: 'year',
+        },
+      ])
+      const cancel = new URL(sessions[0].input.cancelUrl)
+      expect(cancel.searchParams.get('extras')).toBe(cms)
+      expect(cancel.searchParams.get('answers')).toBe(`${design}:${custom},${hosting}:${yearly}`)
+    })
+
+    it('reports a changed offer when a question is unanswered or an answer no longer exists', async () => {
+      const { design, custom, hosting } = ids()
+      const before = await newOrderId()
+      expect(await startQuestioned(fakeStripe().gateway, { [design]: custom })).toEqual({
+        error: 'offerChanged',
+      })
+      expect(
+        await startQuestioned(fakeStripe().gateway, { [design]: custom, [hosting]: 'removed' }),
+      ).toEqual({ error: 'offerChanged' })
+      expect(await newOrderId()).toBe(before)
+    })
+  })
+
+  it('saves the chosen maintenance plan on the order without charging it', async () => {
+    const { gateway, sessions } = fakeStripe()
+    const result = await createCheckout(
+      { payload, stripe: gateway },
+      {
+        customer,
+        locale: 'en',
+        origin,
+        kind: 'new',
+        slug: service.slug,
+        extraIds: extraIds(),
+        maintenance: 'basic',
+        termsAccepted: true,
+      },
+    )
+    expect(result).toEqual({ url: expect.stringContaining('https://checkout.stripe.com/') })
+    // The Stripe payment covers the one-off order only (base + extras + VAT).
+    expect(sessions[0].input.lines.reduce((sum, line) => sum + line.amount, 0)).toBe(119000)
+    const saved = await order((await newOrderId())!)
+    // Basic plan: €50 plus the CMS add-on (€20); the chatbot has none.
+    expect(saved.snapshot).toMatchObject({ maintenancePlan: 'basic', maintenanceMonthly: 7000 })
+    expect(sessions[0].input.cancelUrl).toContain('maintenance=basic')
+
+    await createCheckout(
+      { payload, stripe: fakeStripe().gateway },
+      {
+        customer,
+        locale: 'en',
+        origin,
+        kind: 'new',
+        slug: service.slug,
+        extraIds: [],
+        maintenance: 'plus',
+        termsAccepted: true,
+      },
+    )
+    expect((await order((await newOrderId())!)).snapshot).toMatchObject({
+      maintenancePlan: 'plus',
+      maintenanceMonthly: 20000,
+      maintenancePlusHours: 2,
+    })
+  })
+
+  it('reports a changed offer when the chosen plan is no longer offered', async () => {
+    await payload.update({
+      collection: 'services',
+      id: service.id,
+      data: { ordering: { maintenancePlusPrice: null } },
+    })
+    try {
+      const before = await newOrderId()
+      const result = await createCheckout(
+        { payload, stripe: fakeStripe().gateway },
+        {
+          customer,
+          locale: 'en',
+          origin,
+          kind: 'new',
+          slug: service.slug,
+          extraIds: [],
+          maintenance: 'plus',
+          termsAccepted: true,
+        },
+      )
+      expect(result).toEqual({ error: 'offerChanged' })
+      expect(await newOrderId()).toBe(before)
+    } finally {
+      await payload.update({
+        collection: 'services',
+        id: service.id,
+        data: { ordering: { maintenancePlusPrice: 20000 } },
+      })
+    }
+  })
+
   it('creates an order with a snapshot and opens a session at server prices', async () => {
     const { gateway, sessions } = fakeStripe()
     const result = await start(gateway, [extraIds()[0]])
@@ -133,7 +333,7 @@ describe('checkout', () => {
       locale: 'en',
       stripeCustomerId: `cus_test_${customer.id}`,
     })
-    const created = await order(sessions[0].input.orderId)
+    const created = await order(sessions[0].input.reference.id)
     expect(created).toMatchObject({
       status: 'awaiting_payment',
       paymentStatus: 'unpaid',
@@ -252,7 +452,7 @@ describe('checkout', () => {
       await start(gateway, [extraIds()[0]])
       expect(sessions[0].input.kind).toBe('deposit')
       expect(sessions[0].input.lines.map((line) => line.amount)).toEqual([16500, 3135])
-      const created = await order(sessions[0].input.orderId)
+      const created = await order(sessions[0].input.reference.id)
       expect(created.payments?.[0]).toMatchObject({ kind: 'deposit', amount: 19635 })
     } finally {
       await payload.update({

@@ -31,7 +31,7 @@ The company name is Rheino.
 - Content is localized (`de` default, `en`, German fallback). German URLs have no prefix (`/about`), English URLs start with `/en`; build links with next-intl's `Link` or `localizedPath()` (`src/i18n/routing.ts`). UI strings live in `messages/de.json` and `messages/en.json`.
 - Media is stored on local disk (server volume). Never store private files in `media`. PNG and JPEG uploads are converted to WebP (only WebP is stored); SVG is kept. Render images with `ResponsiveImage`/`MediaImage` (`src/components/site/media-image.tsx`), which use the generated WebP sizes.
 - Public pages are cached (ISR + one `website` cache tag). New collections or globals that the website reads need the `revalidate` hooks from `src/hooks/revalidate.ts`.
-- The website has a light and a dark theme. Use only the color tokens from `src/app/(frontend)/globals.css` (`bg-background`, `text-muted`, `border-border`, ...), never fixed colors, and check new UI in both themes.
+- The website has one dark theme (dark olive, cream text, sage accents; no theme switch). Use only the color tokens from `src/app/(frontend)/globals.css` (`bg-background`, `bg-tint`, `bg-surface`, `bg-chip`, `text-muted`, `border-border`, `shadow-card`, ...), never fixed colors. Layers step up from page → section panel → card.
 - GraphQL is turned off.
 
 ## Database and generated files

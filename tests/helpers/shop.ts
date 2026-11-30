@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { expect, type APIRequestContext } from '@playwright/test'
+import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
 import type { Service, ShopSetting } from '../../src/payload-types.js'
 import { getLocalTestPayload, seedTestUser } from './seedUser'
@@ -110,3 +110,35 @@ export const websiteOrdering = (): Ordering => ({
     },
   ],
 })
+
+/** Order questions for a website: design (one-off) and hosting (recurring). */
+export const projectQuestions = (): NonNullable<Ordering['questions']> => [
+  {
+    question: 'Design',
+    help: 'How should your website look?',
+    answers: [
+      { label: 'Simple design', description: 'Our proven layout with your colours and logo.' },
+      {
+        label: 'Custom design',
+        description: 'Designed from scratch for your brand.',
+        price: 90000,
+        days: 5,
+      },
+    ],
+  },
+  {
+    question: 'Domain and hosting',
+    help: 'Set-up is free, and so is the domain in the first year.',
+    answers: [
+      { label: "I'll take care of it" },
+      { label: 'Set it up for me, pay hosting monthly', recurringPrice: 1500, interval: 'month' },
+      { label: 'Set it up for me, pay hosting yearly', recurringPrice: 15000, interval: 'year' },
+    ],
+  },
+]
+
+/** Opens an order page and waits until the configurator reacts to clicks (after hydration). */
+export async function openOrderPage(page: Page, path: string) {
+  await page.goto(path)
+  await page.locator('[data-order-ready]').waitFor()
+}

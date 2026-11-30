@@ -25,6 +25,9 @@ export async function PortalOrder({
   const date = (value: string | null | undefined) =>
     value ? format.dateTime(new Date(value), { dateStyle: 'medium' }) : ''
   const { snapshot } = order
+  const answers = snapshot.answers ?? []
+  const oneOffAnswers = answers.filter((answer) => (answer.price ?? 0) > 0)
+  const recurringAnswers = answers.filter((answer) => (answer.recurringPrice ?? 0) > 0)
   const number = order.number ?? String(order.id)
   const balanceDue = balancePayable(order)
   const payments = [
@@ -89,11 +92,17 @@ export async function PortalOrder({
       <h3 className="mt-8 text-sm font-semibold tracking-wide text-muted uppercase">
         {t('items')}
       </h3>
-      <dl className="mt-3 space-y-1.5 text-sm">
+      <dl data-order-items="" className="mt-3 space-y-1.5 text-sm">
         <div className="flex justify-between gap-4">
           <dt>{snapshot.baseName}</dt>
           <dd className="tabular-nums">{euros(snapshot.basePrice)}</dd>
         </div>
+        {oneOffAnswers.map((answer) => (
+          <div key={answer.id ?? answer.answerId} className="flex justify-between gap-4 text-muted">
+            <dt>+ {answer.answer}</dt>
+            <dd className="tabular-nums">{euros(answer.price)}</dd>
+          </div>
+        ))}
         {(snapshot.extras ?? []).map((extra) => (
           <div key={extra.id ?? extra.extraId} className="flex justify-between gap-4 text-muted">
             <dt>+ {extra.title}</dt>
@@ -133,6 +142,55 @@ export async function PortalOrder({
           <dd>{t('deliveryDays', { days: snapshot.deliveryDays ?? 0 })}</dd>
         </div>
       </dl>
+      {answers.length > 0 && (
+        <div data-order-answers="" className="mt-6">
+          <h3 className="text-sm font-semibold tracking-wide text-muted uppercase">
+            {t('answers')}
+          </h3>
+          <dl className="mt-3 space-y-2 text-sm">
+            {answers.map((answer) => (
+              <div key={answer.id ?? answer.questionId}>
+                <dt className="text-muted">{answer.question}</dt>
+                <dd>{answer.answer}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+      {recurringAnswers.length > 0 && (
+        <div data-order-recurring="" className="mt-3 rounded-2xl bg-accent p-3 text-sm">
+          <dl className="space-y-1">
+            {recurringAnswers.map((answer) => (
+              <div
+                key={answer.id ?? answer.questionId}
+                className="flex flex-wrap justify-between gap-x-4 gap-y-1"
+              >
+                <dt>{answer.answer}</dt>
+                <dd className="font-semibold tabular-nums">
+                  {t(answer.recurringInterval === 'year' ? 'perYearPrice' : 'perMonthPrice', {
+                    price: euros(answer.recurringPrice),
+                  })}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-1 text-xs text-muted">{t('recurringBilled')}</p>
+        </div>
+      )}
+      {(snapshot.maintenancePlan === 'basic' || snapshot.maintenancePlan === 'plus') && (
+        <div data-order-maintenance="" className="mt-3 rounded-2xl bg-accent p-3 text-sm">
+          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
+            <span>{t('maintenance')}</span>
+            <span className="font-semibold tabular-nums">
+              {t('perMonth', {
+                plan: t(`maintenancePlans.${snapshot.maintenancePlan}`),
+                price: euros(snapshot.maintenanceMonthly),
+              })}
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-muted">{t('maintenanceBilled')}</p>
+        </div>
+      )}
 
       {payments.length > 0 && (
         <>

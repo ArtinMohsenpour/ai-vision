@@ -1,5 +1,53 @@
 {
+  "Contact": {
+    "eyebrow": "Contact",
+    "title": "Let’s talk about your project",
+    "detailsTitle": "Contact details",
+    "sample": "Example",
+    "channels": {
+      "email": "Email",
+      "phone": "Phone",
+      "whatsapp": "WhatsApp",
+      "address": "Office address"
+    },
+    "samples": {
+      "email": "hello@rheino.example",
+      "phone": "+49 221 XXX XXXX",
+      "whatsapp": "+49 15X XXXX XXXX",
+      "address": "Example Street 12\n50667 Cologne, Germany"
+    },
+    "languages": "We work with clients in German and English.",
+    "formTitle": "Send us a message",
+    "formIntro": "Tell us what you need and we’ll reply by email.",
+    "name": "Full name",
+    "namePlaceholder": "e.g. Alex Morgan",
+    "email": "Email address",
+    "emailPlaceholder": "alex@example.com",
+    "company": "Company",
+    "companyPlaceholder": "e.g. Morgan Studio",
+    "optional": "(optional)",
+    "topic": "What can we help with?",
+    "topicPlaceholder": "Select a topic",
+    "topics": {
+      "project": "A new project",
+      "existing": "An existing project",
+      "other": "Something else"
+    },
+    "message": "Your message",
+    "messagePlaceholder": "What would you like to build or improve? If you have a timeframe in mind, include it here.",
+    "privacyNote": "We use your details to handle your enquiry.",
+    "privacyLink": "Privacy policy",
+    "submit": "Send message",
+    "sending": "Please wait…",
+    "status": {
+      "sent": "Thanks for reaching out. Your message was sent and we’ll reply by email.",
+      "invalid": "Check your name, email address, topic and message. Please write at least 10 characters.",
+      "rateLimited": "You’ve sent several messages recently. Please try again in a few minutes.",
+      "unavailable": "Your enquiry could not be saved. Please try again or use one of the listed contact methods."
+    }
+  },
   "Meta": {
+    "sharingAlt": "Cologne skyline on the Rhine with the cathedral and Hohenzollern Bridge",
     "title": "Rheino",
     "description": "Software, websites and AI solutions for small businesses."
   },
@@ -19,8 +67,7 @@
     "language": "Language",
     "newTab": "opens in a new tab",
     "login": "Log in",
-    "account": "My account",
-    "theme": "Dark theme"
+    "account": "My account"
   },
   "Footer": {
     "email": "Email",
@@ -30,6 +77,7 @@
     "newTab": "opens in a new tab"
   },
   "Services": {
+    "compareServices": "Compare services",
     "readMore": "Learn more",
     "overview": "Services",
     "heroFeatures": "Service features",
@@ -38,7 +86,9 @@
     "offerExtras": "Optional extras",
     "offerExtrasHint": "You choose extras while configuring and see the price and delivery time right away.",
     "offerCustom": "Ask for a custom quote",
-    "offerClosed": "Online ordering is closed right now. Write to us and we will gladly send you a quote."
+    "offerClosed": "Online ordering is closed right now. Write to us and we will gladly send you a quote.",
+    "priceFacts": "Price and delivery",
+    "atAGlance": "At a glance"
   },
   "NotFound": {
     "title": "Page not found",
@@ -46,16 +96,24 @@
     "home": "Back to the home page"
   },
   "CustomerAuth": {
+    "accessNavigation": "Customer account access",
+    "businessDetails": "Business details",
+    "accessDetails": "Sign-in details",
+    "showConfirmation": "Show password confirmation",
+    "hideConfirmation": "Hide password confirmation",
+    "expiredResetTitle": "Get a new password reset link",
+    "enableLink": "Enable JavaScript and reopen the link from your email.",
+    "continueQuote": "Sign in to return to your quote request.",
     "panelTitle": "Cologne on the Rhine",
     "panelLabel": "Software and AI studio",
     "login": {
       "title": "Welcome back",
-      "body": "Sign in to your Rheino customer account.",
+      "body": "Sign in to see your orders, requests and payments.",
       "submit": "Sign in"
     },
     "signup": {
       "title": "Create your account",
-      "body": "Set up a Rheino account for your business.",
+      "body": "Create an account for your business, then verify your email address.",
       "submit": "Create account"
     },
     "forgot-password": {
@@ -74,7 +132,7 @@
       "submit": "Verify email"
     },
     "resendTitle": "Get a verification link",
-    "resendBody": "Enter your email address to request a new verification link.",
+    "resendBody": "Enter the email address for your account. The new link is valid for 24 hours.",
     "resend": "Send verification link",
     "checkInbox": "Check your inbox",
     "checkSpam": "It can take a few minutes. If the email hasn’t arrived, check your spam folder.",
@@ -147,6 +205,8 @@
     "factorSubmit": "Verify and sign in",
     "securityTitle": "Account security",
     "ordersTitle": "Your orders",
+    "requestsTitle": "Your requests",
+    "paymentsTitle": "Your payments",
     "continueOrder": "Sign in or create an account to finish your order. Your selection is saved and you'll come straight back to it."
   },
   "CustomerPortal": {
@@ -207,6 +267,8 @@
     "invalidCredentials": "Your current password could not be verified.",
     "secondFactorRequired": "Enter a code from your authenticator app or a recovery code.",
     "orders": "Orders",
+    "requests": "Requests",
+    "payments": "Payments",
     "ordersTitle": "Your orders",
     "ordersIntro": "Payments, status and delivery for everything you ordered.",
     "emptyTitle": "No orders yet",
@@ -262,18 +324,31 @@
     "balanceIntro": "The remaining balance is due now. You pay securely through Stripe.",
     "payRemaining": "Pay remaining {amount}",
     "redirecting": "Opening Stripe…",
-    "view": "View"
+    "view": "View",
+    "maintenance": "Maintenance from launch",
+    "maintenancePlans": {
+      "basic": "Maintenance",
+      "plus": "Maintenance Plus"
+    },
+    "perMonth": "{plan}: {price} / month",
+    "maintenanceBilled": "Billed monthly after launch, not part of this order.",
+    "answers": "Your answers",
+    "perMonthPrice": "{price} / month",
+    "perYearPrice": "{price} / year",
+    "recurringBilled": "Billed after launch, not part of this order."
   },
   "Shop": {
+    "pricingNavigation": "Pricing page sections",
     "gridLabel": "Services and prices",
     "priceOnRequest": "Price on request",
     "extrasTeaser": "+ {list}",
     "configure": "Configure",
     "requestQuote": "Request a quote",
+    "choosePackage": "Choose a package",
+    "orderSwitchLabel": "Order or request a quote",
     "configureAndOrder": "Configure and order",
     "from": "from",
     "orderTitle": "Order",
-    "breadcrumbPricing": "Pricing",
     "heading": "Configure {service}",
     "intro": "Start with the base package and add what your business needs.",
     "basePackage": "Base package",
@@ -309,6 +384,170 @@
     "signInTitle": "Sign in to order",
     "signInBody": "Your selection is saved. Sign in or create a free business account, and you'll come straight back here to pay.",
     "signIn": "Sign in",
-    "createAccount": "Create account"
+    "createAccount": "Create account",
+    "oneOff": "one-off",
+    "vatNone": "no VAT added (§19 UStG)",
+    "vatPlus": "plus {rate}% VAT",
+    "depositStart": "{percent}% deposit to start, the rest later",
+    "serviceDetails": "Service details",
+    "fewerExtras": "Show fewer extras",
+    "moreExtras": "+ {count, plural, one {# more extra} other {# more extras}}",
+    "orderOnline": "Order online",
+    "assuranceLabel": "What every price includes",
+    "assureFixed": "Fixed prices, no surprises",
+    "assureVatNone": "No VAT on top (§19 UStG)",
+    "assureVatPlus": "Net prices plus {rate}% VAT",
+    "assureStripe": "Secure payment by Stripe",
+    "assureExtras": "Extras any time",
+    "includedCount": "{count, plural, one {# point} other {# points}}",
+    "depositShort": "{percent}% deposit to start",
+    "maintenanceFrom": "Optional maintenance from {price} a month",
+    "maintenanceTitle": "Maintenance after launch",
+    "maintenanceIntro": "Optional. Billed monthly from launch, not charged with this order.",
+    "maintenanceNone": "No maintenance",
+    "maintenanceNoneText": "Changes on request for €120 per hour.",
+    "maintenanceBasic": "Maintenance",
+    "maintenanceBasicText": "Updates and security fixes, one small change (up to 30 minutes) free every month, further changes €80 per hour.",
+    "maintenanceStart": "{price} base",
+    "maintenanceAddOn": "+{price} {title}",
+    "maintenancePlus": "Maintenance Plus",
+    "maintenancePlusBadge": "All extras covered",
+    "maintenancePlusText": "Covers every extra, with up to {hours, plural, one {# hour} other {# hours}} of changes free every month. Further changes €80 per hour.",
+    "maintenancePlusTextNoHours": "Covers every extra. Further changes €80 per hour.",
+    "perMonth": "{price} / month",
+    "maintenanceSummary": "{plan} from launch",
+    "stepProject": "Your project",
+    "stepProjectIntro": "A few questions so the price fits your situation.",
+    "answerFree": "No extra cost",
+    "perYear": "{price} / year",
+    "answerQuestionsFirst": "Please answer the questions in step 1 first.",
+    "questionMissing": "Please choose an answer.",
+    "afterLaunch": "After launch",
+    "afterLaunchNote": "Billed after launch, not charged now."
+  },
+  "QuoteRequests": {
+    "title": "Your requests",
+    "intro": "Track your quote requests and read replies from Rheino.",
+    "emptyTitle": "No requests yet",
+    "emptyBody": "Pick a service and request a quote. You will find the answer here.",
+    "browseServices": "See services",
+    "sentOn": "Sent on {date}",
+    "view": "View",
+    "viewRequest": "View request {number}",
+    "back": "All requests",
+    "heading": "Request {number}",
+    "thanks": "Thank you. We received your request and will answer in your account.",
+    "status": {
+      "new": "Received",
+      "in_review": "In review",
+      "answered": "Answered",
+      "declined": "Not possible"
+    },
+    "answers": "Your answers",
+    "submission": "Your submission",
+    "description": "Your description",
+    "reply": "Our answer",
+    "repliedOn": "Answered on {date}",
+    "noReply": "We are checking your request and will answer in your account.",
+    "noReplyClosed": "No reply was added.",
+    "bills": "Payment requests",
+    "billLabel": "Payment request {number}",
+    "openBill": "View"
+  },
+  "Bills": {
+    "title": "Your payments",
+    "intro": "View payment requests from Rheino and pay your outstanding balance.",
+    "groups": {
+      "open": "Open payments",
+      "history": "Payment history"
+    },
+    "emptyTitle": "No payment requests yet",
+    "emptyBody": "When we send you a payment request, for example after a quote, you will find it here.",
+    "sentOn": "Sent on {date}",
+    "view": "View",
+    "viewBill": "View payment request {number}",
+    "back": "All payments",
+    "number": "Payment request {number}",
+    "invoiceNumber": "Invoice no. {number}",
+    "status": {
+      "open": "Open",
+      "processing": "Payment processing",
+      "partly_paid": "Partly paid",
+      "paid": "Paid",
+      "paidOn": "Paid on {date}",
+      "refunded": "Refunded",
+      "partially_refunded": "Partly refunded",
+      "cancelled": "Cancelled"
+    },
+    "cancelled": "This payment request was cancelled. Nothing is due.",
+    "cancelledRefund": "This payment request was cancelled. We will refund your payment.",
+    "lines": "Items",
+    "summary": "Payment summary",
+    "workDate": "Date of the work: {date}",
+    "hourly": "{hours} × {rate}",
+    "fixed": "Fixed price",
+    "subtotal": "Subtotal (net)",
+    "vat": "VAT {rate}%",
+    "total": "Total",
+    "paid": "Paid",
+    "refunded": "Refunded",
+    "balanceDue": "Balance due",
+    "reverseCharge": "No VAT: the recipient owes the tax (reverse charge)",
+    "vatNote": {
+      "zero": "VAT rate for this payment request: 0%.",
+      "none": "No VAT charged (small business, § 19 UStG).",
+      "standard": "All prices net plus 19% VAT."
+    },
+    "requestTitle": "Your request",
+    "requestLink": "Request {number}",
+    "paymentsTitle": "Payment activity",
+    "paymentKind": {
+      "stripe": "Online payment",
+      "bank_transfer": "Bank transfer",
+      "other": "Other payment"
+    },
+    "billingTitle": "Billing details",
+    "payIntro": "Secure payment through Stripe.",
+    "pay": "Pay {amount}",
+    "tooSmall": "The remaining amount is too small to pay online. We'll get in touch.",
+    "redirecting": "Opening Stripe…",
+    "errors": {
+      "notFound": "We couldn't find this payment request.",
+      "nothingDue": "Nothing is due on this payment request right now."
+    }
+  },
+  "Quote": {
+    "title": "Request a quote",
+    "heading": "Request a quote for {service}",
+    "intro": "Tell us what you need. We check your request and send you a quote that fits, right to your account.",
+    "describeTitle": "Describe your project",
+    "describeLabel": "What do you need, and is there anything special?",
+    "describeHint": "For example your goals, scope, preferred date or examples you like. {min, number} to {max, number} characters.",
+    "count": "{count, number} / {max, number} characters",
+    "tooShort": "Please write at least {min, number} characters.",
+    "tooLong": "Please shorten it to {max, number} characters or fewer.",
+    "sendTitle": "Send",
+    "note": "No payment now. We check your request and answer in your account.",
+    "send": "Send request",
+    "sending": "Sending…",
+    "signInTitle": "Sign in to send your request",
+    "signInBody": "Your answers and text stay saved in this browser. Sign in or create a free business account, and you'll come straight back here.",
+    "errors": {
+      "offerChanged": "The questions for this service just changed. Check your answers and send again.",
+      "descriptionLength": "Your description needs {min, number} to {max, number} characters.",
+      "rateLimited": "Too many requests in a short time. Please try again later.",
+      "unavailable": "Your request couldn't be sent right now. Try again later or contact us."
+    }
+  },
+  "Content": {
+    "included": "Included",
+    "notIncluded": "Not included",
+    "recommended": "Recommended",
+    "faqTopics": "Topics",
+    "stepsOverview": "All steps at a glance",
+    "stepOf": "Step {step} of {total}",
+    "stepYourPart": "Your part",
+    "stepOurPart": "Our part",
+    "stepResult": "You get"
   }
 }

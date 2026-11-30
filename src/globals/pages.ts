@@ -9,6 +9,7 @@ import { revalidateGlobal } from '@/hooks/revalidate'
 import { localizedPath } from '@/i18n/routing'
 import { ADMIN_GROUPS, CMS_VERSION_LIMIT } from '@/lib/cms'
 import { websitePages, type WebsitePageSlug } from '@/lib/pages'
+import { imagesOnly } from '@/lib/media'
 
 // Sidebar labels where the admin needs more context than the public page name.
 const adminLabels: Partial<Record<WebsitePageSlug, string>> = {
@@ -29,6 +30,7 @@ const headingTab = (slug: WebsitePageSlug): Tab =>
             label: 'Hero artwork',
             type: 'upload',
             relationTo: 'media',
+            filterOptions: imagesOnly,
             localized: true,
             admin: { description: 'Optional. Leave empty to use the Rhine landscape behind the wordmark and service links.' },
           },
@@ -48,7 +50,7 @@ export const PageGlobals: GlobalConfig[] = websitePages.map(({ slug, path, en })
     label: adminLabels[slug] ?? en,
     admin: {
       group: ADMIN_GROUPS.pages,
-      description: `Page at ${url} (German) and ${localizedPath('en', url)} (English). Save a draft while editing, then publish. Switch the language at the top.`,
+      description: `Page at ${localizedPath('de', url) || '/'} (German) and ${localizedPath('en', url)} (English). Save a draft while editing, then publish. Switch the language at the top.`,
     },
     access: { read: publishedOrAdmin, update: isAdmin, readVersions: isAdmin },
     hooks: { beforeOperation: [protectGlobalDrafts], afterChange: [revalidateGlobal] },

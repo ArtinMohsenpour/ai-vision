@@ -8,11 +8,11 @@ import { IMAGE_SIZES, MAX_IMAGE_SIDE, MEDIA_MIME_TYPES, mediaResponseHeaders, we
 /** Public website images only. Stored on the server's disk; never store private files here. */
 export const Media: CollectionConfig = {
   slug: 'media',
-  labels: { singular: 'Image', plural: 'Media library' },
+  labels: { singular: 'Image or video', plural: 'Media library' },
   admin: {
     group: ADMIN_GROUPS.content,
     description:
-      'Public website images: PNG, JPEG, WebP or SVG. Photos are converted to WebP and resized automatically. Never upload private documents here.',
+      'Public website images (PNG, JPEG, WebP or SVG) and short videos (MP4 or WebM) for the order page previews. Photos are converted to WebP and resized automatically; videos are stored as uploaded, so keep them short and small. Never upload private documents here.',
   },
   access: {
     read: anyone,
@@ -27,12 +27,12 @@ export const Media: CollectionConfig = {
   fields: [
     {
       name: 'alt',
-      label: 'Image description (alt text)',
+      label: 'Description (alt text)',
       type: 'text',
       required: true,
       localized: true,
       maxLength: 300,
-      admin: { description: 'Describe what the image shows, for screen readers and search engines.' },
+      admin: { description: 'Describe what the image or video shows, for screen readers and search engines.' },
     },
   ],
   upload: {

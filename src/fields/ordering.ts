@@ -17,6 +17,46 @@ export const EXTRA_ICONS = [
 ] as const
 export type ExtraIcon = (typeof EXTRA_ICONS)[number]
 
+const offersMaintenance = (_: unknown, sibling: Record<string, unknown>) =>
+  sibling?.mode === 'order' || sibling?.mode === 'quote'
+
+/**
+ * Monthly maintenance (net, cents), all optional:
+ * - Maintenance: the starting price, shown as "from" on the package; chosen extras can add
+ *   their "Maintenance add-on".
+ * - Maintenance Plus: one price that covers every extra, with free hours of changes a month.
+ * Customers pick a plan on the order page; it is saved on the order and billed after launch.
+ */
+function maintenanceFields(): Field {
+  const basic = moneyField('maintenancePrice', {
+    label: 'Maintenance from (net, per month)',
+    required: false,
+    description:
+      'Basic plan. Shown as "from … a month"; extras with a maintenance add-on raise it. Empty = by arrangement.',
+  })
+  const plus = moneyField('maintenancePlusPrice', {
+    label: 'Maintenance Plus (net, per month)',
+    required: false,
+    description: 'Optional. Covers every extra. Empty = no Plus plan for this service.',
+  })
+  return {
+    type: 'row',
+    admin: { condition: offersMaintenance },
+    fields: [
+      basic,
+      plus,
+      {
+        name: 'maintenancePlusHours',
+        label: 'Free hours a month with Plus',
+        type: 'number',
+        min: 0,
+        max: 40,
+        admin: { description: 'Changes up to this many hours a month are included in Plus.' },
+      },
+    ],
+  }
+}
+
 const ordersOnline = (data: Record<string, unknown> | undefined) => data?.mode === 'order'
 const showWhenOrdering = {
   condition: (_: unknown, sibling: Record<string, unknown>) => ordersOnline(sibling),
@@ -58,6 +98,113 @@ function daysField(
         : 'Enter whole working days between 0 and 365.'
     },
     admin: { description },
+  }
+}
+
+/**
+ * Answer prices only count for online orders; the quote form shows no prices, so the admin hides
+ * them for quote services. `data` is the whole service, so the condition reads its ordering mode.
+ */
+const pricedAnswers = {
+  condition: (data: Record<string, unknown> | undefined) =>
+    ordersOnline(data?.ordering as Record<string, unknown> | undefined),
+}
+
+/**
+ * Questions on the order page ("Your project") and the quote form, asked before the extras. On the
+ * order page each answer can add a one-off price and working days (paid at checkout) and/or a
+ * recurring price such as hosting (saved on the order and billed after launch, never charged at
+ * checkout).
+ */
+function questionsField(): Field {
+  return {
+    name: 'questions',
+    type: 'array',
+    maxRows: 6,
+    admin: {
+      condition: (_: unknown, sibling: Record<string, unknown>) =>
+        sibling?.mode === 'order' || sibling?.mode === 'quote',
+      description:
+        'Asked first on the order page and the quote form; the customer must answer each one. Drag to reorder. Switch off "Active" to hide a question without deleting it.',
+      components: { RowLabel: rowLabel(['question'], 'Question') },
+    },
+    fields: [
+      {
+        type: 'row',
+        fields: [
+          {
+            name: 'question',
+            type: 'text',
+            required: true,
+            localized: true,
+            maxLength: 120,
+            admin: { description: 'For example "Domain and hosting".' },
+          },
+          { name: 'active', type: 'checkbox', defaultValue: true },
+        ],
+      },
+      {
+        name: 'help',
+        type: 'text',
+        localized: true,
+        maxLength: 200,
+        admin: { description: 'Optional line under the question.' },
+      },
+      {
+        name: 'answers',
+        type: 'array',
+        // Required: without it Payload accepts an empty list despite minRows.
+        required: true,
+        minRows: 2,
+        maxRows: 6,
+        admin: { components: { RowLabel: rowLabel(['label'], 'Answer') } },
+        fields: [
+          { name: 'label', type: 'text', required: true, localized: true, maxLength: 80 },
+          {
+            name: 'description',
+            type: 'text',
+            localized: true,
+            maxLength: 200,
+            admin: { description: 'Optional line under the answer.' },
+          },
+          {
+            type: 'row',
+            admin: pricedAnswers,
+            fields: [
+              moneyField('price', {
+                label: 'One-off price (net)',
+                required: false,
+                description: 'Paid at checkout. Empty = no extra cost.',
+              }),
+              daysField('days', 'Extra working days', () => false, 'Added to the delivery time.'),
+            ],
+          },
+          {
+            type: 'row',
+            admin: pricedAnswers,
+            fields: [
+              moneyField('recurringPrice', {
+                label: 'Recurring price (net)',
+                required: false,
+                description:
+                  'For example hosting. Saved on the order and billed after launch, not charged at checkout.',
+              }),
+              {
+                // Short name: Postgres limits enum names to 63 characters.
+                name: 'interval',
+                label: 'Billed',
+                type: 'select',
+                defaultValue: 'month',
+                options: [
+                  { label: 'per month', value: 'month' },
+                  { label: 'per year', value: 'year' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
   }
 }
 
@@ -146,6 +293,8 @@ export const orderingTab: Tab = {
             },
           ],
         },
+        maintenanceFields(),
+        questionsField(),
         {
           name: 'extras',
           type: 'array',
@@ -170,6 +319,12 @@ export const orderingTab: Tab = {
               fields: [
                 moneyField('price', { label: 'Price (net)' }),
                 daysField('days', 'Extra working days', () => true, 'Added to the delivery time.'),
+                moneyField('maintenanceSurcharge', {
+                  label: 'Maintenance add-on (per month)',
+                  required: false,
+                  description:
+                    'Optional. Added to the basic maintenance plan when this extra is chosen.',
+                }),
                 { name: 'active', type: 'checkbox', defaultValue: true },
               ],
             },
@@ -191,10 +346,12 @@ export const orderingTab: Tab = {
                 includesField('includes', 'What you get', 'Short points shown with check marks.'),
                 {
                   name: 'image',
+                  label: 'Image or video',
                   type: 'upload',
                   relationTo: 'media',
                   admin: {
-                    description: 'Optional image or screenshot. Without one, the icon is shown.',
+                    description:
+                      'Optional image, screenshot or short video (MP4/WebM, plays muted in a loop). Without one, the icon is shown.',
                   },
                 },
                 {

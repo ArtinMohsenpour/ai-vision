@@ -7,7 +7,7 @@ import type { VatRate } from './types'
  * What a "Package and price" content item shows for a service (src/components/site/offer.tsx):
  * - `order`: online ordering is open; the button leads to the order page.
  * - `inquiry`: the service is set up for ordering but the shop is closed; same package and
- *   prices, with a contact button instead.
+ *   prices, with a button to the service's quote page instead.
  * - `quote`: "price on request" with a quote button.
  * Null when the service has no ordering (or incomplete ordering settings).
  */

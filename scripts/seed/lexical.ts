@@ -1,11 +1,12 @@
 /**
  * Minimal Markdown-like text → Lexical JSON for seeded content.
  * Blocks are separated by blank lines: `## ` heading (also `### `), lines starting with `- ` form a
- * bullet list, anything else is a paragraph. `**bold**` is supported inside text.
+ * bullet list, anything else is a paragraph. `**bold**` and `[label](/path)` links are supported
+ * inside text.
  */
 const base = { direction: 'ltr' as const, format: '' as const, indent: 0, version: 1 }
 
-function inline(text: string) {
+function textNodes(text: string) {
   return text
     .split(/(\*\*[^*]+\*\*)/)
     .filter(Boolean)
@@ -20,6 +21,26 @@ function inline(text: string) {
         mode: 'normal',
         style: '',
       }
+    })
+}
+
+// Links use site paths without the language prefix, like links an editor types in the admin.
+function inline(text: string): Record<string, unknown>[] {
+  return text
+    .split(/(\[[^\]]+\]\([^)\s]+\))/)
+    .filter(Boolean)
+    .flatMap((part): Record<string, unknown>[] => {
+      const link = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/)
+      if (!link) return textNodes(part)
+      return [
+        {
+          ...base,
+          type: 'link',
+          version: 3,
+          fields: { linkType: 'custom', url: link[2], newTab: false },
+          children: textNodes(link[1]),
+        },
+      ]
     })
 }
 

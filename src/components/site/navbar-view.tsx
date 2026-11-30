@@ -10,7 +10,6 @@ import { BrandLogo } from './brand-logo'
 import { buttonClass, CmsLink } from './cms-link'
 import { LanguageSwitcher } from './language-switcher'
 import { isPublicMedia, Logo } from './media-image'
-import { ThemeToggle } from './theme'
 import { useCustomerSession } from './use-customer-session'
 
 type NavbarLabels = Record<
@@ -22,8 +21,7 @@ type NavbarLabels = Record<
   | 'language'
   | 'newTab'
   | 'login'
-  | 'account'
-  | 'theme',
+  | 'account',
   string
 >
 type Item = NonNullable<Navbar['items']>[number]
@@ -334,7 +332,6 @@ export function NavbarView({ navbar, labels }: { navbar: Navbar | null; labels: 
           </ul>
           <div className="ml-auto flex items-center gap-2 max-[359px]:gap-1.5">
             <LanguageSwitcher label={labels.language} />
-            <ThemeToggle label={labels.theme} />
             <div className="hidden items-center gap-2 pl-1 lg:flex">
               <Actions buttons={buttons} variant="bar" authenticated={authenticated} {...shared} />
             </div>

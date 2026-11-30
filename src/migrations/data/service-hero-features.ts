@@ -40,6 +40,8 @@ export const initialServiceHeroFeatures = {
     ['Schrittweise Umsetzung', 'Delivery in stages'],
     ['Wartung nach dem Start', 'Maintenance after launch'],
   ],
+  // Web3 was replaced by the online shop (scripts/seed/online-shop.ts). Its rows stay because
+  // applied migrations read this list; no new service uses them.
   web3: [
     ['Blockchain-Beratung', 'Blockchain consulting'],
     ['Machbarkeitsprüfung', 'Feasibility assessment'],

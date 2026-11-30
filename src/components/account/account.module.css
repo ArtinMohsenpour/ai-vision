@@ -2,111 +2,127 @@
 .formTheme {
   --auth-error-font: 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
   --auth-feedback-ease: cubic-bezier(0.22, 0.8, 0.3, 1);
-  --auth-rule: light-dark(#286477, #a8daec);
+  --auth-rule: var(--hero-current);
 }
 
 .shell {
   display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-  max-width: 61rem;
-  margin: clamp(1.5rem, 5vw, 4rem) auto;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  max-width: 64rem;
+  margin: clamp(1.5rem, 4.5vw, 4rem) auto;
   border: 1px solid var(--border);
-  border-radius: clamp(1.2rem, 3vw, 2rem);
+  border-radius: 1.75rem;
   overflow: hidden;
-  background: var(--surface);
-  box-shadow: 0 22px 55px color-mix(in srgb, var(--foreground) 7%, transparent);
+  background: var(--tint);
+  box-shadow: var(--card-shadow);
 }
 
-.landscape {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 2rem;
-  padding: clamp(1.65rem, 4vw, 3rem);
-  color: var(--hero-pearl);
-  background:
-    linear-gradient(
-      165deg,
-      color-mix(in srgb, var(--hero-stage) 50%, transparent),
-      color-mix(in srgb, var(--hero-stage) 10%, transparent) 40%,
-      var(--hero-stage) 100%
-    ),
-    url('/hero/rhine-landscape-phone.webp') center 64% / cover var(--hero-stage);
-}
-
-.brand {
-  width: 7.5rem;
-  height: auto;
-}
-
-.panelCopy {
-  max-width: 22rem;
-}
-
-.location {
-  display: inline-block;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 48%, transparent);
-  padding-bottom: 0.55rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-}
-
-.panelTitle {
-  margin-top: 1rem;
-  font:
-    400 clamp(2.7rem, 5vw, 4.3rem) / 0.99 Georgia,
-    serif;
-  letter-spacing: -0.065em;
-  text-wrap: balance;
+.shell[data-compact='true'] {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 32rem;
+  padding: 0.5rem;
 }
 
 .content {
   min-width: 0;
-  padding: clamp(1.5rem, 4.1vw, 3.35rem);
   align-content: center;
+  padding: clamp(1.5rem, 4vw, 3.25rem);
+}
+
+.landscape {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-content: start;
+  min-height: 27rem;
+  color: var(--hero-pearl);
+  background: var(--hero-stage);
+}
+
+.landscape::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--hero-stage) 85%, transparent),
+      transparent 55%
+    ),
+    url('/hero/rhine-landscape-phone.webp') 15% center / cover;
+}
+
+.panelCopy {
+  padding: clamp(2rem, 4vw, 3.25rem) 1rem 1rem;
+  text-align: center;
+}
+
+.panelTitle {
+  font:
+    italic 400 clamp(1.85rem, 3.25vw, 3.1rem) / 1.1 Didot,
+    'Bodoni MT',
+    Georgia,
+    serif;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+
+.location {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .switcher {
-  display: inline-grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.2rem;
-  padding: 0.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.22rem;
+  margin-bottom: 1.75rem;
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 999px;
-  margin-bottom: 1.45rem;
-  font-size: 0.82rem;
-  font-weight: 650;
+  border-radius: 0.95rem;
 }
 
 .switcher a {
-  padding: 0.47rem 0.85rem;
-  border-radius: 999px;
+  display: grid;
+  min-height: 2.75rem;
+  place-items: center;
+  padding-inline: 0.5rem;
+  border-radius: 0.68rem;
   text-align: center;
+  font-size: 0.87rem;
+  font-weight: 650;
   color: var(--muted);
+}
+
+.switcher a:hover {
+  color: var(--foreground);
 }
 
 .switcher a[aria-current='page'] {
   background: var(--surface);
   color: var(--foreground);
-  box-shadow: 0 1px 4px color-mix(in srgb, var(--foreground) 17%, transparent);
+  box-shadow: var(--card-shadow);
 }
 
 .title {
-  font-size: clamp(1.8rem, 4vw, 2.75rem);
-  line-height: 1.08;
-  letter-spacing: -0.048em;
-  font-weight: 660;
+  font:
+    600 clamp(1.9rem, 3.6vw, 2.8rem) / 1.07 'Avenir Next',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.052em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
 .intro {
-  margin-top: 0.65rem;
+  margin-top: 0.6rem;
   color: var(--muted);
-  line-height: 1.55;
+  font-size: 0.96rem;
+  line-height: 1.5;
   text-wrap: pretty;
 }
 
@@ -118,10 +134,38 @@
   margin-top: 1.55rem;
 }
 
-.fieldRow {
+.fieldRow,
+.passwordPair {
   display: grid;
   gap: 0.75rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.formGroup {
+  display: grid;
+  min-width: 0;
+  gap: 0.85rem;
+}
+
+.formGroup legend,
+.groupTitle {
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--hero-current);
+}
+
+.formGroup legend {
+  margin-bottom: 0.7rem;
+}
+
+.groupTitle {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  margin-bottom: -0.35rem;
+}
+
+.content .passwordRules {
+  margin-top: -0.3rem;
 }
 
 .field {
@@ -138,6 +182,11 @@
   margin-bottom: 0.35rem;
   font-size: 0.86rem;
   font-weight: 620;
+}
+
+.labelRow:has(.forgotLink) {
+  align-items: center;
+  margin-bottom: 0.65rem;
 }
 
 .optionalLabel {
@@ -165,8 +214,17 @@
   padding-right: 3rem;
 }
 
+.content .inputWrap input:not([aria-invalid='true']) {
+  border-color: color-mix(in srgb, var(--muted) 46%, var(--border));
+}
+
 .inputWrap input[aria-invalid='true'] {
   border-color: color-mix(in srgb, var(--error-accent) 55%, var(--border));
+}
+
+.content .inputWrap input[aria-invalid='true'] {
+  border-color: var(--error-accent);
+  background: color-mix(in srgb, var(--error-accent) 5%, var(--background));
 }
 
 .reveal {
@@ -228,6 +286,10 @@
   transition:
     opacity 135ms ease,
     translate 240ms var(--auth-feedback-ease);
+}
+
+.content .fieldError {
+  font-weight: 500;
 }
 
 .feedback[data-visible='true'] .fieldError {
@@ -354,10 +416,21 @@
   margin-left: 1.6rem;
 }
 
-.content a:not(.secondary, .switcher a) {
+.content a:not(.secondary, .recoveryAction, .switcher a, .forgotLink) {
   color: var(--primary);
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+.forgotLink {
+  color: var(--primary);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.forgotLink:hover,
+.forgotLink:focus-visible {
+  text-decoration: underline;
 }
 
 .content :is(a, input, button):focus-visible {
@@ -365,11 +438,16 @@
   outline-offset: 3px;
 }
 
+.content .inputWrap input:focus-visible {
+  outline-offset: -2px;
+}
+
 .content .inputWrap input[aria-invalid='true']:focus-visible {
   outline-color: var(--error-accent);
 }
 
 .submit,
+.recoveryAction,
 .secondary {
   display: flex;
   align-items: center;
@@ -383,12 +461,18 @@
   cursor: pointer;
 }
 
-.submit {
+.submit,
+.recoveryAction {
   width: 100%;
   background: var(--primary);
   color: var(--primary-foreground);
 }
 
+.recoveryAction {
+  margin-top: 1.2rem;
+}
+
+.recoveryAction:hover,
 .submit:hover:not(:disabled) {
   background: color-mix(in srgb, var(--primary) 86%, var(--foreground));
 }
@@ -446,7 +530,21 @@
 }
 
 .success {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
   background: var(--accent);
+}
+
+.success svg {
+  flex: none;
+  color: var(--primary);
+}
+
+.recipient {
+  margin-top: 0.65rem;
+  overflow-wrap: anywhere;
+  font-weight: 650;
 }
 
 .inbox .help {
@@ -492,12 +590,35 @@
 
 @media (max-width: 760px) {
   .shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     max-width: 32rem;
+    border-radius: 1.25rem;
+  }
+
+  .shell[data-compact='true'] {
+    padding: 0;
   }
 
   .landscape {
     display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .content {
+    padding: 1.35rem 1.15rem;
+  }
+  .switcher {
+    margin-bottom: 1.35rem;
+  }
+  .passwordPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 360px) {
+  .fieldRow {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

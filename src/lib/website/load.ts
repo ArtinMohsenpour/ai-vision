@@ -126,18 +126,22 @@ export const loadService = cached(
   },
 )
 
-/** True when any section of the page contains a service-cards item. */
-export function usesServiceCards(sections: WebsitePage['sections']) {
+/** True when any section of the page contains a content item of this type. */
+export function usesContentType(sections: WebsitePage['sections'], type: string) {
   return Boolean(
     sections?.some((section) =>
       [
         section.column1,
         'column2' in section ? section.column2 : null,
         'column3' in section ? section.column3 : null,
-      ].some((column) => column?.content?.some((item) => item.type === 'services')),
+      ].some((column) => column?.content?.some((item) => item.type === type)),
     ),
   )
 }
+
+/** True when any section of the page contains a service-cards item. */
+export const usesServiceCards = (sections: WebsitePage['sections']) =>
+  usesContentType(sections, 'services')
 
 /** Public shop settings for prices on the website (the notification email is never readable here). */
 export const loadShopSettings = cached(

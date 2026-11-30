@@ -27,10 +27,11 @@ function layout(slug: string, label: string, columns: number, interfaceName: str
             defaultValue: 'plain',
             options: [
               { label: 'Page background', value: 'plain' },
-              { label: 'Surface', value: 'surface' },
+              { label: 'Tinted panel', value: 'surface' },
               { label: 'Soft accent', value: 'accent' },
+              { label: 'Deep olive (call to action)', value: 'strong' },
             ],
-            admin: { width: '50%' },
+            admin: { width: '33%' },
           },
           {
             name: 'alignment',
@@ -41,7 +42,18 @@ function layout(slug: string, label: string, columns: number, interfaceName: str
               { label: 'Top', value: 'top' },
               { label: 'Vertically centered', value: 'center' },
             ],
-            admin: { width: '50%' },
+            admin: { width: '33%' },
+          },
+          {
+            name: 'headingPosition',
+            label: 'Title position',
+            type: 'select',
+            defaultValue: 'above',
+            options: [
+              { label: 'Above the content', value: 'above' },
+              { label: 'Beside the content (wide screens)', value: 'beside' },
+            ],
+            admin: { width: '33%' },
           },
         ],
       },

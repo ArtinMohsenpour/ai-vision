@@ -20,7 +20,6 @@ export async function Navbar() {
         newTab: t('newTab'),
         login: t('login'),
         account: t('account'),
-        theme: t('theme'),
       }}
     />
   )

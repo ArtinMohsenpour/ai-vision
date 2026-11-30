@@ -15,7 +15,7 @@ export async function PortalShell({
   locale,
   children,
 }: {
-  section: 'profile' | 'security' | 'orders'
+  section: 'profile' | 'security' | 'orders' | 'requests' | 'payments'
   user: Customer
   locale: Locale
   children: ReactNode
@@ -24,20 +24,22 @@ export async function PortalShell({
   const links = [
     { key: 'profile', href: '/account' },
     { key: 'orders', href: '/account/orders' },
+    { key: 'requests', href: '/account/requests' },
+    { key: 'payments', href: '/account/payments' },
     { key: 'security', href: '/account/security' },
   ] as const
   const initials = `${Array.from(user.firstName)[0] ?? ''}${Array.from(user.lastName)[0] ?? ''}`
   return (
     <div className={`${styles.portal} ${authStyles.formTheme}`}>
       <header className={styles.hero}>
-        <div>
+        <div className={styles.heroCopy}>
           <h1>{t('title')}</h1>
           <p>{t('intro')}</p>
+          <span className={styles.verified}>
+            <PortalIcon name="verified" />
+            {t('verified')}
+          </span>
         </div>
-        <span className={styles.verified}>
-          <PortalIcon name="verified" />
-          {t('verified')}
-        </span>
       </header>
       <div className={styles.layout}>
         <aside className={styles.sidebar}>

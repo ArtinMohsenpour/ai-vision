@@ -1,41 +1,27 @@
 // @vitest-environment node
 import { randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { getPayload, type Payload } from 'payload'
-import Stripe from 'stripe'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { POST } from '@/app/(frontend)/api/stripe/webhook/route'
 import config from '@/payload.config'
 import type { Customer, Order, ShopSetting } from '@/payload-types'
+import { stripeWebhook } from '../helpers/stripe-events'
 
 let payload: Payload
 let customer: Customer
 let previousSettings: ShopSetting
-let outbox: string
 const stamp = randomUUID().slice(0, 8)
-const secret = `whsec_test_${stamp}`
 const ownerEmail = `owner-${stamp}@example.test`
-const previousEnv = {
-  secret: process.env.STRIPE_WEBHOOK_SECRET,
-  mailDir: process.env.RHEINO_LOCAL_MAIL_DIR,
-}
+const { nextId, setUp, tearDown, mails, refundEvent, deliver, ...webhook } = stripeWebhook(stamp)
 
-type Mail = { to: string; subject: string; html: string }
-async function mails(to: string): Promise<Mail[]> {
-  const files = await readdir(outbox).catch(() => [] as string[])
-  const all = await Promise.all(
-    files.map(async (file) => JSON.parse(await readFile(join(outbox, file), 'utf8')) as Mail),
-  )
-  return all.filter((mail) => mail.to === to)
-}
+type SnapshotAnswers = NonNullable<Order['snapshot']['answers']>
 
-let sequence = 0
-const nextId = (prefix: string) => `${prefix}_${stamp}_${++sequence}`
-
-async function createOrder(kind: 'full' | 'deposit', total = 65450, amount = total) {
+async function createOrder(
+  kind: 'full' | 'deposit',
+  total = 65450,
+  amount = total,
+  answers: SnapshotAnswers = [],
+) {
   const sessionId = nextId('cs_test')
   const order: Order = await payload.create({
     collection: 'orders',
@@ -55,6 +41,7 @@ async function createOrder(kind: 'full' | 'deposit', total = 65450, amount = tot
         depositPercent: kind === 'deposit' ? 30 : 0,
         depositNet: kind === 'deposit' ? 16500 : 0,
         deliveryDays: 12,
+        answers,
       },
       payments: [{ kind, status: 'open', amount, refunded: 0, checkoutSessionId: sessionId }],
     },
@@ -64,63 +51,24 @@ async function createOrder(kind: 'full' | 'deposit', total = 65450, amount = tot
   return { order, sessionId }
 }
 
-function sessionEvent(
+const sessionEvent = (
   type: string,
   order: Order,
   sessionId: string,
   overrides: Record<string, unknown> = {},
-) {
-  return {
-    id: nextId('evt_test'),
-    object: 'event',
+) =>
+  webhook.sessionEvent(
     type,
-    livemode: false,
-    created: Math.floor(Date.now() / 1000),
-    data: {
-      object: {
-        id: sessionId,
-        object: 'checkout.session',
-        payment_status: 'paid',
-        amount_total: order.payments?.find((p) => p.checkoutSessionId === sessionId)?.amount,
-        payment_intent: `pi_${sessionId}`,
-        metadata: { orderId: String(order.id) },
-        customer_details: {
-          name: 'Ada Muster',
-          business_name: 'Muster GmbH',
-          address: {
-            line1: 'Rheinufer 1',
-            line2: null,
-            postal_code: '50667',
-            city: 'Köln',
-            country: 'DE',
-          },
-          tax_ids: [{ type: 'eu_vat', value: 'DE123456789' }],
-        },
-        ...overrides,
-      },
-    },
-  }
-}
-
-async function deliver(event: object, signature?: string) {
-  const body = JSON.stringify(event)
-  const header = signature ?? Stripe.webhooks.generateTestHeaderString({ payload: body, secret })
-  return POST(
-    new Request('http://localhost/api/stripe/webhook', {
-      method: 'POST',
-      body,
-      headers: { 'content-type': 'application/json', 'stripe-signature': header },
-    }),
+    { metadata: { orderId: String(order.id) }, payments: order.payments },
+    sessionId,
+    overrides,
   )
-}
 
 const reload = (id: number) => payload.findByID({ collection: 'orders', id, depth: 0 })
 
 describe('Stripe webhook', () => {
   beforeAll(async () => {
-    outbox = await mkdtemp(join(tmpdir(), 'rheino-shop-mail-'))
-    process.env.RHEINO_LOCAL_MAIL_DIR = outbox
-    process.env.STRIPE_WEBHOOK_SECRET = secret
+    await setUp()
     payload = await getPayload({ config: await config })
     previousSettings = await payload.findGlobal({ slug: 'shop-settings' })
     await payload.updateGlobal({
@@ -148,11 +96,7 @@ describe('Stripe webhook', () => {
       slug: 'shop-settings',
       data: { orderNotificationEmail: previousSettings.orderNotificationEmail ?? null },
     })
-    await rm(outbox, { recursive: true, force: true })
-    if (previousEnv.secret === undefined) delete process.env.STRIPE_WEBHOOK_SECRET
-    else process.env.STRIPE_WEBHOOK_SECRET = previousEnv.secret
-    if (previousEnv.mailDir === undefined) delete process.env.RHEINO_LOCAL_MAIL_DIR
-    else process.env.RHEINO_LOCAL_MAIL_DIR = previousEnv.mailDir
+    await tearDown()
   })
 
   it('rejects a bad signature with 400 and changes nothing', async () => {
@@ -200,6 +144,45 @@ describe('Stripe webhook', () => {
     expect(customerMails[0].subject).toContain('Payment received')
     expect(customerMails[0].html).toContain(`/en/account/orders/${order.id}`)
     expect((await mails(ownerEmail)).some((mail) => mail.subject.includes(paid.number!))).toBe(true)
+  })
+
+  it('lists the order answers in both payment emails', async () => {
+    const { order, sessionId } = await createOrder('full', 172550, 172550, [
+      {
+        questionId: 'design',
+        question: 'Design',
+        answerId: 'custom',
+        answer: 'Custom design',
+        price: 90000,
+        days: 5,
+      },
+      {
+        questionId: 'hosting',
+        question: 'Domain and hosting',
+        answerId: 'yearly',
+        answer: 'Set it up for me, pay hosting yearly',
+        price: 0,
+        days: 0,
+        recurringPrice: 15000,
+        recurringInterval: 'year',
+      },
+    ])
+    await deliver(sessionEvent('checkout.session.completed', order, sessionId))
+    const paid = await reload(order.id)
+    const [mail] = (await mails(customer.email)).filter((entry) =>
+      entry.subject.includes(paid.number!),
+    )
+    // The one-off answer is an order line; the hosting is billed after launch.
+    expect(mail.html).toContain('<li>+ Custom design: €900</li>')
+    expect(mail.html).toContain('Design: Custom design')
+    expect(mail.html).toContain(
+      'Domain and hosting: Set it up for me, pay hosting yearly, €150 / year',
+    )
+    expect(mail.text).toContain('€150 / year')
+    const [owner] = (await mails(ownerEmail)).filter((entry) =>
+      entry.subject.includes(paid.number!),
+    )
+    expect(owner.html).toContain('Domain and hosting: Set it up for me, pay hosting yearly, €150 / year')
   })
 
   it('processes the same event once, even when delivered twice at the same time', async () => {
@@ -287,21 +270,7 @@ describe('Stripe webhook', () => {
   it('marks a partial refund', async () => {
     const { order, sessionId } = await createOrder('full')
     await deliver(sessionEvent('checkout.session.completed', order, sessionId))
-    const refund = {
-      id: nextId('evt_test'),
-      object: 'event',
-      type: 'charge.refunded',
-      livemode: false,
-      created: Math.floor(Date.now() / 1000),
-      data: {
-        object: {
-          id: nextId('ch_test'),
-          object: 'charge',
-          payment_intent: `pi_${sessionId}`,
-          amount_refunded: 10000,
-        },
-      },
-    }
+    const refund = refundEvent(`pi_${sessionId}`, 10000)
     expect((await deliver(refund)).status).toBe(200)
     expect(await reload(order.id)).toMatchObject({
       paymentStatus: 'partially_refunded',

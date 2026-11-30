@@ -15,6 +15,18 @@ export const routing = defineRouting({
 
 export type Locale = (typeof routing.locales)[number]
 
+/** The German services overview has a translated public path. Detail routes keep their paths. */
+export function servicesOverviewPath(locale: string, path: string) {
+  return path.replace(
+    /^\/(?:services|leistungen)(?=$|[?#])/,
+    locale === 'de' ? '/leistungen' : '/services',
+  )
+}
+
 /** The public path of a page in one language, e.g. ('en', '/about') → '/en/about', ('de', '/') → '/'. */
-export const localizedPath = (locale: string, path: string) =>
-  locale === routing.defaultLocale ? path : `/${locale}${path === '/' ? '' : path}`
+export function localizedPath(locale: string, path: string) {
+  const localized = servicesOverviewPath(locale, path)
+  return locale === routing.defaultLocale
+    ? localized
+    : `/${locale}${localized === '/' ? '' : localized}`
+}

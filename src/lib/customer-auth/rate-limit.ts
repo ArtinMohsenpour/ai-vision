@@ -7,7 +7,7 @@ import type { AuthMode } from './policy'
 
 export async function allowAuthRequest(
   payload: Payload,
-  mode: AuthMode | 'second-factor' | 'account-security' | 'account-profile' | 'checkout',
+  mode: AuthMode | 'second-factor' | 'account-security' | 'account-profile' | 'checkout' | 'quote-request' | 'contact',
   headers: Headers,
   email?: string,
 ) {
@@ -44,6 +44,8 @@ export async function allowAuthRequest(
     'account-security': [10, 900],
     'account-profile': [20, 300],
     checkout: [10, 900],
+    'quote-request': [5, 3600],
+    contact: [4, 900],
   } as const
   if (email && mode !== 'login') {
     const [max, seconds] = mode in limits ? limits[mode as keyof typeof limits] : [4, 900]

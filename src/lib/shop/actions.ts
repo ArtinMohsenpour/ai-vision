@@ -8,16 +8,26 @@ import { localizedPath, type Locale } from '@/i18n/routing'
 import { allowAuthRequest } from '@/lib/customer-auth/rate-limit'
 import { customerRequest } from '@/lib/customer-auth/request'
 import { getCustomerSession } from '@/lib/customer-auth/session'
-import { orderPath } from '@/lib/pages'
+import { orderSelectionPath } from '@/lib/pages'
 import config from '@/payload.config'
+import { createBillCheckout } from './bill-checkout'
 import { createCheckout, type CheckoutInput } from './checkout'
 import type { CheckoutState } from './checkout-state'
-import { parseExtraIds } from './pricing'
+import { parseAnswers, parseExtraIds, parseMaintenancePlan } from './pricing'
+import type { Answers, MaintenancePlan } from './types'
 import { stripeGateway } from './stripe'
 
 type Request =
-  | { kind: 'new'; slug: string; extraIds: string[]; termsAccepted: boolean }
+  | {
+      kind: 'new'
+      slug: string
+      extraIds: string[]
+      maintenance: MaintenancePlan
+      answers: Answers
+      termsAccepted: boolean
+    }
   | { kind: 'balance'; orderId: number }
+  | { kind: 'bill'; billId: number; termsAccepted: boolean }
 
 async function checkout(
   locale: Locale,
@@ -37,12 +47,14 @@ async function checkout(
 
   let url: string
   try {
-    const result = await createCheckout({ payload, stripe }, {
-      ...request,
-      customer: session.user,
-      locale,
-      origin: origin.canonical,
-    } as CheckoutInput)
+    const context = { customer: session.user, locale, origin: origin.canonical }
+    const result =
+      request.kind === 'bill'
+        ? await createBillCheckout(
+            { payload, stripe },
+            { ...context, billId: request.billId, termsAccepted: request.termsAccepted },
+          )
+        : await createCheckout({ payload, stripe }, { ...request, ...context } as CheckoutInput)
     if ('error' in result) return { error: result.error }
     url = result.url
   } catch (error) {
@@ -61,11 +73,19 @@ export async function startCheckout(
 ): Promise<CheckoutState> {
   if (!isSlug(slug)) return { error: 'offerChanged' }
   const extraIds = parseExtraIds(form.get('extras'))
-  const back = `${orderPath(slug)}${extraIds.length ? `?extras=${extraIds.join(',')}` : ''}`
+  const maintenance = parseMaintenancePlan(form.get('maintenance'))
+  const answers = parseAnswers(form.get('answers'))
   return checkout(
     locale,
-    { kind: 'new', slug, extraIds, termsAccepted: form.get('terms') === 'accepted' },
-    back,
+    {
+      kind: 'new',
+      slug,
+      extraIds,
+      maintenance,
+      answers,
+      termsAccepted: form.get('terms') === 'accepted',
+    },
+    orderSelectionPath(slug, extraIds, maintenance, answers),
   )
 }
 
@@ -78,4 +98,19 @@ export async function payBalance(
 ): Promise<CheckoutState> {
   if (!Number.isSafeInteger(orderId) || orderId < 1) return { error: 'notFound' }
   return checkout(locale, { kind: 'balance', orderId }, `/account/orders/${orderId}`)
+}
+
+/** "Pay" on a payment request in the customer account. Amounts are read on the server only. */
+export async function payBill(
+  locale: Locale,
+  billId: number,
+  _state: CheckoutState,
+  form: FormData,
+): Promise<CheckoutState> {
+  if (!Number.isSafeInteger(billId) || billId < 1) return { error: 'notFound' }
+  return checkout(
+    locale,
+    { kind: 'bill', billId, termsAccepted: form.get('terms') === 'accepted' },
+    `/account/payments/${billId}`,
+  )
 }

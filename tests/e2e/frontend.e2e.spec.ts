@@ -278,9 +278,9 @@ test.describe('Frontend', () => {
     await expect(header).not.toHaveCSS('background-color', clear)
     await page.evaluate(() => scrollTo(0, 0))
     await expect(header).toHaveCSS('background-color', clear)
-    // Service detail pages use a full hero and the services overview uses a landscape band.
+    // Service detail pages and the services overview use the landscape band.
     await page.goto('/en/services/websites')
-    expect((await page.locator('[data-service-hero] img').boundingBox())?.y).toBe(0)
+    expect((await page.locator('[data-page-band] img').boundingBox())?.y).toBe(0)
     await expect(header).toHaveCSS('background-color', clear)
     await page.goto('/en/services')
     await expect(page.locator('[data-page-band]')).toHaveCount(1)
@@ -289,5 +289,77 @@ test.describe('Frontend', () => {
     await page.goto('/en/impressum')
     await expect(page.locator('[data-page-band]')).toHaveCount(0)
     await expect(header).not.toHaveCSS('background-color', clear)
+  })
+
+  test('describes the FAQ page for search engines and slides its answers open and shut', async ({
+    page,
+  }) => {
+    await page.goto('/en/faq')
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /^https?:\/\//)
+    const schemas = (await page.locator('script[type="application/ld+json"]').allTextContents()).map(
+      (text) => JSON.parse(text) as { '@graph'?: { '@type': string; mainEntity?: { url: string }[] }[] },
+    )
+    const graph = schemas.flatMap((schema) => schema['@graph'] ?? [])
+    expect(graph.map((node) => node['@type'])).toEqual(
+      expect.arrayContaining(['FAQPage', 'BreadcrumbList', 'WebSite', 'Organization']),
+    )
+    // Every answer has its own link, and the topic list jumps to each topic.
+    const questions = page.locator('details[id]')
+    const first = questions.first()
+    const id = await first.getAttribute('id')
+    const faqPage = graph.find((node) => node['@type'] === 'FAQPage')!
+    expect(faqPage.mainEntity?.[0]?.url).toMatch(new RegExp(`/en/faq#${id}$`))
+    await expect(page.getByRole('navigation', { name: 'Topics' }).getByRole('link').first()).toHaveAttribute(
+      'href',
+      /^#section-\d+$/,
+    )
+
+    // A click slides the answer open; a second click turns the icon back at once and closes it.
+    const panel = first.locator('[data-collapsible-panel]')
+    await first.locator('summary').click()
+    await expect(first).toHaveAttribute('open', '')
+    await expect.poll(() => panel.evaluate((element) => element.getAnimations().length)).toBe(0)
+    await expect(panel).toBeVisible()
+    await first.locator('summary').click()
+    await expect(first).toHaveAttribute('data-state', 'closed')
+    await expect(first).not.toHaveAttribute('open')
+    await expect(panel).toBeHidden()
+
+    // A link to a question opens that answer.
+    const third = await questions.nth(2).getAttribute('id')
+    await page.goto(`/en/faq#${third}`)
+    await expect(page.locator(`details#${third}`)).toHaveAttribute('open', '')
+    await expect(page.locator('details[open]')).toHaveCount(1)
+  })
+
+  test('explains each step of the process with your part, our part and what you get', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('/en/how-it-works')
+    await expect(page.locator('h1')).toHaveText('How we work')
+    const steps = page.locator('[data-process-steps] > ol > li')
+    await expect(steps).toHaveCount(7)
+    await expect(steps.first()).toContainText('Step 1 of 7')
+    await expect(steps.first().locator('[data-step-part]')).toHaveCount(3)
+    await expect(steps.first().locator('[data-step-part="result"]')).toContainText('You get')
+
+    // The overview on wide screens jumps to a step, which lands just below the navbar.
+    const overview = page.getByRole('navigation', { name: 'All steps at a glance' })
+    await overview.getByRole('link').nth(4).click()
+    await expect(page).toHaveURL(/#section-\d+-step-5$/)
+    await expect
+      .poll(() => steps.nth(4).evaluate((element) => Math.round(element.getBoundingClientRect().top)))
+      .toBeGreaterThanOrEqual(64)
+    expect(await steps.nth(4).evaluate((element) => element.getBoundingClientRect().top)).toBeLessThan(120)
+
+    // The page's process questions are published as FAQ data.
+    const schemas = (await page.locator('script[type="application/ld+json"]').allTextContents()).map(
+      (text) => JSON.parse(text) as { '@type'?: string; mainEntity?: unknown[] },
+    )
+    expect(schemas.find((schema) => schema['@type'] === 'FAQPage')?.mainEntity).toHaveLength(8)
+
+    // Phones get the cards alone, without sideways scrolling.
+    await page.setViewportSize({ width: 375, height: 812 })
+    await expect(overview).toBeHidden()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0)
   })
 })

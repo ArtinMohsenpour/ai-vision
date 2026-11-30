@@ -10,3 +10,28 @@ export function chargeLabels(
     ? { vatLabel: `USt. ${vatRate} %`, depositLabel: 'Anzahlung', balanceLabel: 'Restbetrag' }
     : { vatLabel: `VAT ${vatRate}%`, depositLabel: 'Deposit', balanceLabel: 'Remaining balance' }
 }
+
+export type BillLabels = {
+  vatLabel: string
+  remainingLabel: string
+  formatHours: (hours: number) => string
+  formatRate: (cents: number) => string
+}
+
+/** Wording and number formats for a payment request on the Stripe page, in the customer's language. */
+export function billLabels(locale: 'de' | 'en', vatRate: VatRate): BillLabels {
+  const intl = locale === 'de' ? 'de-DE' : 'en-IE'
+  const hours = new Intl.NumberFormat(intl, { maximumFractionDigits: 2 })
+  const rate = new Intl.NumberFormat(intl, {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+  return {
+    vatLabel: chargeLabels(locale, vatRate).vatLabel,
+    remainingLabel: locale === 'de' ? 'Restbetrag' : 'Remaining amount',
+    formatHours: (value) => `${hours.format(value)} h`,
+    formatRate: (cents) => rate.format(cents / 100),
+  }
+}

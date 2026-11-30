@@ -3,14 +3,18 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 
 import { buttonClass } from '@/components/site/cms-link'
+import { Emphasis } from '@/components/site/emphasis'
 import { JsonLd } from '@/components/site/json-ld'
 import { isPublicMedia, MediaImage } from '@/components/site/media-image'
 import { Sections } from '@/components/site/sections'
 import { ServiceHero } from '@/components/site/service-hero'
+import { StickyCta } from '@/components/site/sticky-cta'
 import { isSlug } from '@/fields/slug'
 import { Link } from '@/i18n/navigation'
-import { orderPath, servicePath, type WebsiteLocale } from '@/lib/pages'
+import { orderPath, quotePath, servicePath, type WebsiteLocale } from '@/lib/pages'
 import { orderingConfig } from '@/lib/shop/config'
+import { formatEuros } from '@/lib/shop/money'
+import { offerView } from '@/lib/shop/offer'
 import { loadService, loadServices, loadShopSettings, usesServiceCards } from '@/lib/website/load'
 import { SITE_NAME, seoMetadata } from '@/lib/website/metadata'
 import { faqJsonLd } from '@/lib/website/structured-data'
@@ -55,47 +59,115 @@ export default async function ServicePage({ params }: Props) {
   ])
   const orderable = settings.orderingEnabled && orderingConfig(service).mode === 'order'
   const image = isPublicMedia(service.image) ? service.image : null
+  // Key points repeat what the heading's highlights already say, so they only show for a
+  // service without highlights.
+  const hasHighlights = (service.heroFeatures ?? []).some((feature) => feature.label?.trim())
+  const keyPoints = hasHighlights ? [] : (service.keyPoints ?? [])
+  // Live price and delivery facts from the package (never typed into the page).
+  const view = offerView(service, settings)
+  const priced = view && view.kind !== 'quote' ? view : null
+  const price = priced ? `${shop('from')} ${formatEuros(priced.base.price, locale)}` : null
+  const vat = settings.vatRate === 0 ? shop('vatNone') : shop('vatPlus', { rate: settings.vatRate })
+  const facts = priced
+    ? [
+        price!,
+        `${shop('oneOff')} · ${vat}`,
+        shop('baseDays', { days: priced.base.days }),
+        ...(priced.depositPercent > 0
+          ? [shop('depositShort', { percent: priced.depositPercent })]
+          : []),
+      ]
+    : view?.kind === 'quote'
+      ? [shop('priceOnRequest')]
+      : []
+  // A service that sells anything but can't be ordered online right now gets the quote form.
+  const mainHref = orderable
+    ? orderPath(service.slug)
+    : view
+      ? quotePath(service.slug)
+      : { pathname: '/contact', query: { service: service.slug } }
+  const mainLabel = orderable
+    ? shop('configureAndOrder')
+    : view?.kind === 'quote'
+      ? shop('requestQuote')
+      : t('cta')
   return (
     <>
-      <ServiceHero title={service.title} heroFeatures={service.heroFeatures} />
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-        <nav aria-label={t('breadcrumb')} className="pt-4 text-sm text-muted">
-          <Link href="/services" className="hover:text-foreground">
-            {t('overview')}
-          </Link>
-          <span aria-hidden="true"> / </span>
-          <span aria-current="page">{service.title}</span>
-        </nav>
-        <header
-          className={`grid items-center gap-10 py-8 sm:py-12 ${image ? 'lg:grid-cols-2' : ''}`}
+      <ServiceHero
+        slug={service.slug}
+        title={service.title}
+        summary={service.summary}
+        heroFeatures={service.heroFeatures}
+        facts={facts}
+        actions={
+          <>
+            <Link href={mainHref} className={buttonClass('primary')}>
+              {mainLabel}
+            </Link>
+            {orderable && (
+              <Link
+                href={quotePath(service.slug)}
+                className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                {t('offerCustom')}
+              </Link>
+            )}
+          </>
+        }
+      />
+      {keyPoints.length > 0 || image ? (
+        <section
+          className={`grid items-center gap-8 pb-8 sm:pb-12 ${image ? 'lg:grid-cols-2' : ''}`}
         >
-          <div className="max-w-2xl">
-            <p className="text-lg leading-relaxed text-pretty text-muted">{service.summary}</p>
-            {service.keyPoints?.length ? (
-              <ul className="mt-6 space-y-2">
-                {service.keyPoints.map((point) => (
-                  <li key={point.id} className="flex gap-3">
+          {keyPoints.length > 0 && (
+            <div
+              data-key-points=""
+              className="section-dots relative isolate overflow-hidden rounded-[2rem] border border-border bg-tint p-6 sm:p-10"
+            >
+              <h2 className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">
+                {t('atAGlance')}
+              </h2>
+              <ul className={`mt-6 grid gap-x-10 gap-y-5 ${image ? '' : 'sm:grid-cols-2'}`}>
+                {keyPoints.map((point) => (
+                  <li key={point.id} className="flex gap-3.5 leading-relaxed">
                     <span
                       aria-hidden="true"
-                      className="mt-2 size-1.5 shrink-0 rounded-full bg-primary"
-                    />
-                    {point.text}
+                      className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-chip text-primary"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="m5 12 4 4 10-10" />
+                      </svg>
+                    </span>
+                    <span className="text-muted">
+                      <Emphasis text={point.text} />
+                    </span>
                   </li>
                 ))}
               </ul>
-            ) : null}
-            <Link
-              href={orderable ? orderPath(service.slug) : '/contact'}
-              className={`mt-8 ${buttonClass('primary')}`}
-            >
-              {orderable ? shop('configureAndOrder') : t('cta')}
-            </Link>
-          </div>
+            </div>
+          )}
           <MediaImage media={image} fit="landscape" />
-        </header>
-        <Sections sections={service.sections} locale={locale} services={services} />
-        <JsonLd data={faqJsonLd(service.sections)} />
-      </div>
+        </section>
+      ) : null}
+      <Sections sections={service.sections} locale={locale} services={services} />
+      <JsonLd data={faqJsonLd(service.sections)} />
+      {(price || view?.kind === 'quote') && (
+        <StickyCta
+          price={price ?? shop('priceOnRequest')}
+          note={priced ? shop('oneOff') : service.title}
+          href={mainHref}
+          label={mainLabel}
+        />
+      )}
     </>
   )
 }

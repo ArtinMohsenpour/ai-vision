@@ -10,8 +10,9 @@ const INTERVAL = 3_000
 const ATTEMPTS = 20
 
 /**
- * Shown after the redirect back from Stripe. The redirect itself changes nothing: the page
- * re-reads the order until the webhook has confirmed the payment.
+ * Shown after the redirect back from Stripe, on an order or a payment request (no `serviceSlug`).
+ * The redirect itself changes nothing: the page re-reads the order or payment request until the
+ * webhook has confirmed the payment.
  */
 export function CheckoutReturn({
   paid,

@@ -1,5 +1,53 @@
 {
+  "Contact": {
+    "eyebrow": "Kontakt",
+    "title": "Sprechen wir über Ihr Projekt",
+    "detailsTitle": "Kontaktdaten",
+    "sample": "Beispiel",
+    "channels": {
+      "email": "E-Mail",
+      "phone": "Telefon",
+      "whatsapp": "WhatsApp",
+      "address": "Büroadresse"
+    },
+    "samples": {
+      "email": "hallo@rheino.example",
+      "phone": "+49 221 XXX XXXX",
+      "whatsapp": "+49 15X XXXX XXXX",
+      "address": "Beispielstraße 12\n50667 Köln, Deutschland"
+    },
+    "languages": "Wir beraten Sie auf Deutsch und Englisch.",
+    "formTitle": "Schreiben Sie uns",
+    "formIntro": "Erzählen Sie uns, was Sie brauchen. Wir antworten per E-Mail.",
+    "name": "Vor- und Nachname",
+    "namePlaceholder": "z. B. Alex Müller",
+    "email": "E-Mail-Adresse",
+    "emailPlaceholder": "alex@example.com",
+    "company": "Unternehmen",
+    "companyPlaceholder": "z. B. Studio Müller",
+    "optional": "(optional)",
+    "topic": "Worum geht es?",
+    "topicPlaceholder": "Thema auswählen",
+    "topics": {
+      "project": "Ein neues Projekt",
+      "existing": "Ein laufendes Projekt",
+      "other": "Etwas anderes"
+    },
+    "message": "Ihre Nachricht",
+    "messagePlaceholder": "Was möchten Sie umsetzen oder verbessern? Wenn Sie schon einen Zeitrahmen haben, schreiben Sie ihn gerne dazu.",
+    "privacyNote": "Wir verwenden Ihre Angaben zur Bearbeitung Ihrer Anfrage.",
+    "privacyLink": "Datenschutzerklärung",
+    "submit": "Nachricht senden",
+    "sending": "Bitte warten …",
+    "status": {
+      "sent": "Vielen Dank. Ihre Nachricht wurde gesendet. Wir antworten per E-Mail.",
+      "invalid": "Prüfen Sie Ihren Namen, Ihre E-Mail-Adresse, das Thema und Ihre Nachricht. Bitte schreiben Sie mindestens 10 Zeichen.",
+      "rateLimited": "Sie haben in kurzer Zeit mehrere Nachrichten gesendet. Bitte versuchen Sie es in einigen Minuten erneut.",
+      "unavailable": "Ihre Anfrage konnte nicht gespeichert werden. Versuchen Sie es erneut oder nutzen Sie einen der angegebenen Kontaktwege."
+    }
+  },
   "Meta": {
+    "sharingAlt": "Kölner Rheinpanorama mit Dom und Hohenzollernbrücke",
     "title": "Rheino",
     "description": "Software, Websites und KI-Lösungen für kleine Unternehmen."
   },
@@ -19,8 +67,7 @@
     "language": "Sprache",
     "newTab": "öffnet in neuem Tab",
     "login": "Anmelden",
-    "account": "Mein Konto",
-    "theme": "Dunkles Design"
+    "account": "Mein Konto"
   },
   "Footer": {
     "email": "E-Mail",
@@ -30,6 +77,7 @@
     "newTab": "öffnet in neuem Tab"
   },
   "Services": {
+    "compareServices": "Leistungen vergleichen",
     "readMore": "Mehr erfahren",
     "overview": "Leistungen",
     "heroFeatures": "Leistungsmerkmale",
@@ -38,7 +86,9 @@
     "offerExtras": "Optional dazu",
     "offerExtrasHint": "Extras wählen Sie beim Konfigurieren; Preis und Lieferzeit sehen Sie sofort.",
     "offerCustom": "Individuelles Angebot anfragen",
-    "offerClosed": "Die Online-Bestellung ist gerade geschlossen. Schreiben Sie uns, wir erstellen Ihnen gern ein Angebot."
+    "offerClosed": "Die Online-Bestellung ist gerade geschlossen. Schreiben Sie uns, wir erstellen Ihnen gern ein Angebot.",
+    "priceFacts": "Preis und Lieferzeit",
+    "atAGlance": "Auf einen Blick"
   },
   "NotFound": {
     "title": "Seite nicht gefunden",
@@ -46,16 +96,24 @@
     "home": "Zur Startseite"
   },
   "CustomerAuth": {
+    "accessNavigation": "Kundenkonto",
+    "businessDetails": "Geschäftsdaten",
+    "accessDetails": "Zugangsdaten",
+    "showConfirmation": "Passwortwiederholung anzeigen",
+    "hideConfirmation": "Passwortwiederholung ausblenden",
+    "expiredResetTitle": "Neuen Passwortlink anfordern",
+    "enableLink": "Aktivieren Sie JavaScript und öffnen Sie den Link aus der E-Mail erneut.",
+    "continueQuote": "Melden Sie sich an, um zu Ihrer Angebotsanfrage zurückzukehren.",
     "panelTitle": "Köln am Rhein",
     "panelLabel": "Software- und KI-Studio",
     "login": {
       "title": "Willkommen zurück",
-      "body": "Melden Sie sich in Ihrem Rheino-Konto an.",
+      "body": "Melden Sie sich an, um Ihre Bestellungen, Anfragen und Zahlungen einzusehen.",
       "submit": "Anmelden"
     },
     "signup": {
       "title": "Konto erstellen",
-      "body": "Richten Sie ein Rheino-Konto für Ihr Unternehmen ein.",
+      "body": "Erstellen Sie Ihren geschäftlichen Zugang. Anschließend bestätigen Sie Ihre E-Mail-Adresse.",
       "submit": "Konto erstellen"
     },
     "forgot-password": {
@@ -74,7 +132,7 @@
       "submit": "E-Mail bestätigen"
     },
     "resendTitle": "Bestätigungslink anfordern",
-    "resendBody": "Geben Sie Ihre E-Mail-Adresse ein, um einen neuen Bestätigungslink zu erhalten.",
+    "resendBody": "Geben Sie die E-Mail-Adresse Ihres Kontos ein. Der neue Link ist 24 Stunden gültig.",
     "resend": "Bestätigungslink senden",
     "checkInbox": "Schauen Sie in Ihr Postfach",
     "checkSpam": "Der Versand kann einige Minuten dauern. Schauen Sie gegebenenfalls auch in Ihren Spam-Ordner.",
@@ -147,6 +205,8 @@
     "factorSubmit": "Bestätigen und anmelden",
     "securityTitle": "Kontosicherheit",
     "ordersTitle": "Ihre Bestellungen",
+    "requestsTitle": "Ihre Anfragen",
+    "paymentsTitle": "Ihre Zahlungen",
     "continueOrder": "Melden Sie sich an oder erstellen Sie ein Konto, um Ihre Bestellung abzuschließen. Ihre Auswahl ist gespeichert und Sie kommen direkt dorthin zurück."
   },
   "CustomerPortal": {
@@ -207,6 +267,8 @@
     "invalidCredentials": "Ihr aktuelles Passwort konnte nicht bestätigt werden.",
     "secondFactorRequired": "Geben Sie einen Code aus Ihrer Authenticator-App oder einen Wiederherstellungscode ein.",
     "orders": "Bestellungen",
+    "requests": "Anfragen",
+    "payments": "Zahlungen",
     "ordersTitle": "Ihre Bestellungen",
     "ordersIntro": "Zahlungen, Status und Lieferung aller Ihrer Bestellungen.",
     "emptyTitle": "Noch keine Bestellungen",
@@ -262,18 +324,31 @@
     "balanceIntro": "Der Restbetrag ist jetzt fällig. Sie bezahlen sicher über Stripe.",
     "payRemaining": "Restbetrag {amount} bezahlen",
     "redirecting": "Stripe wird geöffnet …",
-    "view": "Ansehen"
+    "view": "Ansehen",
+    "maintenance": "Wartung ab dem Start",
+    "maintenancePlans": {
+      "basic": "Wartung",
+      "plus": "Wartung Plus"
+    },
+    "perMonth": "{plan}: {price} / Monat",
+    "maintenanceBilled": "Wird nach dem Start monatlich abgerechnet, nicht mit dieser Bestellung.",
+    "answers": "Ihre Angaben",
+    "perMonthPrice": "{price} / Monat",
+    "perYearPrice": "{price} / Jahr",
+    "recurringBilled": "Wird nach dem Start abgerechnet, nicht mit dieser Bestellung."
   },
   "Shop": {
+    "pricingNavigation": "Abschnitte der Preisseite",
     "gridLabel": "Leistungen und Preise",
     "priceOnRequest": "Preis auf Anfrage",
     "extrasTeaser": "+ {list}",
     "configure": "Konfigurieren",
     "requestQuote": "Angebot anfragen",
+    "choosePackage": "Paket wählen",
+    "orderSwitchLabel": "Bestellen oder Angebot anfragen",
     "configureAndOrder": "Konfigurieren und bestellen",
     "from": "ab",
     "orderTitle": "Bestellen",
-    "breadcrumbPricing": "Preise",
     "heading": "{service} konfigurieren",
     "intro": "Starten Sie mit dem Basispaket und ergänzen Sie, was Ihr Unternehmen braucht.",
     "basePackage": "Basispaket",
@@ -309,6 +384,170 @@
     "signInTitle": "Zum Bestellen anmelden",
     "signInBody": "Ihre Auswahl ist gespeichert. Melden Sie sich an oder erstellen Sie ein kostenloses Geschäftskonto – danach geht es direkt hierher zurück zur Zahlung.",
     "signIn": "Anmelden",
-    "createAccount": "Konto erstellen"
+    "createAccount": "Konto erstellen",
+    "oneOff": "einmalig",
+    "vatNone": "ohne Umsatzsteuer (§ 19 UStG)",
+    "vatPlus": "zzgl. {rate} % USt.",
+    "depositStart": "{percent} % Anzahlung zum Start, Rest später",
+    "serviceDetails": "Zur Leistung",
+    "fewerExtras": "Weniger Extras anzeigen",
+    "moreExtras": "+ {count, plural, one {# weiteres Extra} other {# weitere Extras}}",
+    "orderOnline": "Online bestellbar",
+    "assuranceLabel": "Das gilt für jeden Preis",
+    "assureFixed": "Feste Preise, keine Überraschungen",
+    "assureVatNone": "Keine Umsatzsteuer obendrauf (§ 19 UStG)",
+    "assureVatPlus": "Nettopreise zzgl. {rate} % USt.",
+    "assureStripe": "Sichere Zahlung über Stripe",
+    "assureExtras": "Extras jederzeit möglich",
+    "includedCount": "{count, plural, one {# Punkt} other {# Punkte}}",
+    "depositShort": "{percent} % Anzahlung zum Start",
+    "maintenanceFrom": "Optionale Wartung ab {price} im Monat",
+    "maintenanceTitle": "Wartung nach dem Start",
+    "maintenanceIntro": "Optional. Monatlich ab dem Start abgerechnet, nicht mit dieser Bestellung.",
+    "maintenanceNone": "Keine Wartung",
+    "maintenanceNoneText": "Änderungen auf Anfrage für 120 € pro Stunde.",
+    "maintenanceBasic": "Wartung",
+    "maintenanceBasicText": "Updates und Sicherheitskorrekturen, jeden Monat eine kleine Änderung (bis 30 Minuten) kostenlos, weitere Änderungen 80 € pro Stunde.",
+    "maintenanceStart": "{price} Grundpreis",
+    "maintenanceAddOn": "+{price} {title}",
+    "maintenancePlus": "Wartung Plus",
+    "maintenancePlusBadge": "Alle Extras inklusive",
+    "maintenancePlusText": "Deckt alle Extras ab, mit bis zu {hours, plural, one {# Stunde} other {# Stunden}} Änderungen kostenlos pro Monat. Weitere Änderungen 80 € pro Stunde.",
+    "maintenancePlusTextNoHours": "Deckt alle Extras ab. Weitere Änderungen 80 € pro Stunde.",
+    "perMonth": "{price} / Monat",
+    "maintenanceSummary": "{plan} ab dem Start",
+    "stepProject": "Ihr Projekt",
+    "stepProjectIntro": "Ein paar Fragen, damit der Preis zu Ihrer Situation passt.",
+    "answerFree": "Ohne Aufpreis",
+    "perYear": "{price} / Jahr",
+    "answerQuestionsFirst": "Bitte beantworten Sie zuerst die Fragen in Schritt 1.",
+    "questionMissing": "Bitte wählen Sie eine Antwort.",
+    "afterLaunch": "Nach dem Start",
+    "afterLaunchNote": "Wird nach dem Start abgerechnet, nicht jetzt."
+  },
+  "QuoteRequests": {
+    "title": "Ihre Anfragen",
+    "intro": "Verfolgen Sie Ihre Angebotsanfragen und lesen Sie die Antworten von Rheino.",
+    "emptyTitle": "Noch keine Anfragen",
+    "emptyBody": "Wählen Sie eine Leistung und fragen Sie ein Angebot an. Die Antwort finden Sie hier.",
+    "browseServices": "Leistungen ansehen",
+    "sentOn": "Gesendet am {date}",
+    "view": "Ansehen",
+    "viewRequest": "Anfrage {number} ansehen",
+    "back": "Alle Anfragen",
+    "heading": "Anfrage {number}",
+    "thanks": "Vielen Dank. Wir haben Ihre Anfrage erhalten und antworten in Ihrem Konto.",
+    "status": {
+      "new": "Eingegangen",
+      "in_review": "In Prüfung",
+      "answered": "Beantwortet",
+      "declined": "Nicht möglich"
+    },
+    "answers": "Ihre Angaben",
+    "submission": "Ihre Anfrage",
+    "description": "Ihre Beschreibung",
+    "reply": "Unsere Antwort",
+    "repliedOn": "Beantwortet am {date}",
+    "noReply": "Wir prüfen Ihre Anfrage und antworten in Ihrem Konto.",
+    "noReplyClosed": "Für diese Anfrage ist keine Antwort hinterlegt.",
+    "bills": "Zahlungsanforderungen",
+    "billLabel": "Zahlungsanforderung {number}",
+    "openBill": "Ansehen"
+  },
+  "Bills": {
+    "title": "Ihre Zahlungen",
+    "intro": "Hier sehen und bezahlen Sie Ihre Zahlungsanforderungen.",
+    "groups": {
+      "open": "Offene Zahlungen",
+      "history": "Zahlungsverlauf"
+    },
+    "emptyTitle": "Noch keine Zahlungsanforderungen",
+    "emptyBody": "Wenn wir Ihnen eine Zahlungsanforderung senden, zum Beispiel nach einem Angebot, finden Sie sie hier.",
+    "sentOn": "Gesendet am {date}",
+    "view": "Ansehen",
+    "viewBill": "Zahlungsanforderung {number} ansehen",
+    "back": "Alle Zahlungen",
+    "number": "Zahlungsanforderung {number}",
+    "invoiceNumber": "Rechnung Nr. {number}",
+    "status": {
+      "open": "Offen",
+      "processing": "Zahlung in Bearbeitung",
+      "partly_paid": "Teilweise bezahlt",
+      "paid": "Bezahlt",
+      "paidOn": "Bezahlt am {date}",
+      "refunded": "Erstattet",
+      "partially_refunded": "Teilweise erstattet",
+      "cancelled": "Storniert"
+    },
+    "cancelled": "Diese Zahlungsanforderung wurde storniert. Sie müssen nichts bezahlen.",
+    "cancelledRefund": "Diese Zahlungsanforderung wurde storniert. Wir erstatten Ihnen Ihre Zahlung.",
+    "lines": "Positionen",
+    "summary": "Zahlungsübersicht",
+    "workDate": "Leistungsdatum: {date}",
+    "hourly": "{hours} × {rate}",
+    "fixed": "Festpreis",
+    "subtotal": "Zwischensumme (netto)",
+    "vat": "USt. {rate} %",
+    "total": "Gesamt",
+    "paid": "Bezahlt",
+    "refunded": "Erstattet",
+    "balanceDue": "Offener Betrag",
+    "reverseCharge": "Steuerschuldnerschaft des Leistungsempfängers",
+    "vatNote": {
+      "zero": "USt.-Satz für diese Zahlungsanforderung: 0 %.",
+      "none": "Kein Umsatzsteuerausweis (Kleinunternehmer, § 19 UStG).",
+      "standard": "Alle Preise netto zzgl. 19 % USt."
+    },
+    "requestTitle": "Ihre Anfrage",
+    "requestLink": "Anfrage {number}",
+    "paymentsTitle": "Zahlungsvorgänge",
+    "paymentKind": {
+      "stripe": "Online-Zahlung",
+      "bank_transfer": "Überweisung",
+      "other": "Sonstige Zahlung"
+    },
+    "billingTitle": "Angaben zur Zahlung",
+    "payIntro": "Sichere Zahlung über Stripe.",
+    "pay": "{amount} bezahlen",
+    "tooSmall": "Der Restbetrag ist zu klein für eine Online-Zahlung. Wir melden uns bei Ihnen.",
+    "redirecting": "Stripe wird geöffnet …",
+    "errors": {
+      "notFound": "Diese Zahlungsanforderung wurde nicht gefunden.",
+      "nothingDue": "Für diese Zahlungsanforderung ist gerade nichts fällig."
+    }
+  },
+  "Quote": {
+    "title": "Angebot anfragen",
+    "heading": "Angebot für {service} anfragen",
+    "intro": "Beschreiben Sie, was Sie brauchen. Wir prüfen Ihre Anfrage und schicken Ihnen ein passendes Angebot in Ihr Konto.",
+    "describeTitle": "Beschreiben Sie Ihr Projekt",
+    "describeLabel": "Was brauchen Sie, und gibt es etwas Besonderes?",
+    "describeHint": "Zum Beispiel Ziele, Umfang, Wunschtermin oder Beispiele, die Ihnen gefallen. {min, number} bis {max, number} Zeichen.",
+    "count": "{count, number} / {max, number} Zeichen",
+    "tooShort": "Bitte schreiben Sie mindestens {min, number} Zeichen.",
+    "tooLong": "Bitte kürzen Sie auf höchstens {max, number} Zeichen.",
+    "sendTitle": "Absenden",
+    "note": "Keine Zahlung jetzt. Wir prüfen Ihre Anfrage und antworten in Ihrem Konto.",
+    "send": "Anfrage senden",
+    "sending": "Wird gesendet …",
+    "signInTitle": "Zum Senden anmelden",
+    "signInBody": "Ihre Antworten und Ihr Text bleiben in diesem Browser gespeichert. Melden Sie sich an oder erstellen Sie ein kostenloses Geschäftskonto – danach geht es direkt hierher zurück.",
+    "errors": {
+      "offerChanged": "Die Fragen zu diesem Angebot haben sich gerade geändert. Prüfen Sie Ihre Antworten und senden Sie erneut.",
+      "descriptionLength": "Ihre Beschreibung braucht {min, number} bis {max, number} Zeichen.",
+      "rateLimited": "Zu viele Anfragen in kurzer Zeit. Versuchen Sie es später erneut.",
+      "unavailable": "Ihre Anfrage konnte gerade nicht gesendet werden. Versuchen Sie es später erneut oder kontaktieren Sie uns."
+    }
+  },
+  "Content": {
+    "included": "Enthalten",
+    "notIncluded": "Nicht enthalten",
+    "recommended": "Empfohlen",
+    "faqTopics": "Themen",
+    "stepsOverview": "Alle Schritte im Überblick",
+    "stepOf": "Schritt {step} von {total}",
+    "stepYourPart": "Ihr Teil",
+    "stepOurPart": "Unser Teil",
+    "stepResult": "Sie erhalten"
   }
 }

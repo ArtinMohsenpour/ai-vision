@@ -9,33 +9,12 @@ import config from '@payload-config'
 import { getPayload, type GlobalSlug, type Payload } from 'payload'
 
 import { websitePages } from '../src/lib/pages'
+import { ensureServiceHighlightMedia } from '../src/migrations/data/service-highlight-media'
 import { footerData, navbarData, pageData, serviceData, serviceSeeds } from './seed/content'
+import { onlineShopHighlights } from '../src/lib/website/online-shop-highlights'
+import { withRowIds } from './seed/row-ids'
 
 type Row = Record<string, unknown>
-
-// Localized blocks and arrays keep their own rows per language; every other array is shared,
-// so the English update reuses the German row ids.
-const LOCALIZED_ARRAYS = new Set(['sections', 'keyPoints'])
-
-function withRowIds(shared: unknown, translated: unknown): unknown {
-  if (Array.isArray(translated) && Array.isArray(shared)) {
-    return translated.map((row, index) => {
-      const existing = shared[index] as Row | undefined
-      return existing && row && typeof row === 'object'
-        ? { ...(withRowIds(existing, row) as Row), id: existing.id }
-        : row
-    })
-  }
-  if (translated && typeof translated === 'object' && shared && typeof shared === 'object') {
-    return Object.fromEntries(
-      Object.entries(translated as Row).map(([key, value]) => [
-        key,
-        LOCALIZED_ARRAYS.has(key) ? value : withRowIds((shared as Row)[key], value),
-      ]),
-    )
-  }
-  return translated
-}
 
 async function isEmptyGlobal(payload: Payload, slug: GlobalSlug) {
   const versions = await payload.findGlobalVersions({ slug, limit: 1, depth: 0 })
@@ -60,18 +39,39 @@ async function publishGlobal(payload: Payload, slug: GlobalSlug, de: Row, en: Ro
 async function seedServices(payload: Payload) {
   const existing = await payload.find({ collection: 'services', limit: 0, depth: 0 })
   if (existing.totalDocs === 0) {
+    const highlights = await ensureServiceHighlightMedia(payload)
+    const shopMedia = await ensureServiceHighlightMedia(payload, undefined, onlineShopHighlights)
+    highlights.push(...shopMedia)
+    const created: { id: number; slug: string }[] = []
     for (const seed of serviceSeeds) {
-      const created = await payload.create({
+      const serviceHighlights = highlights.filter(({ slug }) => slug === seed.slug)
+      const data = (locale: 'de' | 'en', selfId?: number) => ({
+        ...serviceData(seed, locale, selfId, created),
+        heroFeatures: serviceHighlights.map((feature) => ({
+          label: feature[locale],
+          image: feature.mediaId,
+        })),
+        _status: 'published',
+      })
+      const service = await payload.create({
         collection: 'services',
         locale: 'de',
-        data: { ...serviceData(seed, 'de'), _status: 'published' } as never,
+        data: data('de') as never,
+      })
+      // Again with its own id, which the "Package and price" section points to.
+      const german = await payload.update({
+        collection: 'services',
+        id: service.id,
+        locale: 'de',
+        data: data('de', service.id) as never,
       })
       await payload.update({
         collection: 'services',
-        id: created.id,
+        id: service.id,
         locale: 'en',
-        data: { ...(withRowIds(created, serviceData(seed, 'en')) as Row), _status: 'published' } as never,
+        data: withRowIds(german, data('en', service.id)) as never,
       })
+      created.push({ id: service.id, slug: seed.slug })
     }
     payload.logger.info(`Published ${serviceSeeds.length} service pages.`)
   } else {
@@ -87,15 +87,15 @@ async function seedServices(payload: Payload) {
         sort: 'sortOrder',
         where: { _status: { equals: 'published' } },
       })
-    ).docs.map(({ id, title, summary }) => ({ id, title, summary }))
+    ).docs.map(({ id, title, summary, slug }) => ({ id, title, summary, slug }))
   return { de: await load('de'), en: await load('en') }
 }
 
 const payload = await getPayload({ config })
 const services = await seedServices(payload)
 
-const de = pageData('de')
-const en = pageData('en')
+const de = pageData('de', services.de)
+const en = pageData('en', services.en)
 for (const { slug } of websitePages) {
   await publishGlobal(payload, slug, de[slug], en[slug])
 }

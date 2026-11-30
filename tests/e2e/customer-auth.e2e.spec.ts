@@ -52,9 +52,10 @@ test('verifies a new account, revokes sessions on reset, and signs out', async (
   const email = trackCustomer(`e2e-${randomUUID()}@example.test`)
   const oldPassword = 'Copper Lantern by the Water 18!'
   const newPassword = 'Winter Bookshop near the Rhine 47!'
+  const next = new URLSearchParams({ next: '/account/orders' }).toString()
   await page.goto(`${origin}/en/account`)
   await expect(page).toHaveURL(`${origin}/en/login`)
-  await page.goto(`${origin}/en/signup`)
+  await page.goto(`${origin}/en/signup?${next}`)
   await page.getByLabel('First name').fill('Alex')
   await page.getByLabel('Last name').fill('Demo')
   await expect(page.getByLabel('Company or trade name (optional)')).toHaveJSProperty(
@@ -67,6 +68,7 @@ test('verifies a new account, revokes sessions on reset, and signs out', async (
   await page.getByRole('checkbox', { name: /registering on behalf/ }).check()
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible()
+  await expect(page.getByText(email, { exact: true })).toBeVisible()
   await expect.poll(() => linkFromMail(email, '/en/verify-email')).not.toBe('')
 
   const signIn = async (password: string) => {
@@ -74,7 +76,7 @@ test('verifies a new account, revokes sessions on reset, and signs out', async (
     await page.getByLabel('Password', { exact: true }).fill(password)
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   }
-  await page.goto(`${origin}/en/login`)
+  await page.goto(`${origin}/en/login?${next}`)
   await signIn(oldPassword)
   await expect(page.getByRole('main').getByRole('alert')).toContainText('Verify your email')
 
@@ -84,6 +86,8 @@ test('verifies a new account, revokes sessions on reset, and signs out', async (
   await page.getByLabel('Email address').fill(email)
   await page.getByRole('button', { name: 'Send verification link' }).click()
   await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible()
+  await page.getByRole('link', { name: 'Send a new verification link' }).click()
+  await expect(page.getByLabel('Email address')).toBeVisible()
   await expect
     .poll(async () => {
       const link = await linkFromMail(email, '/en/verify-email')
@@ -92,13 +96,16 @@ test('verifies a new account, revokes sessions on reset, and signs out', async (
     .toBe(true)
   await page.goto(originalVerification)
   await page.getByRole('button', { name: 'Verify email' }).click()
-  await expect(page).toHaveURL(`${origin}/en/verify-email?status=invalid-link`)
+  await expect(page).toHaveURL(`${origin}/en/verify-email?status=invalid-link&${next}`)
   await expect(page.getByRole('main').getByRole('alert')).toContainText('This link is invalid')
   await expect(page.getByLabel('Email address')).toBeVisible()
 
   const verification = await linkFromMail(email, '/en/verify-email')
-  expect(new URL(verification).search).toBe('')
+  expect(new URL(verification).search).toBe(`?${next}`)
   await page.goto(verification)
+  await page.locator('header a[hreflang="de"]:visible').click()
+  await expect(page.getByRole('button', { name: 'E-Mail bestätigen' })).toBeVisible()
+  await page.locator('header a[hreflang="en"]:visible').click()
   await page.getByRole('button', { name: 'Verify email' }).click()
   await expect(page.getByRole('status')).toContainText('Email confirmed')
   const otherTab = await page.context().newPage()
@@ -108,7 +115,8 @@ test('verifies a new account, revokes sessions on reset, and signs out', async (
   const nav = page.getByRole('navigation', { name: 'Main navigation' })
   await expect(nav.getByRole('link', { name: 'Log in', exact: true })).toBeVisible()
   await signIn(oldPassword)
-  await expect(page).toHaveURL(`${origin}/en/account`)
+  await expect(page).toHaveURL(`${origin}/en/account/orders`)
+  await page.goto(`${origin}/en/account`)
   await expect(page.getByRole('heading', { name: 'My account' })).toBeVisible()
   await expect(page.getByLabel('Company or trade name')).toHaveValue('')
   await expect(nav.getByRole('link', { name: 'My account' })).toHaveAttribute('href', '/en/account')
@@ -135,7 +143,7 @@ test('verifies a new account, revokes sessions on reset, and signs out', async (
 
   const recovery = await browser.newPage()
   try {
-    await recovery.goto(`${origin}/en/forgot-password`)
+    await recovery.goto(`${origin}/en/forgot-password?${next}`)
     await recovery.getByLabel('Email address').fill(email)
     await recovery.getByRole('button', { name: 'Send reset link' }).click()
     await expect(recovery.getByRole('heading', { name: 'Check your inbox' })).toBeVisible()
@@ -149,6 +157,7 @@ test('verifies a new account, revokes sessions on reset, and signs out', async (
     }
     await resetOn()
     await expect(recovery.getByRole('status')).toContainText('Password updated')
+    await expect(recovery).toHaveURL(`${origin}/en/login?status=reset&${next}`)
     await resetOn()
     await expect(recovery.getByRole('main').getByRole('alert')).toContainText(
       'This link is invalid',
@@ -188,6 +197,11 @@ test('shows and clears actionable registration feedback and focuses the first in
   const email = page.getByLabel('Email address')
   const password = page.getByLabel('Password', { exact: true })
   const confirmation = page.getByLabel('Confirm password')
+  await page.getByRole('button', { name: 'Show password confirmation' }).click()
+  await expect(confirmation).toHaveAttribute('type', 'text')
+  await expect(password).toHaveAttribute('type', 'password')
+  await page.getByRole('button', { name: 'Hide password confirmation' }).click()
+  await expect(confirmation).toHaveAttribute('type', 'password')
   await firstName.fill('A'.repeat(76))
   await lastName.fill('D')
   await company.fill('E')
@@ -340,6 +354,9 @@ test('edits a profile, enables an authenticator, changes the password and uses r
   await page.getByRole('button', { name: 'Sign out' }).click()
   await signIn(password)
   await expect(page.getByRole('heading', { name: 'Verify your sign-in' })).toBeVisible()
+  await page.getByRole('button', { name: 'Verify and sign in' }).click()
+  await expect(page.getByLabel('Authenticator or recovery code')).toBeFocused()
+  await expect(page.locator('#error-login-factor')).toContainText('Please fill in this field.')
   expect(await (await page.request.get(`${origin}/api/customer-session`)).json()).toEqual({
     authenticated: false,
   })

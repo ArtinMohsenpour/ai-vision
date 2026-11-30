@@ -12,6 +12,15 @@ import * as migration_20261120_140001_customer_session_grants from './20261120_1
 import * as migration_20261120_153646_shop_ordering from './20261120_153646_shop_ordering';
 import * as migration_20261120_154407_shop_orders from './20261120_154407_shop_orders';
 import * as migration_20261123_092611_service_hero_features from './20261123_092611_service_hero_features';
+import * as migration_20261125_160133_add_service_maintenance_price from './20261125_160133_add_service_maintenance_price';
+import * as migration_20261125_161513_order_maintenance_plans from './20261125_161513_order_maintenance_plans';
+import * as migration_20261125_161955_service_highlight_images from './20261125_161955_service_highlight_images';
+import * as migration_20261125_163140_seed_service_highlight_artwork from './20261125_163140_seed_service_highlight_artwork';
+import * as migration_20261125_213257_order_questions from './20261125_213257_order_questions';
+import * as migration_20261128_194558_quote_requests_and_bills from './20261128_194558_quote_requests_and_bills';
+import * as migration_20261129_192347_bill_vat_choices from './20261129_192347_bill_vat_choices';
+import * as migration_20261130_082339_form_submissions from './20261130_082339_form_submissions';
+import * as migration_20261130_083713_contact_reply_templates from './20261130_083713_contact_reply_templates';
 
 export const migrations = [
   {
@@ -82,6 +91,51 @@ export const migrations = [
   {
     up: migration_20261123_092611_service_hero_features.up,
     down: migration_20261123_092611_service_hero_features.down,
-    name: '20261123_092611_service_hero_features'
+    name: '20261123_092611_service_hero_features',
+  },
+  {
+    up: migration_20261125_160133_add_service_maintenance_price.up,
+    down: migration_20261125_160133_add_service_maintenance_price.down,
+    name: '20261125_160133_add_service_maintenance_price',
+  },
+  {
+    up: migration_20261125_161513_order_maintenance_plans.up,
+    down: migration_20261125_161513_order_maintenance_plans.down,
+    name: '20261125_161513_order_maintenance_plans',
+  },
+  {
+    up: migration_20261125_161955_service_highlight_images.up,
+    down: migration_20261125_161955_service_highlight_images.down,
+    name: '20261125_161955_service_highlight_images',
+  },
+  {
+    up: migration_20261125_163140_seed_service_highlight_artwork.up,
+    down: migration_20261125_163140_seed_service_highlight_artwork.down,
+    name: '20261125_163140_seed_service_highlight_artwork',
+  },
+  {
+    up: migration_20261125_213257_order_questions.up,
+    down: migration_20261125_213257_order_questions.down,
+    name: '20261125_213257_order_questions',
+  },
+  {
+    up: migration_20261128_194558_quote_requests_and_bills.up,
+    down: migration_20261128_194558_quote_requests_and_bills.down,
+    name: '20261128_194558_quote_requests_and_bills',
+  },
+  {
+    up: migration_20261129_192347_bill_vat_choices.up,
+    down: migration_20261129_192347_bill_vat_choices.down,
+    name: '20261129_192347_bill_vat_choices',
+  },
+  {
+    up: migration_20261130_082339_form_submissions.up,
+    down: migration_20261130_082339_form_submissions.down,
+    name: '20261130_082339_form_submissions',
+  },
+  {
+    up: migration_20261130_083713_contact_reply_templates.up,
+    down: migration_20261130_083713_contact_reply_templates.down,
+    name: '20261130_083713_contact_reply_templates'
   },
 ];

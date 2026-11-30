@@ -1,8 +1,10 @@
 import { imageSources, isPublicMedia } from '@/components/site/media-image'
 import { EXTRA_ICONS, type ExtraIcon } from '@/fields/ordering'
+import { isVideoMimeType } from '@/lib/media'
+import { mediaPath } from '@/lib/media-url'
 import type { Service } from '@/payload-types'
 import { orderingConfig } from './config'
-import type { OrderingConfig, VatRate } from './types'
+import type { MaintenanceConfig, OrderingConfig, RecurringPrice, VatRate } from './types'
 
 export type OrderPageExtra = {
   id: string
@@ -13,7 +15,29 @@ export type OrderPageExtra = {
   price: number
   days: number
   icon: ExtraIcon
-  image: { src: string; srcSet?: string; width?: number; height?: number; alt: string } | null
+  /** Monthly add-on to the basic maintenance plan (0 = none). */
+  maintenanceSurcharge: number
+  /** The preview on top of the order page: an image, or a short muted video. */
+  media: PreviewMedia | null
+}
+
+export type PreviewMedia =
+  | { kind: 'image'; src: string; srcSet?: string; width?: number; height?: number; alt: string }
+  | { kind: 'video'; src: string; type: string; alt: string }
+
+/** An order question as the order page shows it (active questions only). */
+export type OrderPageQuestion = {
+  id: string
+  question: string
+  help: string
+  answers: {
+    id: string
+    label: string
+    description: string
+    price: number
+    days: number
+    recurring: RecurringPrice | null
+  }[]
 }
 
 /** Display data for the order page. Only active extras; prices are for display only. */
@@ -21,9 +45,15 @@ export type OrderPageData = {
   slug: string
   title: string
   base: { name: string; description: string; includes: string[]; price: number; days: number }
+  /** Asked first ("Your project"); every one needs an answer before checkout. */
+  questions: OrderPageQuestion[]
   extras: OrderPageExtra[]
   vatRate: VatRate
   depositPercent: number
+  /** Lowest monthly maintenance price (net, cents), or null when it is by arrangement. */
+  maintenancePrice: number | null
+  /** Monthly plan prices for the maintenance choice on the order page. */
+  maintenance: MaintenanceConfig
   priceNote: string
 }
 
@@ -50,10 +80,25 @@ export function orderPageData(
       price: config.basePrice,
       days: config.baseDays,
     },
+    questions: config.questions
+      .filter((question) => question.active && question.answers.length > 0)
+      .map((question) => {
+        const row = ordering.questions?.find((entry) => entry.id === question.id)
+        return {
+          id: question.id,
+          question: question.question,
+          help: row?.help ?? '',
+          answers: question.answers.map((answer) => ({
+            ...answer,
+            description: row?.answers?.find((entry) => entry.id === answer.id)?.description ?? '',
+          })),
+        }
+      }),
     extras: (ordering.extras ?? [])
       .filter((extra) => extra.id && active.has(extra.id))
       .map((extra) => {
-        const image = isPublicMedia(extra.image) ? extra.image : null
+        const file = isPublicMedia(extra.image) ? extra.image : null
+        const video = file && isVideoMimeType(file.mimeType) ? mediaPath(file.url) : null
         return {
           id: extra.id!,
           title: extra.title,
@@ -65,18 +110,24 @@ export function orderPageData(
           icon: (EXTRA_ICONS as readonly string[]).includes(extra.icon ?? '')
             ? (extra.icon as ExtraIcon)
             : 'generic',
-          image: image
-            ? {
-                ...imageSources(image),
-                width: image.width ?? undefined,
-                height: image.height ?? undefined,
-                alt: image.alt ?? '',
-              }
-            : null,
+          maintenanceSurcharge: config.extras.find((entry) => entry.id === extra.id)?.maintenanceSurcharge ?? 0,
+          media: !file
+            ? null
+            : video
+              ? { kind: 'video' as const, src: video, type: file.mimeType!, alt: file.alt ?? '' }
+              : {
+                  kind: 'image' as const,
+                  ...imageSources(file),
+                  width: file.width ?? undefined,
+                  height: file.height ?? undefined,
+                  alt: file.alt ?? '',
+                },
         }
       }),
     vatRate: settings.vatRate,
     depositPercent: percent > 0 && percent < 100 ? percent : 0,
+    maintenancePrice: maintenancePriceOf(service),
+    maintenance: config.maintenance,
     priceNote: settings.priceNote,
   }
 }
@@ -89,12 +140,32 @@ export function displayConfig(data: OrderPageData): OrderingConfig {
     basePrice: data.base.price,
     baseDays: data.base.days,
     depositPercent: data.depositPercent,
+    questions: data.questions.map((question) => ({
+      id: question.id,
+      question: question.question,
+      active: true,
+      answers: question.answers.map(({ id, label, price, days, recurring }) => ({
+        id,
+        label,
+        price,
+        days,
+        recurring,
+      })),
+    })),
     extras: data.extras.map((extra) => ({
       id: extra.id,
       title: extra.title,
       price: extra.price,
       days: extra.days,
       active: true,
+      maintenanceSurcharge: extra.maintenanceSurcharge,
     })),
+    maintenance: data.maintenance,
   }
+}
+
+/** A service's monthly "maintenance from" price in cents, or null when none is set. */
+export function maintenancePriceOf(service: Pick<Service, 'ordering'>): number | null {
+  const price = service.ordering?.maintenancePrice
+  return typeof price === 'number' && Number.isInteger(price) && price > 0 ? price : null
 }

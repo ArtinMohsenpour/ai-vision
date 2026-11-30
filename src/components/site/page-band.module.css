@@ -1,9 +1,9 @@
 /*
  * A faint, still Rhine landscape behind the navbar and heading of marketing pages. Home keeps the
- * full hero with the video. Strength: --band-opacity (light and dark theme).
+ * full hero with the video. Strength: --band-opacity.
  */
 .band {
-  --band-opacity: 0.3;
+  --band-opacity: 0.36;
   position: absolute;
   inset: 0 0 auto;
   z-index: -1;
@@ -32,14 +32,4 @@
     color-mix(in srgb, var(--background) 55%, transparent),
     transparent 70%
   );
-}
-
-/* Dark theme: chosen in the theme switcher, or the system setting when nothing is chosen. */
-:global(:root[data-theme='dark']) .band {
-  --band-opacity: 0.36;
-}
-@media (prefers-color-scheme: dark) {
-  :global(:root:not([data-theme='light'])) .band {
-    --band-opacity: 0.36;
-  }
 }

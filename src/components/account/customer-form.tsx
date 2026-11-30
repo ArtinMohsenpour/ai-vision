@@ -1,17 +1,11 @@
 'use client'
 
-import {
-  useActionState,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type FormEvent,
-} from 'react'
+import { useActionState, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { Link } from '@/i18n/navigation'
 import { localizedPath } from '@/i18n/routing'
+import { withAuthNext } from '@/lib/customer-auth/next-path'
 import type { AuthField, AuthMode, FormState } from '@/lib/customer-auth/policy'
 import {
   profileFieldRules,
@@ -21,6 +15,8 @@ import {
   type AuthInputs,
 } from '@/lib/customer-auth/validation/fields'
 import { FeedbackIcon, FieldFeedback, PasswordRequirements } from './auth-feedback'
+import { PortalIcon } from './portal-icons'
+import { useEmailLinkFragment } from './use-email-link-fragment'
 import styles from './account.module.css'
 
 type Props = {
@@ -30,13 +26,6 @@ type Props = {
   /** A validated site path to continue to after login, e.g. an order page. */
   next?: string
 }
-
-const subscribeToHash = (listener: () => void) => {
-  addEventListener('hashchange', listener)
-  return () => removeEventListener('hashchange', listener)
-}
-const getToken = () => location.hash.slice(1, 128)
-const unreadToken = () => null
 
 function MailIcon() {
   return (
@@ -56,10 +45,14 @@ function MailIcon() {
 }
 
 export function CustomerForm(props: Props) {
-  const fragment = useSyncExternalStore(subscribeToHash, getToken, unreadToken)
+  const fragment = useEmailLinkFragment()?.slice(1, 128) ?? null
   const linkPage = props.mode === 'verify-email' || props.mode === 'reset-password'
   return (
-    <CustomerFormContent key={linkPage ? (fragment ?? '') : ''} {...props} fragment={fragment} />
+    <CustomerFormContent
+      key={props.mode + (linkPage ? (fragment ?? '') : '')}
+      {...props}
+      fragment={fragment}
+    />
   )
 }
 
@@ -70,19 +63,19 @@ function CustomerFormContent({
   next,
   fragment,
 }: Props & { fragment: string | null }) {
-  // Coming from an order page: tell the customer their selection is waiting.
   const continuesOrder = Boolean(next && /^\/services\/[a-z0-9-]+\/order(\?|$)/.test(next))
-  // Keep the "continue to" path when switching between login and signup.
-  const keepNext = (pathname: '/login' | '/signup') =>
-    next ? { pathname, query: { next } } : pathname
+  const continuesQuote = Boolean(next && /^\/services\/[a-z0-9-]+\/quote(\?|$)/.test(next))
+  const keepNext = (pathname: string) => withAuthNext(pathname, next)
   const t = useTranslations('CustomerAuth')
   const locale = useLocale()
   const [state, formAction, pending] = useActionState(action, {})
-  const [showPassword, setShowPassword] = useState(false)
+  const [revealed, setRevealed] = useState({ password: false, confirmation: false })
   const [inputs, setInputs] = useState<AuthInputs>(() => state.values ?? {})
   const [touched, setTouched] = useState<Partial<Record<AuthField, boolean>>>({})
   const [submitted, setSubmitted] = useState(false)
+  const [factorMissing, setFactorMissing] = useState(false)
   const form = useRef<HTMLFormElement>(null)
+  const inboxHeading = useRef<HTMLHeadingElement>(null)
   const invalidVerification = mode === 'verify-email' && status === 'invalidLink'
   const token = invalidVerification ? '' : (fragment ?? '')
   const signup = mode === 'signup'
@@ -91,26 +84,33 @@ function CustomerFormContent({
     (reset || mode === 'verify-email') && !invalidVerification && fragment === null
   const resumeVerification = mode === 'verify-email' && !waitingForLink && !token
   const choosePassword = reset || signup
-  const invalidReset = reset && !waitingForLink && !/^[a-f0-9]{40}$/.test(token)
+  const invalidReset =
+    reset && !waitingForLink && (!/^[a-f0-9]{40}$/.test(token) || state.message === 'invalidLink')
   const needsFactor =
     mode === 'login' &&
     (state.message === 'secondFactorRequired' || state.message === 'invalidSecondFactor')
   const factorOnly = needsFactor && Boolean(inputs.password)
+  const factorError = factorMissing
+    ? 'required'
+    : state.message === 'invalidSecondFactor'
+      ? 'invalidSecondFactor'
+      : undefined
 
   useEffect(() => {
+    if (state.sent) inboxHeading.current?.focus()
     if (state.errors) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     if (needsFactor) form.current?.querySelector<HTMLElement>('#login-factor')?.focus()
   }, [state, needsFactor])
 
   function submit(event: FormEvent<HTMLFormElement>) {
-    const { inputs: submittedInputs, token: submittedToken } = readAuthForm(
-      mode,
-      new FormData(event.currentTarget),
-    )
+    const data = new FormData(event.currentTarget)
+    const { inputs: submittedInputs, token: submittedToken } = readAuthForm(mode, data)
     const errors = validateAuthForm(mode, submittedToken, submittedInputs)
     setInputs(submittedInputs)
     setSubmitted(true)
-    const firstInvalid = Object.keys(errors)[0]
+    const missingFactor = needsFactor && !String(data.get('factor') ?? '').trim()
+    setFactorMissing(missingFactor)
+    const firstInvalid = Object.keys(errors)[0] ?? (missingFactor ? 'factor' : undefined)
     if (firstInvalid) {
       event.preventDefault()
       const input = event.currentTarget.elements.namedItem(firstInvalid)
@@ -151,15 +151,17 @@ function CustomerFormContent({
             {optional && <span className={styles.optionalLabel}> ({t('optional')})</span>}
           </label>
           {name === 'password' && mode === 'login' && (
-            <Link href="/forgot-password">{t('forgotLink')}</Link>
+            <Link className={styles.forgotLink} href={keepNext('/forgot-password')}>
+              {t('forgotLink')}
+            </Link>
           )}
         </div>
         <div className={styles.inputWrap}>
           <input
             id={name}
             name={name}
-            type={password && !showPassword ? 'password' : type}
-            className={password && name === 'password' ? styles.withToggle : undefined}
+            type={password && !revealed[name] ? 'password' : type}
+            className={password ? styles.withToggle : undefined}
             autoComplete={autoComplete}
             required={!optional}
             value={inputs[name] ?? ''}
@@ -173,14 +175,17 @@ function CustomerFormContent({
             aria-invalid={Boolean(error)}
             aria-describedby={describedBy || undefined}
           />
-          {name === 'password' && (
+          {password && (
             <button
               type="button"
               className={styles.reveal}
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={t(showPassword ? 'hidePassword' : 'showPassword')}
-              aria-pressed={showPassword}
-              aria-controls={choosePassword ? 'password confirmation' : 'password'}
+              onClick={() => setRevealed((previous) => ({ ...previous, [name]: !previous[name] }))}
+              aria-label={
+                name === 'confirmation'
+                  ? t(revealed[name] ? 'hideConfirmation' : 'showConfirmation')
+                  : t(revealed[name] ? 'hidePassword' : 'showPassword')
+              }
+              aria-controls={name}
             >
               <svg
                 aria-hidden="true"
@@ -195,53 +200,67 @@ function CustomerFormContent({
               >
                 <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
                 <circle cx="12" cy="12" r="2.5" />
-                {showPassword && <path d="m4 3 16 18" />}
+                {revealed[name] && <path d="m4 3 16 18" />}
               </svg>
             </button>
           )}
         </div>
         <FieldFeedback name={name} message={feedback} />
-        {hint && <PasswordRequirements password={inputs.password ?? ''} />}
       </div>
     )
   }
 
   if (state.sent && state.message) {
     return (
-      <div className={styles.inbox} role="status">
+      <div className={styles.inbox}>
         <span className={styles.mailIcon}>
           <MailIcon />
         </span>
-        <h1 className={styles.title}>{t('checkInbox')}</h1>
+        <h1 ref={inboxHeading} tabIndex={-1} className={styles.title}>
+          {t('checkInbox')}
+        </h1>
+        {state.values?.email && <p className={styles.recipient}>{state.values.email}</p>}
         <p className={styles.intro}>{t(`errors.${state.message}`)}</p>
         <p className={styles.help}>{t('checkSpam')}</p>
         <div className={styles.inboxLinks}>
           <Link href={keepNext('/login')} className={styles.secondary}>
             {t('backToLogin')}
           </Link>
-          {signup && <Link href="/verify-email">{t('verifyLink')}</Link>}
+          {/* A fresh form lets the visitor correct the address even on the same route. */}
+          <a
+            href={localizedPath(
+              locale,
+              keepNext(mode === 'forgot-password' ? '/forgot-password' : '/verify-email'),
+            )}
+          >
+            {t(mode === 'forgot-password' ? 'resetLink' : 'verifyLink')}
+          </a>
         </div>
       </div>
     )
   }
 
-  const title = needsFactor
-    ? t('factorTitle')
-    : resumeVerification
-      ? t('resendTitle')
-      : t(`${mode}.title`)
-  const intro = needsFactor
-    ? t('factorBody')
-    : resumeVerification
-      ? t('resendBody')
-      : t(`${mode}.body`)
+  const title = invalidReset
+    ? t('expiredResetTitle')
+    : needsFactor
+      ? t('factorTitle')
+      : resumeVerification
+        ? t('resendTitle')
+        : t(`${mode}.title`)
+  const intro = invalidReset
+    ? undefined
+    : needsFactor
+      ? t('factorBody')
+      : resumeVerification
+        ? t('resendBody')
+        : t(`${mode}.body`)
   const message =
     invalidReset || invalidVerification ? 'invalidLink' : needsFactor ? undefined : state.message
   const businessError = errorFor('business')
   return (
     <>
       {((mode === 'login' && !needsFactor) || signup) && (
-        <nav className={styles.switcher}>
+        <nav className={styles.switcher} aria-label={t('accessNavigation')}>
           <Link aria-current={mode === 'login' ? 'page' : undefined} href={keepNext('/login')}>
             {t('signIn')}
           </Link>
@@ -250,16 +269,25 @@ function CustomerFormContent({
           </Link>
         </nav>
       )}
+      {(needsFactor || (mode !== 'login' && !signup)) && (
+        <span className={styles.mailIcon}>
+          {mode === 'verify-email' ? (
+            <MailIcon />
+          ) : (
+            <PortalIcon name={needsFactor ? 'security' : 'password'} />
+          )}
+        </span>
+      )}
       <h1 className={styles.title}>{title}</h1>
-      <p className={styles.intro}>{intro}</p>
-      {continuesOrder && !needsFactor && (mode === 'login' || signup) && (
+      {intro && <p className={styles.intro}>{intro}</p>}
+      {(continuesOrder || continuesQuote) && !needsFactor && (mode === 'login' || signup) && (
         <p className={styles.success} role="status">
-          {t('continueOrder')}
+          {t(continuesQuote ? 'continueQuote' : 'continueOrder')}
         </p>
       )}
       {mode === 'login' && !needsFactor && (status === 'verified' || status === 'resetDone') && (
         <p className={styles.success} role="status">
-          {t(status)}
+          <PortalIcon name="verified" /> {t(status)}
         </p>
       )}
       {message && (
@@ -267,12 +295,21 @@ function CustomerFormContent({
           <FeedbackIcon />
           <div>
             <p>{t(`errors.${message}`)}</p>
-            {message === 'unverified' && <Link href="/verify-email">{t('verifyLink')}</Link>}
-            {message === 'invalidLink' && reset && (
-              <Link href="/forgot-password">{t('resetLink')}</Link>
+            {message === 'unverified' && (
+              <Link href={keepNext('/verify-email')}>{t('verifyLink')}</Link>
             )}
           </div>
         </div>
+      )}
+      {invalidReset && (
+        <Link className={styles.recoveryAction} href={keepNext('/forgot-password')}>
+          {t('resetLink')}
+        </Link>
+      )}
+      {waitingForLink && (
+        <noscript>
+          <p className={styles.help}>{t('enableLink')}</p>
+        </noscript>
       )}
       {!invalidReset && !waitingForLink && (
         <form action={formAction} ref={form} onSubmit={submit} noValidate aria-busy={pending}>
@@ -282,14 +319,16 @@ function CustomerFormContent({
               <input name="token" type="hidden" value={token} />
             )}
             {signup && (
-              <>
+              <fieldset className={styles.formGroup}>
+                <legend>{t('businessDetails')}</legend>
                 <div className={styles.fieldRow}>
                   {field('firstName', t('firstName'), 'given-name')}
                   {field('lastName', t('lastName'), 'family-name')}
                 </div>
                 {field('company', t('company'), 'organization')}
-              </>
+              </fieldset>
             )}
+            {signup && <h2 className={styles.groupTitle}>{t('accessDetails')}</h2>}
             {factorOnly && (
               <>
                 <input type="hidden" name="email" value={inputs.email ?? ''} />
@@ -300,13 +339,19 @@ function CustomerFormContent({
               !factorOnly &&
               (mode !== 'verify-email' || resumeVerification) &&
               field('email', t('email'), mode === 'login' ? 'username' : 'email', 'email')}
-            {(choosePassword || (mode === 'login' && !factorOnly)) &&
-              field(
-                'password',
-                t(reset ? 'newPassword' : 'password'),
-                choosePassword ? 'new-password' : 'current-password',
-              )}
-            {choosePassword && field('confirmation', t('confirmation'), 'new-password')}
+            {choosePassword ? (
+              <>
+                <div className={styles.passwordPair}>
+                  {field('password', t(reset ? 'newPassword' : 'password'), 'new-password')}
+                  {field('confirmation', t('confirmation'), 'new-password')}
+                </div>
+                <PasswordRequirements password={inputs.password ?? ''} />
+              </>
+            ) : (
+              mode === 'login' &&
+              !factorOnly &&
+              field('password', t('password'), 'current-password')
+            )}
             {needsFactor && (
               <div className={styles.field}>
                 <label htmlFor="login-factor" className={styles.labelRow}>
@@ -321,19 +366,14 @@ function CustomerFormContent({
                     spellCheck={false}
                     maxLength={64}
                     required
-                    aria-invalid={state.message === 'invalidSecondFactor'}
-                    aria-describedby={
-                      state.message === 'invalidSecondFactor' ? 'error-login-factor' : undefined
-                    }
+                    onChange={() => setFactorMissing(false)}
+                    aria-invalid={Boolean(factorError)}
+                    aria-describedby={factorError ? 'error-login-factor' : undefined}
                   />
                 </div>
                 <FieldFeedback
                   name="login-factor"
-                  message={
-                    state.message === 'invalidSecondFactor'
-                      ? t('errors.invalidSecondFactor')
-                      : undefined
-                  }
+                  message={factorError && t(`errors.${factorError}`)}
                 />
               </div>
             )}
@@ -377,20 +417,18 @@ function CustomerFormContent({
       )}
       {needsFactor ? (
         <p className={styles.bottom}>
-          <a href={localizedPath(locale, '/login')}>{t('backToLogin')}</a>
-        </p>
-      ) : mode === 'login' ? (
-        <p className={styles.bottom}>
-          {t('newHere')} <Link href={keepNext('/signup')}>{t('signUp')}</Link>
-        </p>
-      ) : mode === 'signup' ? (
-        <p className={styles.bottom}>
-          {t('alreadyRegistered')} <Link href={keepNext('/login')}>{t('signIn')}</Link>
+          <a href={localizedPath(locale, keepNext('/login'))}>{t('backToLogin')}</a>
         </p>
       ) : (
-        <p className={styles.bottom}>
-          <Link href="/login">← {t('backToLogin')}</Link>
-        </p>
+        mode !== 'login' &&
+        !signup && (
+          <p className={styles.bottom}>
+            <Link href={keepNext('/login')}>
+              <span aria-hidden="true">← </span>
+              {t('backToLogin')}
+            </Link>
+          </p>
+        )
       )}
     </>
   )

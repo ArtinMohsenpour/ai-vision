@@ -11,3 +11,8 @@ export function safeNextPath(value: unknown): string | null {
   const first = value.slice(1).split(/[/?#]/, 1)[0]
   return BLOCKED_FIRST_SEGMENTS.has(first) ? null : value
 }
+
+/** Carry an already validated return path through account screens and email links. */
+export function withAuthNext(path: string, next?: string | null) {
+  return next ? `${path}${path.includes('?') ? '&' : '?'}next=${encodeURIComponent(next)}` : path
+}

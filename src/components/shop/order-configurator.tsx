@@ -2,31 +2,80 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Fragment, Suspense, useActionState, useEffect, useMemo, useState } from 'react'
+import {
+  Fragment,
+  Suspense,
+  useActionState,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from 'react'
 
 import { buttonClass } from '@/components/site/cms-link'
 import { useCustomerStatus } from '@/components/site/use-customer-session'
 import { Link } from '@/i18n/navigation'
-import { orderPath } from '@/lib/pages'
+import { orderPath, servicePath } from '@/lib/pages'
 import type { CheckoutState } from '@/lib/shop/checkout-state'
 import { formatEuros } from '@/lib/shop/money'
-import { displayConfig, type OrderPageData } from '@/lib/shop/order-page'
-import { parseExtraIds, quoteOrder, vatFor } from '@/lib/shop/pricing'
-import { readSelection, saveSelection } from '@/lib/shop/saved-selection'
+import { displayConfig, type OrderPageData, type OrderPageQuestion } from '@/lib/shop/order-page'
+import {
+  answersParam,
+  parseAnswers,
+  parseExtraIds,
+  parseMaintenancePlan,
+  quoteMaintenance,
+  quoteOrder,
+  unansweredQuestions,
+  vatFor,
+} from '@/lib/shop/pricing'
+import {
+  readSavedAnswers,
+  readSavedPlan,
+  readSelection,
+  saveSelection,
+} from '@/lib/shop/saved-selection'
+import type { Answers, MaintenanceConfig, MaintenancePlan, RecurringPrice } from '@/lib/shop/types'
 import { ExtraIcon } from './extra-icons'
 import { ExtraPreview } from './extra-preview'
+import { MaintenanceChoice } from './maintenance-choice'
+import { OrderQuestions } from './order-questions'
+import { OrderSwitch } from './order-switch'
+import { StepNumber, stepTitleClass } from './step-heading'
 
 type Props = {
   data: OrderPageData
   action: (state: CheckoutState, form: FormData) => Promise<CheckoutState>
 }
 
-/** Reads the selection from `?extras=` so the page itself stays static and cached. */
+/** Reads the selection from the URL so the page itself stays static and cached. */
 export function OrderConfigurator(props: Props) {
   return (
-    <Suspense fallback={<Configurator {...props} initial={[]} fromUrl />}>
+    <Suspense
+      fallback={
+        <Configurator {...props} initial={[]} initialPlan="none" initialAnswers={{}} fromUrl />
+      }
+    >
       <ConfiguratorFromUrl {...props} />
     </Suspense>
+  )
+}
+
+/** A plan the service offers, otherwise "none" (for example after the owner removed a plan). */
+const offeredPlan = (plan: MaintenancePlan, maintenance: MaintenanceConfig): MaintenancePlan =>
+  (plan === 'basic' && maintenance.basic === null) || (plan === 'plus' && maintenance.plus === null)
+    ? 'none'
+    : plan
+
+/** Answers to questions the page still asks, in question order (stale or tampered ones dropped). */
+function knownAnswers(answers: Answers, questions: OrderPageQuestion[]): Answers {
+  return Object.fromEntries(
+    questions.flatMap((question) =>
+      Object.hasOwn(answers, question.id) &&
+      question.answers.some((answer) => answer.id === answers[question.id])
+        ? [[question.id, answers[question.id]]]
+        : [],
+    ),
   )
 }
 
@@ -34,22 +83,52 @@ function ConfiguratorFromUrl(props: Props) {
   const params = useSearchParams()
   const known = new Set(props.data.extras.map((extra) => extra.id))
   const initial = parseExtraIds(params.get('extras')).filter((id) => known.has(id))
-  return <Configurator {...props} initial={initial} fromUrl={params.has('extras')} />
+  const initialPlan = offeredPlan(
+    parseMaintenancePlan(params.get('maintenance')),
+    props.data.maintenance,
+  )
+  const initialAnswers = knownAnswers(parseAnswers(params.get('answers')), props.data.questions)
+  return (
+    <Configurator
+      {...props}
+      initial={initial}
+      initialPlan={initialPlan}
+      initialAnswers={initialAnswers}
+      fromUrl={params.has('extras') || params.has('maintenance') || params.has('answers')}
+    />
+  )
 }
 
 function Configurator({
   data,
   action,
   initial,
+  initialPlan,
+  initialAnswers,
   fromUrl,
-}: Props & { initial: string[]; fromUrl: boolean }) {
+}: Props & {
+  initial: string[]
+  initialPlan: MaintenancePlan
+  initialAnswers: Answers
+  fromUrl: boolean
+}) {
   const t = useTranslations('Shop')
+  const services = useTranslations('Services')
   const locale = useLocale() === 'de' ? 'de' : 'en'
   const [state, formAction, pending] = useActionState(action, {})
   const [chosen, setSelected] = useState<string[]>(initial)
+  const [chosenPlan, setPlan] = useState<MaintenancePlan>(initialPlan)
+  const [chosenAnswers, setAnswers] = useState<Answers>(initialAnswers)
+  // Questions the customer tried to skip, marked until answered.
+  const [flagged, setMissing] = useState<string[]>([])
   const router = useRouter()
   // After a refresh with a changed offer, drop extras that no longer exist.
   const selected = chosen.filter((id) => data.extras.some((extra) => extra.id === id))
+  // The same for answers and the plan: a refresh keeps this state, so choices the service no
+  // longer offers must be dropped here, or the page would price (and fail on) them.
+  const answers = knownAnswers(chosenAnswers, data.questions)
+  const plan = offeredPlan(chosenPlan, data.maintenance)
+  const missing = flagged.filter((id) => data.questions.some((question) => question.id === id))
   useEffect(() => {
     // The owner changed this offer: load the current prices and extras.
     if (state.error === 'offerChanged') router.refresh()
@@ -65,31 +144,86 @@ function Configurator({
       data.slug,
       data.extras.map((extra) => extra.id),
     )
-    if (!saved.length) return
+    const savedPlan = offeredPlan(readSavedPlan(data.slug), data.maintenance)
+    const savedAnswers = knownAnswers(readSavedAnswers(data.slug), data.questions)
+    if (!saved.length && savedPlan === 'none' && !Object.keys(savedAnswers).length) return
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring from browser storage after hydration
     setSelected(saved)
-    setFocused(saved[0])
-    replaceExtrasInUrl(saved)
+    setPlan(savedPlan)
+    setAnswers(savedAnswers)
+    if (saved.length) setFocused(saved[0])
+    replaceSelectionInUrl(saved, savedPlan, savedAnswers)
     // Only on arrival; later changes are saved below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const config = useMemo(() => displayConfig(data), [data])
-  const quote = quoteOrder(config, selected, data.vatRate)
+  const quote = quoteOrder(config, selected, data.vatRate, answers)
+  const answersValue = answersParam(answers)
   const euros = (cents: number) => formatEuros(cents, locale)
   const focusedExtra = data.extras.find((extra) => extra.id === focused)
-  const extrasParam = quote.lines.flatMap((line) => (line.id ? [line.id] : [])).join(',')
+  const extrasParam = quote.lines
+    .flatMap((line) => (line.kind === 'extra' && line.id ? [line.id] : []))
+    .join(',')
+  // Display only: the server prices the plan again from the published service.
+  const maintenanceQuote = quoteMaintenance(config, selected, plan)
+  const basicMonthly =
+    data.maintenance.basic === null ? null : quoteMaintenance(config, selected, 'basic')!.monthly
+  const addOns = data.extras.filter(
+    (extra) => selected.includes(extra.id) && extra.maintenanceSurcharge > 0,
+  )
+  const planTitle =
+    plan === 'plus' ? t('maintenancePlus') : plan === 'basic' ? t('maintenanceBasic') : ''
   // Where sign-in and sign-up send the customer back to, with this exact selection.
-  const returnPath = `${orderPath(data.slug)}${extrasParam ? `?extras=${extrasParam}` : ''}`
+  const returnQuery = [
+    ...(extrasParam ? [`extras=${extrasParam}`] : []),
+    ...(plan !== 'none' ? [`maintenance=${plan}`] : []),
+    ...(answersValue ? [`answers=${answersValue}`] : []),
+  ].join('&')
+  const returnPath = `${orderPath(data.slug)}${returnQuery ? `?${returnQuery}` : ''}`
 
   useEffect(() => {
-    saveSelection(data.slug, extrasParam ? extrasParam.split(',') : [])
-  }, [data.slug, extrasParam])
+    saveSelection(
+      data.slug,
+      extrasParam ? extrasParam.split(',') : [],
+      undefined,
+      plan,
+      parseAnswers(answersValue),
+    )
+  }, [data.slug, extrasParam, plan, answersValue])
 
-  function replaceExtrasInUrl(ids: string[]) {
+  function replaceSelectionInUrl(ids: string[], nextPlan: MaintenancePlan, nextAnswers: Answers) {
     const url = new URL(window.location.href)
     if (ids.length) url.searchParams.set('extras', ids.join(','))
     else url.searchParams.delete('extras')
+    if (nextPlan !== 'none') url.searchParams.set('maintenance', nextPlan)
+    else url.searchParams.delete('maintenance')
+    const pairs = answersParam(nextAnswers)
+    if (pairs) url.searchParams.set('answers', pairs)
+    else url.searchParams.delete('answers')
     window.history.replaceState(null, '', url)
+  }
+
+  function choosePlan(nextPlan: MaintenancePlan) {
+    setPlan(nextPlan)
+    replaceSelectionInUrl(selected, nextPlan, answers)
+  }
+
+  function chooseAnswer(questionId: string, answerId: string) {
+    const next = knownAnswers({ ...answers, [questionId]: answerId }, data.questions)
+    setAnswers(next)
+    setMissing((open) => open.filter((id) => id !== questionId))
+    replaceSelectionInUrl(selected, plan, next)
+  }
+
+  // Step 1 must be answered first: point there instead of starting the payment.
+  function checkAnswers(event: FormEvent<HTMLFormElement>) {
+    const open = unansweredQuestions(config, answers)
+    if (!open.length) return
+    event.preventDefault()
+    setMissing(open)
+    document
+      .querySelector<HTMLInputElement>(`[data-question-id="${open[0]}"] input[type="radio"]`)
+      ?.focus()
   }
 
   function toggle(id: string) {
@@ -101,27 +235,65 @@ function Configurator({
           : [...selected, id]
     setSelected(next)
     setFocused(id)
-    replaceExtrasInUrl(
+    replaceSelectionInUrl(
       data.extras.filter((extra) => next.includes(extra.id)).map((extra) => extra.id),
+      plan,
+      answers,
     )
   }
+
+  // Numbered steps, skipping the ones this service doesn't have.
+  const offersMaintenance = data.maintenance.basic !== null || data.maintenance.plus !== null
+  let steps = 0
+  const projectStep = data.questions.length ? ++steps : 0
+  const extrasStep = data.extras.length ? ++steps : 0
+  const maintenanceStep = offersMaintenance ? ++steps : 0
+  // Billed after launch, never part of this payment.
+  const recurring = quote.answers.flatMap((answer) =>
+    answer.recurring ? [{ id: answer.answerId, label: answer.label, price: answer.recurring }] : [],
+  )
+  const recurringPrice = (price: RecurringPrice) =>
+    t(price.interval === 'year' ? 'perYear' : 'perMonth', { price: euros(price.amount) })
 
   const dueNow = quote.depositPercent
     ? quote.depositNet + vatFor(quote.depositNet, quote.vatRate)
     : quote.total
 
   return (
-    <div className="py-8 pb-28 lg:pb-16">
-      <nav aria-label={t('breadcrumbPricing')} className="text-sm text-muted">
-        <Link href="/pricing" className="hover:text-foreground">
-          {t('breadcrumbPricing')}
-        </Link>
-        <span aria-hidden="true"> / </span>
-        <span aria-current="page">{data.title}</span>
+    <div
+      // Marks the configurator as interactive once React has attached (tests wait for it, since
+      // a click before hydration would be lost).
+      ref={(element) => element?.setAttribute('data-order-ready', '')}
+      className="py-8 pb-28 lg:pb-16"
+    >
+      {/* The order page lives under its service: Services / <service> / Order. */}
+      <nav aria-label={services('breadcrumb')} className="text-sm text-muted">
+        <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <li>
+            <Link href="/services" className="hover:text-foreground">
+              {services('overview')}
+            </Link>
+          </li>
+          <li aria-hidden="true" className="text-primary/70">
+            /
+          </li>
+          <li>
+            <Link href={servicePath(data.slug)} className="hover:text-foreground">
+              {data.title}
+            </Link>
+          </li>
+          <li aria-hidden="true" className="text-primary/70">
+            /
+          </li>
+          <li aria-current="page" className="text-foreground/80">
+            {t('orderTitle')}
+          </li>
+        </ol>
       </nav>
       <h1 className="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
         {t('heading', { service: data.title })}
       </h1>
+      <OrderSwitch slug={data.slug} current="order" />
       <p className="mt-3 max-w-2xl text-lg text-muted">{t('intro')}</p>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
@@ -154,12 +326,19 @@ function Configurator({
             <p className="mt-4 text-sm text-muted">{t('baseDays', { days: data.base.days })}</p>
           </section>
 
+          <OrderQuestions
+            questions={data.questions}
+            answers={answers}
+            onChange={chooseAnswer}
+            euros={euros}
+            step={projectStep}
+            missing={missing}
+          />
+
           {data.extras.length > 0 && (
-            <section aria-labelledby="extras-title" className="mt-8">
-              <h2
-                id="extras-title"
-                className="text-sm font-semibold tracking-wide text-muted uppercase"
-              >
+            <section aria-labelledby="extras-title" className="mt-10">
+              <h2 id="extras-title" data-step="" className={stepTitleClass}>
+                <StepNumber step={extrasStep} />
                 {t('extrasTitle')}
               </h2>
               <ul className="mt-3 space-y-3">
@@ -218,6 +397,16 @@ function Configurator({
               </ul>
             </section>
           )}
+
+          <MaintenanceChoice
+            maintenance={data.maintenance}
+            basicMonthly={basicMonthly}
+            addOns={addOns}
+            plan={plan}
+            onChange={choosePlan}
+            euros={euros}
+            step={maintenanceStep}
+          />
         </div>
 
         <div className="lg:sticky lg:top-[calc(var(--navbar-height)+1.5rem)] lg:self-start">
@@ -228,9 +417,6 @@ function Configurator({
               aria-live="polite"
               className="mb-4 hidden overflow-hidden rounded-3xl border border-border bg-surface lg:block"
             >
-              <p className="px-5 pt-4 text-xs font-semibold tracking-wide text-muted uppercase">
-                {t('previewLabel')}
-              </p>
               <ExtraPreview extra={focusedExtra} />
             </section>
           )}
@@ -245,9 +431,9 @@ function Configurator({
             </h2>
             <dl className="mt-3 space-y-1.5 text-sm">
               {quote.lines.map((line) => (
-                <div key={line.id ?? 'base'} className="flex justify-between gap-4">
-                  <dt className={line.kind === 'extra' ? 'text-muted' : undefined}>
-                    {line.kind === 'extra' ? `+ ${line.title}` : line.title}
+                <div key={`${line.kind}-${line.id}`} className="flex justify-between gap-4">
+                  <dt className={line.kind === 'base' ? undefined : 'text-muted'}>
+                    {line.kind === 'base' ? line.title : `+ ${line.title}`}
                   </dt>
                   <dd className="tabular-nums">{euros(line.net)}</dd>
                 </div>
@@ -276,6 +462,35 @@ function Configurator({
               </div>
             </dl>
             {quote.depositPercent > 0 && <p className="mt-2 text-xs text-muted">{t('dueLater')}</p>}
+            {(recurring.length > 0 || maintenanceQuote) && (
+              <div data-after-launch="" className="mt-3 rounded-2xl bg-accent p-3 text-sm">
+                <p className="text-xs font-semibold tracking-wide text-muted uppercase">
+                  {t('afterLaunch')}
+                </p>
+                <dl className="mt-1.5 space-y-1">
+                  {recurring.map((item) => (
+                    <div key={item.id} className="flex justify-between gap-4">
+                      <dt>{item.label}</dt>
+                      <dd className="shrink-0 font-semibold tabular-nums">
+                        {recurringPrice(item.price)}
+                      </dd>
+                    </div>
+                  ))}
+                  {maintenanceQuote && (
+                    <div data-maintenance-summary="" className="flex justify-between gap-4">
+                      <dt>{t('maintenanceSummary', { plan: planTitle })}</dt>
+                      <dd className="shrink-0 font-semibold tabular-nums">
+                        {t('perMonth', { price: euros(maintenanceQuote.monthly) })}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+                <p className="mt-1.5 text-xs text-muted">
+                  {t('afterLaunchNote')}
+                  {quote.vatRate > 0 && ` ${t('vatPlus', { rate: quote.vatRate })}`}
+                </p>
+              </div>
+            )}
             {data.priceNote && <p className="mt-2 text-xs text-muted">{data.priceNote}</p>}
 
             {signedIn === false ? (
@@ -298,8 +513,10 @@ function Configurator({
                 </div>
               </div>
             ) : (
-              <form action={formAction} className="mt-5">
+              <form action={formAction} onSubmit={checkAnswers} className="mt-5">
                 <input type="hidden" name="extras" value={extrasParam} />
+                <input type="hidden" name="maintenance" value={plan} />
+                <input type="hidden" name="answers" value={answersValue} />
                 <label className="flex cursor-pointer gap-2.5 text-sm">
                   <input
                     type="checkbox"
@@ -322,6 +539,11 @@ function Configurator({
                     })}
                   </span>
                 </label>
+                {missing.length > 0 && (
+                  <p role="alert" className="mt-3 text-sm text-[var(--error-text)]">
+                    {t('answerQuestionsFirst')}
+                  </p>
+                )}
                 {state.error && (
                   <p role="alert" className="mt-3 text-sm text-[var(--error-text)]">
                     {t(`errors.${state.error}`)}
