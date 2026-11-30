@@ -47,3 +47,20 @@ The customer portal is at `/account`, with password and authenticator settings a
 are displayed once, and email password resets preserve two-step verification. Apply the
 auth migrations before deploying portal code. Authenticator secrets are encrypted with a
 key derived from `PAYLOAD_SECRET`, so keep that secret stable across deployments.
+
+## Website assistant
+
+The German and English chat widget runs in the same Next.js deployment as the website.
+It searches published Payload content in PostgreSQL and streams replies from `/api/chat`.
+Without a Gemini key, it can still suggest related pages and link to the contact form.
+
+For generated replies, set the server-side `GEMINI_API_KEY` from a
+billing-enabled Gemini Developer API project and restart the app. `GEMINI_MODEL`
+defaults to `gemini-3.1-flash-lite`. Deployments can override these with
+`GOOGLE_GENERATIVE_AI_API_KEY` and `RHEINO_CHAT_MODEL`, respectively.
+`RHEINO_CHAT_DAILY_LIMIT` defaults to 150 Gemini calls
+per shared 24-hour window. The existing database rate-limit migration must be applied.
+The app keeps conversation text in the open browser session. It sends bounded recent
+turns and selected public excerpts to Gemini, and stores only rate-limit counters.
+Review the site's privacy disclosure and Gemini terms before turning on public generation.
+If production uses a reverse proxy, verify that it passes the chat event stream without buffering.

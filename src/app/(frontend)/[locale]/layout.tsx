@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import React from 'react'
 
+import { ChatLauncher } from '@/components/chat/chat-launcher'
 import { Footer } from '@/components/site/footer'
 import { Navbar } from '@/components/site/navbar'
 import { routing } from '@/i18n/routing'
@@ -49,6 +50,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             {children}
           </main>
           <Footer />
+          <ChatLauncher />
         </NextIntlClientProvider>
       </body>
     </html>
