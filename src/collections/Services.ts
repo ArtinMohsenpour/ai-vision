@@ -9,6 +9,7 @@ import { slugField } from '@/fields/slug'
 import { protectCollectionDrafts } from '@/hooks/protect-drafts'
 import { revalidateDeletedDocument, revalidateDocument } from '@/hooks/revalidate'
 import { ADMIN_GROUPS, CMS_VERSION_LIMIT } from '@/lib/cms'
+import { imagesOnly } from '@/lib/media'
 
 const MAX_HERO_FEATURES = 8
 
@@ -17,8 +18,9 @@ export const Services: CollectionConfig = {
   slug: 'services',
   labels: { singular: 'Service page', plural: 'Service pages' },
   defaultSort: 'sortOrder',
-  // Links only need the slug; service cards load their own fields.
-  defaultPopulate: { slug: true },
+  // Links need the slug, and "Who we help" cards show the title as the link text; service cards
+  // load their own fields.
+  defaultPopulate: { slug: true, title: true },
   admin: {
     group: ADMIN_GROUPS.pages,
     useAsTitle: 'title',
@@ -67,7 +69,7 @@ export const Services: CollectionConfig = {
             },
             {
               name: 'heroFeatures',
-              label: 'Hero features',
+              label: 'Highlights',
               type: 'array',
               maxRows: MAX_HERO_FEATURES,
               hooks: {
@@ -90,14 +92,21 @@ export const Services: CollectionConfig = {
                   },
                 ],
               },
-              labels: { singular: 'Feature', plural: 'Features' },
+              labels: { singular: 'Highlight', plural: 'Highlights' },
               admin: {
                 description:
-                  'Up to eight short labels around the service title. Translate each label with the language selector. The list and its order are shared across languages.',
-                components: { RowLabel: rowLabel(['label'], 'Feature') },
+                  'Up to eight highlights, shown below the service heading. Translate each label with the language selector. Images and row order are shared across languages.',
+                components: { RowLabel: rowLabel(['label'], 'Highlight') },
               },
               fields: [
                 { name: 'label', type: 'text', required: true, localized: true, maxLength: 40 },
+                {
+                  name: 'image',
+                  type: 'upload',
+                  relationTo: 'media',
+                  filterOptions: imagesOnly,
+                  admin: { description: 'Optional landscape illustration for this highlight.' },
+                },
               ],
             },
             {
@@ -113,13 +122,18 @@ export const Services: CollectionConfig = {
               label: 'Key points',
               type: 'array',
               localized: true,
-              maxRows: 5,
-              fields: [{ name: 'text', type: 'text', required: true, maxLength: 100 }],
+              maxRows: 6,
+              admin: {
+                description:
+                  'Shown as "At a glance" with check marks only when the service has no Highlights (otherwise they would repeat each other). Wrap key words in **double asterisks** to show them bold.',
+              },
+              fields: [{ name: 'text', type: 'text', required: true, maxLength: 120 }],
             },
             {
               name: 'image',
               type: 'upload',
               relationTo: 'media',
+              filterOptions: imagesOnly,
               admin: { description: 'Optional image next to the summary and on the service card.' },
             },
           ],

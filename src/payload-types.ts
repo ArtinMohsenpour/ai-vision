@@ -12,7 +12,20 @@
  */
 export type ContentItem =
   | {
-      type: 'text' | 'image' | 'cards' | 'steps' | 'facts' | 'faq' | 'offer' | 'services' | 'buttons';
+      type:
+        | 'text'
+        | 'image'
+        | 'cards'
+        | 'steps'
+        | 'facts'
+        | 'faq'
+        | 'testimonials'
+        | 'useCases'
+        | 'offer'
+        | 'pricing'
+        | 'comparison'
+        | 'services'
+        | 'buttons';
       text?: {
         root: {
           type: string;
@@ -37,6 +50,9 @@ export type ContentItem =
       cards?:
         | {
             title: string;
+            /**
+             * Wrap key words in **double asterisks** to show them bold.
+             */
             text?: string | null;
             /**
              * Optional. Shown above the title; numbered cards show the number instead.
@@ -68,12 +84,60 @@ export type ContentItem =
                   | 'support'
                   | 'people'
                   | 'shop'
+                  | 'cart'
+                  | 'delivery'
+                  | 'tag'
+                  | 'star'
                   | 'restaurant'
                   | 'tools'
                   | 'briefcase'
                   | 'launch'
                   | 'check'
                 )
+              | null;
+            /**
+             * Optional short proof at the bottom of the card, for example "Servers in Germany".
+             */
+            tag?: string | null;
+            /**
+             * Optional small logos, for example the hosting provider or the apps a solution connects to. Only tools and services we really use; a logo is not an endorsement.
+             */
+            logos?:
+              | (
+                  | 'hetzner'
+                  | 'letsencrypt'
+                  | 'cloudflare'
+                  | 'postgresql'
+                  | 'nextdotjs'
+                  | 'payloadcms'
+                  | 'stripe'
+                  | 'paypal'
+                  | 'klarna'
+                  | 'umami'
+                  | 'sumup'
+                  | 'google'
+                  | 'googlemaps'
+                  | 'googlesearchconsole'
+                  | 'googleanalytics'
+                  | 'googlecalendar'
+                  | 'gmail'
+                  | 'googledrive'
+                  | 'googlemeet'
+                  | 'calendly'
+                  | 'notion'
+                  | 'datev'
+                  | 'whatsapp'
+                  | 'telegram'
+                  | 'instagram'
+                  | 'facebook'
+                  | 'tripadvisor'
+                  | 'shopify'
+                  | 'etsy'
+                  | 'wordpress'
+                  | 'n8n'
+                  | 'anthropic'
+                  | 'claude'
+                )[]
               | null;
             id?: string | null;
           }[]
@@ -85,14 +149,114 @@ export type ContentItem =
       steps?:
         | {
             title: string;
+            /**
+             * Wrap key words in **double asterisks** to show them bold.
+             */
             text?: string | null;
             /**
              * Optional short label next to the step, for example "online".
              */
             note?: string | null;
+            /**
+             * Optional. Shown in the step circle, with the step number beside it.
+             */
+            icon?:
+              | (
+                  | 'website'
+                  | 'speed'
+                  | 'mobile'
+                  | 'edit'
+                  | 'search'
+                  | 'shield'
+                  | 'lock'
+                  | 'language'
+                  | 'accessibility'
+                  | 'design'
+                  | 'cms'
+                  | 'payment'
+                  | 'chatbot'
+                  | 'sparkles'
+                  | 'automation'
+                  | 'analytics'
+                  | 'code'
+                  | 'server'
+                  | 'calendar'
+                  | 'clock'
+                  | 'mail'
+                  | 'location'
+                  | 'support'
+                  | 'people'
+                  | 'shop'
+                  | 'cart'
+                  | 'delivery'
+                  | 'tag'
+                  | 'star'
+                  | 'restaurant'
+                  | 'tools'
+                  | 'briefcase'
+                  | 'launch'
+                  | 'check'
+                )
+              | null;
+            /**
+             * Optional small logos, for example the hosting provider or the apps a solution connects to. Only tools and services we really use; a logo is not an endorsement.
+             */
+            logos?:
+              | (
+                  | 'hetzner'
+                  | 'letsencrypt'
+                  | 'cloudflare'
+                  | 'postgresql'
+                  | 'nextdotjs'
+                  | 'payloadcms'
+                  | 'stripe'
+                  | 'paypal'
+                  | 'klarna'
+                  | 'umami'
+                  | 'sumup'
+                  | 'google'
+                  | 'googlemaps'
+                  | 'googlesearchconsole'
+                  | 'googleanalytics'
+                  | 'googlecalendar'
+                  | 'gmail'
+                  | 'googledrive'
+                  | 'googlemeet'
+                  | 'calendly'
+                  | 'notion'
+                  | 'datev'
+                  | 'whatsapp'
+                  | 'telegram'
+                  | 'instagram'
+                  | 'facebook'
+                  | 'tripadvisor'
+                  | 'shopify'
+                  | 'etsy'
+                  | 'wordpress'
+                  | 'n8n'
+                  | 'anthropic'
+                  | 'claude'
+                )[]
+              | null;
+            /**
+             * What the customer does in this step. Wrap key words in **double asterisks** to show them bold.
+             */
+            yourPart?: string | null;
+            /**
+             * What we do in this step. Wrap key words in **double asterisks** to show them bold.
+             */
+            ourPart?: string | null;
+            /**
+             * What the customer has after this step. Wrap key words in **double asterisks** to show them bold.
+             */
+            result?: string | null;
             id?: string | null;
           }[]
         | null;
+      /**
+       * Detailed steps show each step as a card with what the customer does, what we do and what they have afterwards, with a step overview on wide screens.
+       */
+      stepsLayout?: ('timeline' | 'detailed') | null;
       /**
        * A row of short values with a label, for example "DE · EN" and "Two languages". Use real facts only.
        */
@@ -104,10 +268,200 @@ export type ContentItem =
           }[]
         | null;
       /**
+       * Real feedback from real customers only, published with their permission. Invented or paid reviews are not allowed.
+       */
+      testimonials?:
+        | {
+            quote: string;
+            name: string;
+            /**
+             * For example "Owner, Café am Rhein, Köln".
+             */
+            role?: string | null;
+            /**
+             * Optional. Without a photo, the initials are shown.
+             */
+            photo?: (number | null) | Media;
+            id?: string | null;
+          }[]
+        | null;
+      /**
+       * One card per kind of business: a typical problem and what we build for it, with a link to the matching service.
+       */
+      useCases?:
+        | {
+            title: string;
+            icon?:
+              | (
+                  | 'website'
+                  | 'speed'
+                  | 'mobile'
+                  | 'edit'
+                  | 'search'
+                  | 'shield'
+                  | 'lock'
+                  | 'language'
+                  | 'accessibility'
+                  | 'design'
+                  | 'cms'
+                  | 'payment'
+                  | 'chatbot'
+                  | 'sparkles'
+                  | 'automation'
+                  | 'analytics'
+                  | 'code'
+                  | 'server'
+                  | 'calendar'
+                  | 'clock'
+                  | 'mail'
+                  | 'location'
+                  | 'support'
+                  | 'people'
+                  | 'shop'
+                  | 'cart'
+                  | 'delivery'
+                  | 'tag'
+                  | 'star'
+                  | 'restaurant'
+                  | 'tools'
+                  | 'briefcase'
+                  | 'launch'
+                  | 'check'
+                )
+              | null;
+            problem: string;
+            /**
+             * Wrap key words in **double asterisks** to show them bold.
+             */
+            solution: string;
+            /**
+             * Optional. Links the card to this service page.
+             */
+            service?: (number | null) | Service;
+            /**
+             * Optional small logos, for example the hosting provider or the apps a solution connects to. Only tools and services we really use; a logo is not an endorsement.
+             */
+            logos?:
+              | (
+                  | 'hetzner'
+                  | 'letsencrypt'
+                  | 'cloudflare'
+                  | 'postgresql'
+                  | 'nextdotjs'
+                  | 'payloadcms'
+                  | 'stripe'
+                  | 'paypal'
+                  | 'klarna'
+                  | 'umami'
+                  | 'sumup'
+                  | 'google'
+                  | 'googlemaps'
+                  | 'googlesearchconsole'
+                  | 'googleanalytics'
+                  | 'googlecalendar'
+                  | 'gmail'
+                  | 'googledrive'
+                  | 'googlemeet'
+                  | 'calendly'
+                  | 'notion'
+                  | 'datev'
+                  | 'whatsapp'
+                  | 'telegram'
+                  | 'instagram'
+                  | 'facebook'
+                  | 'tripadvisor'
+                  | 'shopify'
+                  | 'etsy'
+                  | 'wordpress'
+                  | 'n8n'
+                  | 'anthropic'
+                  | 'claude'
+                )[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
+      /**
        * Shows the live base price, included points, delivery time and extras from this service's Ordering tab, with its order button. While online ordering is closed, a contact button replaces it.
        */
       offerService?: (number | null) | Service;
       offerLayout?: ('extras' | 'package' | 'compact') | null;
+      /**
+       * Optional. Leave empty to list every service that can be ordered online (while ordering is open) or has "price on request". Prices, included points, extras and delivery times come live from each service's Ordering tab. One orderable service is shown as a large featured card.
+       */
+      pricingServices?: (number | Service)[] | null;
+      /**
+       * Optional cards below the packages, for offers without an online price, such as maintenance or custom projects.
+       */
+      pricingCards?:
+        | {
+            title: string;
+            /**
+             * For example "Price on request" or "Monthly, by agreement".
+             */
+            price: string;
+            /**
+             * Wrap key words in **double asterisks** to show them bold.
+             */
+            text?: string | null;
+            features?:
+              | {
+                  text: string;
+                  id?: string | null;
+                }[]
+              | null;
+            button: {
+              label: string;
+              link: {
+                type: 'internal' | 'external';
+                page?:
+                  | (
+                      | 'home'
+                      | 'services-overview'
+                      | 'pricing'
+                      | 'about'
+                      | 'how-it-works'
+                      | 'faq'
+                      | 'contact'
+                      | 'impressum'
+                      | 'privacy'
+                      | 'terms'
+                    )
+                  | null;
+                service?: (number | null) | Service;
+                url?: string | null;
+                newTab?: boolean | null;
+              };
+            };
+            id?: string | null;
+          }[]
+        | null;
+      /**
+       * The options you compare, for example "Without maintenance" and "With maintenance plan".
+       */
+      tableColumns?:
+        | {
+            label: string;
+            highlight?: boolean | null;
+            id?: string | null;
+          }[]
+        | null;
+      /**
+       * One row per feature, with one cell per column in the same order.
+       */
+      tableRows?:
+        | {
+            label: string;
+            cells?:
+              | {
+                  value: 'text' | 'yes' | 'no';
+                  text?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+          }[]
+        | null;
       /**
        * Shown as expandable questions and published as FAQ data for search engines.
        */
@@ -136,6 +490,10 @@ export type ContentItem =
        * Choose and drag to order. Leave empty to show all published services in their sort order.
        */
       services?: (number | Service)[] | null;
+      /**
+       * Read price and delivery from each published service’s Ordering tab.
+       */
+      showServicePrices?: boolean | null;
       buttons?:
         | {
             label: string;
@@ -236,6 +594,9 @@ export interface Config {
     media: Media;
     customers: Customer;
     orders: Order;
+    'quote-requests': QuoteRequest;
+    bills: Bill;
+    'form-submissions': FormSubmission;
     users: User;
     'stripe-events': StripeEvent;
     'payload-kv': PayloadKv;
@@ -243,12 +604,19 @@ export interface Config {
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    'quote-requests': {
+      bills: 'bills';
+    };
+  };
   collectionsSelect: {
     services: ServicesSelect<false> | ServicesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     customers: CustomersSelect<false> | CustomersSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    'quote-requests': QuoteRequestsSelect<false> | QuoteRequestsSelect<true>;
+    bills: BillsSelect<false> | BillsSelect<true>;
+    'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'stripe-events': StripeEventsSelect<false> | StripeEventsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -344,8 +712,9 @@ export interface FullWidthSection {
   eyebrow?: string | null;
   title?: string | null;
   subtitle?: string | null;
-  tone?: ('plain' | 'surface' | 'accent') | null;
+  tone?: ('plain' | 'surface' | 'accent' | 'strong') | null;
   alignment?: ('top' | 'center') | null;
+  headingPosition?: ('above' | 'beside') | null;
   column1?: {
     content?: ContentItem;
   };
@@ -354,7 +723,7 @@ export interface FullWidthSection {
   blockType: 'fullWidth';
 }
 /**
- * Public website images: PNG, JPEG, WebP or SVG. Photos are converted to WebP and resized automatically. Never upload private documents here.
+ * Public website images (PNG, JPEG, WebP or SVG) and short videos (MP4 or WebM) for the order page previews. Photos are converted to WebP and resized automatically; videos are stored as uploaded, so keep them short and small. Never upload private documents here.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
@@ -362,7 +731,7 @@ export interface FullWidthSection {
 export interface Media {
   id: number;
   /**
-   * Describe what the image shows, for screen readers and search engines.
+   * Describe what the image or video shows, for screen readers and search engines.
    */
   alt: string;
   updatedAt: string;
@@ -421,11 +790,15 @@ export interface Service {
   sortOrder: number;
   title: string;
   /**
-   * Up to eight short labels around the service title. Translate each label with the language selector. The list and its order are shared across languages.
+   * Up to eight highlights, shown below the service heading. Translate each label with the language selector. Images and row order are shared across languages.
    */
   heroFeatures?:
     | {
         label: string;
+        /**
+         * Optional landscape illustration for this highlight.
+         */
+        image?: (number | null) | Media;
         id?: string | null;
       }[]
     | null;
@@ -433,6 +806,9 @@ export interface Service {
    * Lead paragraph and card text.
    */
   summary: string;
+  /**
+   * Shown as "At a glance" with check marks only when the service has no Highlights (otherwise they would repeat each other). Wrap key words in **double asterisks** to show them bold.
+   */
   keyPoints?:
     | {
         text: string;
@@ -473,6 +849,56 @@ export interface Service {
      */
     depositPercent?: number | null;
     /**
+     * Basic plan. Shown as "from … a month"; extras with a maintenance add-on raise it. Empty = by arrangement.
+     */
+    maintenancePrice?: number | null;
+    /**
+     * Optional. Covers every extra. Empty = no Plus plan for this service.
+     */
+    maintenancePlusPrice?: number | null;
+    /**
+     * Changes up to this many hours a month are included in Plus.
+     */
+    maintenancePlusHours?: number | null;
+    /**
+     * Asked first on the order page and the quote form; the customer must answer each one. Drag to reorder. Switch off "Active" to hide a question without deleting it.
+     */
+    questions?:
+      | {
+          /**
+           * For example "Domain and hosting".
+           */
+          question: string;
+          active?: boolean | null;
+          /**
+           * Optional line under the question.
+           */
+          help?: string | null;
+          answers: {
+            label: string;
+            /**
+             * Optional line under the answer.
+             */
+            description?: string | null;
+            /**
+             * Paid at checkout. Empty = no extra cost.
+             */
+            price?: number | null;
+            /**
+             * Added to the delivery time.
+             */
+            days?: number | null;
+            /**
+             * For example hosting. Saved on the order and billed after launch, not charged at checkout.
+             */
+            recurringPrice?: number | null;
+            interval?: ('month' | 'year') | null;
+            id?: string | null;
+          }[];
+          id?: string | null;
+        }[]
+      | null;
+    /**
      * Options the customer can add. Drag to reorder. Switch off "Active" to hide one without deleting it.
      */
     extras?:
@@ -487,6 +913,10 @@ export interface Service {
            * Added to the delivery time.
            */
           days?: number | null;
+          /**
+           * Optional. Added to the basic maintenance plan when this extra is chosen.
+           */
+          maintenanceSurcharge?: number | null;
           active?: boolean | null;
           /**
            * Shown in the preview panel when the customer looks at this extra.
@@ -502,7 +932,7 @@ export interface Service {
               }[]
             | null;
           /**
-           * Optional image or screenshot. Without one, the icon is shown.
+           * Optional image, screenshot or short video (MP4/WebM, plays muted in a loop). Without one, the icon is shown.
            */
           image?: (number | null) | Media;
           icon?:
@@ -547,8 +977,9 @@ export interface TwoColumnSection {
   eyebrow?: string | null;
   title?: string | null;
   subtitle?: string | null;
-  tone?: ('plain' | 'surface' | 'accent') | null;
+  tone?: ('plain' | 'surface' | 'accent' | 'strong') | null;
   alignment?: ('top' | 'center') | null;
+  headingPosition?: ('above' | 'beside') | null;
   column1?: {
     content?: ContentItem;
   };
@@ -567,8 +998,9 @@ export interface ThreeColumnSection {
   eyebrow?: string | null;
   title?: string | null;
   subtitle?: string | null;
-  tone?: ('plain' | 'surface' | 'accent') | null;
+  tone?: ('plain' | 'surface' | 'accent' | 'strong') | null;
   alignment?: ('top' | 'center') | null;
+  headingPosition?: ('above' | 'beside') | null;
   column1?: {
     content?: ContentItem;
   };
@@ -636,19 +1068,20 @@ export interface Customer {
  */
 export interface Order {
   id: number;
-  number?: string | null;
+  customer: number | Customer;
+  /**
+   * Update this as work progresses. Customers see the status in their account.
+   */
   status: 'awaiting_payment' | 'new' | 'in_progress' | 'delivered' | 'completed' | 'cancelled';
   /**
-   * Set by Stripe payments and manual payments.
+   * Calculated from confirmed Stripe payments and payments you record here.
    */
   paymentStatus?: ('unpaid' | 'deposit_paid' | 'paid' | 'refunded' | 'partially_refunded') | null;
-  customer: number | Customer;
-  locale?: ('de' | 'en') | null;
   amountPaid?: number | null;
   balanceDue?: number | null;
   amountRefunded?: number | null;
   /**
-   * Turn on when the rest is due. The customer gets an email once and can pay from their account.
+   * After a deposit is paid, select this and save to email the customer a link to pay the balance.
    */
   balanceRequested?: boolean | null;
   balanceRequestedAt?: string | null;
@@ -665,7 +1098,7 @@ export interface Order {
       }[]
     | null;
   /**
-   * Prices at order time. Later price changes never alter it.
+   * These selections and prices were saved when the customer checked out.
    */
   snapshot: {
     serviceId?: number | null;
@@ -690,7 +1123,32 @@ export interface Order {
     depositPercent?: number | null;
     depositNet?: number | null;
     deliveryDays?: number | null;
+    /**
+     * Answers to the order questions. One-off prices are part of this order; recurring prices are billed after launch.
+     */
+    answers?:
+      | {
+          questionId?: string | null;
+          question?: string | null;
+          answerId?: string | null;
+          answer?: string | null;
+          price?: number | null;
+          days?: number | null;
+          recurringPrice?: number | null;
+          recurringInterval?: ('month' | 'year') | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Chosen at checkout. Billed monthly after launch, not charged with this order.
+     */
+    maintenancePlan?: ('none' | 'basic' | 'plus') | null;
+    maintenanceMonthly?: number | null;
+    maintenancePlusHours?: number | null;
   };
+  /**
+   * Expand an attempt to see its status, amount and Stripe references.
+   */
   payments?:
     | {
         kind: 'full' | 'deposit' | 'balance';
@@ -719,7 +1177,235 @@ export interface Order {
     vatId?: string | null;
   };
   termsAcceptedAt?: string | null;
+  locale?: ('de' | 'en') | null;
+  /**
+   * Visible only to the admin team.
+   */
   adminNotes?: string | null;
+  number?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Sent by customers from a service’s quote page. Answer here and create a bill from the request.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quote-requests".
+ */
+export interface QuoteRequest {
+  id: number;
+  serviceTitle?: string | null;
+  /**
+   * The customer’s own words.
+   */
+  description: string;
+  answers?:
+    | {
+        questionId?: string | null;
+        question?: string | null;
+        answerId?: string | null;
+        answer?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  serviceSlug?: string | null;
+  /**
+   * Saving publishes your reply in the customer account. A new request or one in review moves to Answered.
+   */
+  reply?: string | null;
+  repliedAt?: string | null;
+  /**
+   * Create a bill here for each instalment or piece of work. Open each bill, choose Sent and save to make it available in the customer account.
+   */
+  bills?: {
+    docs?: (number | Bill)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Visible only to the admin team.
+   */
+  adminNotes?: string | null;
+  status: 'new' | 'in_review' | 'answered' | 'declined';
+  number?: string | null;
+  customer: number | Customer;
+  service?: (number | null) | Service;
+  /**
+   * The language the customer wrote in.
+   */
+  locale?: ('de' | 'en') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Payment requests for quoted work. Customers see a bill in their account once it is sent and pay it through Stripe or by bank transfer.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "bills".
+ */
+export interface Bill {
+  id: number;
+  /**
+   * Choose the request this bill belongs to. You can send several bills for the same request.
+   */
+  quoteRequest?: (number | null) | QuoteRequest;
+  /**
+   * Taken from the quote request when left empty.
+   */
+  customer: number | Customer;
+  /**
+   * Enter your own reference or leave blank for automatic numbering.
+   */
+  number?: string | null;
+  /**
+   * Written in the customer’s language.
+   */
+  title: string;
+  /**
+   * Optional context the customer sees above the itemized charges.
+   */
+  description?: string | null;
+  /**
+   * Add a fixed price or hours and an hourly rate. Enter prices in euros before VAT.
+   */
+  lines: {
+    title: string;
+    description?: string | null;
+    workDate?: string | null;
+    pricing: 'hourly' | 'fixed';
+    hours?: number | null;
+    hourlyRate?: number | null;
+    amount?: number | null;
+    lineTotal?: number | null;
+    id?: string | null;
+  }[];
+  /**
+   * Applies to every line on this bill. Sending fixes the rate and amounts.
+   */
+  vatMode: 'shop' | 'standard' | 'zero' | 'reverse_charge';
+  subtotal?: number | null;
+  vatRate?: number | null;
+  vat?: number | null;
+  total?: number | null;
+  /**
+   * The number of the real invoice from the invoicing tool. The customer sees it.
+   */
+  invoiceNumber?: string | null;
+  amountPaid?: number | null;
+  balanceDue?: number | null;
+  amountRefunded?: number | null;
+  /**
+   * For example a bank transfer. Updates the balance when saved.
+   */
+  manualPayments?:
+    | {
+        amount?: number | null;
+        method: 'bank_transfer' | 'other';
+        date: string;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Expand an attempt to see its status, amount and Stripe references.
+   */
+  payments?:
+    | {
+        status: 'open' | 'pending' | 'paid' | 'failed' | 'expired';
+        amount: number;
+        refunded?: number | null;
+        checkoutSessionId?: string | null;
+        checkoutUrl?: string | null;
+        expiresAt?: string | null;
+        paymentIntentId?: string | null;
+        paidAt?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * From the Stripe payment page.
+   */
+  billing?: {
+    name?: string | null;
+    company?: string | null;
+    line1?: string | null;
+    line2?: string | null;
+    postalCode?: string | null;
+    city?: string | null;
+    country?: string | null;
+    vatId?: string | null;
+  };
+  sentAt?: string | null;
+  cancelledAt?: string | null;
+  /**
+   * The page language of the last payment (Stripe page and emails).
+   */
+  locale?: ('de' | 'en') | null;
+  termsAcceptedAt?: string | null;
+  /**
+   * Visible only to the admin team.
+   */
+  adminNotes?: string | null;
+  status: 'draft' | 'sent' | 'cancelled';
+  /**
+   * Updated by Stripe and recorded payments.
+   */
+  paymentStatus?: ('unpaid' | 'deposit_paid' | 'paid' | 'refunded' | 'partially_refunded') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Read enquiries from the Contact page and reply to the sender.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "form-submissions".
+ */
+export interface FormSubmission {
+  id: number;
+  name: string;
+  email: string;
+  company?: string | null;
+  topic: 'project' | 'existing' | 'other';
+  message: string;
+  /**
+   * Choose a sender address authorized by your email provider.
+   */
+  replyFrom?: ('info@rheino.de' | 'sale@rheino.de' | 'no-reply@rheino.de') | null;
+  /**
+   * Leave blank to use the default subject for this enquiry’s language.
+   */
+  replySubject?: string | null;
+  /**
+   * Write a reply or insert a template, then save before sending.
+   */
+  reply?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  replyHistory?:
+    | {
+        subject: string;
+        from?: string | null;
+        sentAt: string;
+        method: 'email' | 'external';
+        body: string;
+        id?: string | null;
+      }[]
+    | null;
+  status: 'new' | 'sent' | 'external';
+  repliedAt?: string | null;
+  locale: 'de' | 'en';
   updatedAt: string;
   createdAt: string;
 }
@@ -804,6 +1490,18 @@ export interface PayloadLockedDocument {
         value: number | Order;
       } | null)
     | ({
+        relationTo: 'quote-requests';
+        value: number | QuoteRequest;
+      } | null)
+    | ({
+        relationTo: 'bills';
+        value: number | Bill;
+      } | null)
+    | ({
+        relationTo: 'form-submissions';
+        value: number | FormSubmission;
+      } | null)
+    | ({
         relationTo: 'users';
         value: number | User;
       } | null)
@@ -875,6 +1573,7 @@ export interface ServicesSelect<T extends boolean = true> {
     | T
     | {
         label?: T;
+        image?: T;
         id?: T;
       };
   summary?: T;
@@ -901,6 +1600,28 @@ export interface ServicesSelect<T extends boolean = true> {
         basePrice?: T;
         baseDays?: T;
         depositPercent?: T;
+        maintenancePrice?: T;
+        maintenancePlusPrice?: T;
+        maintenancePlusHours?: T;
+        questions?:
+          | T
+          | {
+              question?: T;
+              active?: T;
+              help?: T;
+              answers?:
+                | T
+                | {
+                    label?: T;
+                    description?: T;
+                    price?: T;
+                    days?: T;
+                    recurringPrice?: T;
+                    interval?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
         extras?:
           | T
           | {
@@ -908,6 +1629,7 @@ export interface ServicesSelect<T extends boolean = true> {
               summary?: T;
               price?: T;
               days?: T;
+              maintenanceSurcharge?: T;
               active?: T;
               description?: T;
               includes?:
@@ -1032,11 +1754,9 @@ export interface CustomersSelect<T extends boolean = true> {
  * via the `definition` "orders_select".
  */
 export interface OrdersSelect<T extends boolean = true> {
-  number?: T;
+  customer?: T;
   status?: T;
   paymentStatus?: T;
-  customer?: T;
-  locale?: T;
   amountPaid?: T;
   balanceDue?: T;
   amountRefunded?: T;
@@ -1076,6 +1796,22 @@ export interface OrdersSelect<T extends boolean = true> {
         depositPercent?: T;
         depositNet?: T;
         deliveryDays?: T;
+        answers?:
+          | T
+          | {
+              questionId?: T;
+              question?: T;
+              answerId?: T;
+              answer?: T;
+              price?: T;
+              days?: T;
+              recurringPrice?: T;
+              recurringInterval?: T;
+              id?: T;
+            };
+        maintenancePlan?: T;
+        maintenanceMonthly?: T;
+        maintenancePlusHours?: T;
       };
   payments?:
     | T
@@ -1104,7 +1840,143 @@ export interface OrdersSelect<T extends boolean = true> {
         vatId?: T;
       };
   termsAcceptedAt?: T;
+  locale?: T;
   adminNotes?: T;
+  number?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quote-requests_select".
+ */
+export interface QuoteRequestsSelect<T extends boolean = true> {
+  serviceTitle?: T;
+  description?: T;
+  answers?:
+    | T
+    | {
+        questionId?: T;
+        question?: T;
+        answerId?: T;
+        answer?: T;
+        id?: T;
+      };
+  serviceSlug?: T;
+  reply?: T;
+  repliedAt?: T;
+  bills?: T;
+  adminNotes?: T;
+  status?: T;
+  number?: T;
+  customer?: T;
+  service?: T;
+  locale?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "bills_select".
+ */
+export interface BillsSelect<T extends boolean = true> {
+  quoteRequest?: T;
+  customer?: T;
+  number?: T;
+  title?: T;
+  description?: T;
+  lines?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        workDate?: T;
+        pricing?: T;
+        hours?: T;
+        hourlyRate?: T;
+        amount?: T;
+        lineTotal?: T;
+        id?: T;
+      };
+  vatMode?: T;
+  subtotal?: T;
+  vatRate?: T;
+  vat?: T;
+  total?: T;
+  invoiceNumber?: T;
+  amountPaid?: T;
+  balanceDue?: T;
+  amountRefunded?: T;
+  manualPayments?:
+    | T
+    | {
+        amount?: T;
+        method?: T;
+        date?: T;
+        note?: T;
+        id?: T;
+      };
+  payments?:
+    | T
+    | {
+        status?: T;
+        amount?: T;
+        refunded?: T;
+        checkoutSessionId?: T;
+        checkoutUrl?: T;
+        expiresAt?: T;
+        paymentIntentId?: T;
+        paidAt?: T;
+        id?: T;
+      };
+  billing?:
+    | T
+    | {
+        name?: T;
+        company?: T;
+        line1?: T;
+        line2?: T;
+        postalCode?: T;
+        city?: T;
+        country?: T;
+        vatId?: T;
+      };
+  sentAt?: T;
+  cancelledAt?: T;
+  locale?: T;
+  termsAcceptedAt?: T;
+  adminNotes?: T;
+  status?: T;
+  paymentStatus?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "form-submissions_select".
+ */
+export interface FormSubmissionsSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  company?: T;
+  topic?: T;
+  message?: T;
+  replyFrom?: T;
+  replySubject?: T;
+  reply?: T;
+  replyHistory?:
+    | T
+    | {
+        subject?: T;
+        from?: T;
+        sentAt?: T;
+        method?: T;
+        body?: T;
+        id?: T;
+      };
+  status?: T;
+  repliedAt?: T;
+  locale?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1185,7 +2057,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
- * Page at  (German) and /en (English). Save a draft while editing, then publish. Switch the language at the top.
+ * Page at / (German) and /en (English). Save a draft while editing, then publish. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "home".
@@ -1247,7 +2119,7 @@ export interface Home {
   createdAt?: string | null;
 }
 /**
- * Page at /services (German) and /en/services (English). Save a draft while editing, then publish. Switch the language at the top.
+ * Page at /leistungen (German) and /en/services (English). Save a draft while editing, then publish. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "services-overview".
@@ -1964,7 +2836,7 @@ export interface ShopSetting {
    */
   orderingEnabled?: boolean | null;
   /**
-   * Added on top of net prices at checkout. Every customer pays the same.
+   * Added on top of net prices at checkout. Every customer pays the same. The pricing table follows this setting; if you change it, also update the VAT texts on the Pricing page (advantages and FAQ).
    */
   vatRate: '0' | '19';
   /**

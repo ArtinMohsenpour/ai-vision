@@ -27,8 +27,8 @@
   // fades its right edge). Not on the dashboard: its breadcrumb holds a dropdown that a scroll
   // container would cut off.
   .app-header__step-nav-wrapper:not(
-      :has(.dashboard-breadcrumb-select, .dashboard-breadcrumb-dropdown__editing)
-    ) {
+    :has(.dashboard-breadcrumb-select, .dashboard-breadcrumb-dropdown__editing)
+  ) {
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -106,5 +106,78 @@
 
   .rs__group-heading::before {
     border-radius: 2px;
+  }
+}
+
+.bill-summary {
+  margin-bottom: var(--base);
+  padding: var(--base);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  background: var(--theme-elevation-50);
+
+  h3,
+  dl,
+  dd {
+    margin: 0;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: 0.75rem;
+    margin-top: 0.8rem;
+  }
+  dt {
+    color: var(--theme-elevation-700);
+    font-size: 0.87rem;
+  }
+  dd {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+}
+
+.contact-reply-actions {
+  overflow-wrap: anywhere;
+
+  &__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+
+    .btn {
+      margin: 0;
+    }
+  }
+
+  [role='alert'] {
+    color: var(--theme-error-500);
+  }
+}
+
+.reply-template-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-block-end: 0.75rem;
+
+  label {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  select {
+    min-height: 2.4rem;
+    border: 1px solid var(--theme-elevation-200);
+    border-radius: var(--style-radius-s);
+    background: var(--theme-input-bg);
+    color: var(--theme-text);
+    padding-inline: 0.55rem;
+  }
+
+  .btn {
+    margin: 0;
   }
 }

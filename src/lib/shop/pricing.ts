@@ -1,6 +1,10 @@
 import {
   OfferChangedError,
+  type Answers,
   type Charge,
+  type ChosenAnswer,
+  type MaintenancePlan,
+  type MaintenanceQuote,
   type OrderQuote,
   type OrderingConfig,
   type PaymentKind,
@@ -24,18 +28,122 @@ export function parseExtraIds(value: unknown): string[] {
   return ids
 }
 
+export const MAX_QUESTIONS = 6
+// Never usable as object keys for answers.
+const RESERVED = new Set(['__proto__', 'constructor', 'prototype'])
+
+/**
+ * Answers from a URL or form value ("question:answer,question:answer"): valid IDs only, the first
+ * answer per question wins, at most MAX_QUESTIONS. Whether they exist is checked when pricing.
+ */
+export function parseAnswers(value: unknown): Answers {
+  const answers: Answers = {}
+  if (typeof value !== 'string') return answers
+  for (const part of value.split(',')) {
+    const pair = part.trim().split(':')
+    if (pair.length !== 2) continue
+    const [question, answer] = pair
+    if (!EXTRA_ID.test(question) || !EXTRA_ID.test(answer) || RESERVED.has(question)) continue
+    if (Object.hasOwn(answers, question)) continue
+    answers[question] = answer
+    if (Object.keys(answers).length === MAX_QUESTIONS) break
+  }
+  return answers
+}
+
+/** The URL and form form of answers ('' for none); parseAnswers reads it back. */
+export function answersParam(answers: Answers): string {
+  return Object.entries(answers)
+    .map(([question, answer]) => `${question}:${answer}`)
+    .join(',')
+}
+
+const answerTo = (question: OrderingConfig['questions'][number], answers: Answers) =>
+  Object.hasOwn(answers, question.id)
+    ? question.answers.find((answer) => answer.id === answers[question.id])
+    : undefined
+
+/** IDs of active questions without a valid answer, in the order they are asked. */
+export function unansweredQuestions(config: OrderingConfig, answers: Answers): string[] {
+  return config.questions
+    .filter((question) => question.active && !answerTo(question, answers))
+    .map((question) => question.id)
+}
+
+/** The chosen answers in question order. Throws for unknown or inactive questions or answers. */
+export function chooseAnswers(config: OrderingConfig, answers: Answers): ChosenAnswer[] {
+  for (const questionId of Object.keys(answers)) {
+    const question = config.questions.find((entry) => entry.id === questionId && entry.active)
+    if (!question || !answerTo(question, answers))
+      throw new OfferChangedError(`Answer to ${questionId} is not available`)
+  }
+  return config.questions.flatMap((question) => {
+    const answer = question.active ? answerTo(question, answers) : undefined
+    return answer
+      ? [
+          {
+            questionId: question.id,
+            question: question.question,
+            answerId: answer.id,
+            label: answer.label,
+            price: answer.price,
+            days: answer.days,
+            recurring: answer.recurring,
+          },
+        ]
+      : []
+  })
+}
+
+/** The maintenance plan from a URL or form value; anything unknown means none. */
+export function parseMaintenancePlan(value: unknown): MaintenancePlan {
+  return value === 'basic' || value === 'plus' ? value : 'none'
+}
+
+/**
+ * Monthly maintenance for a chosen plan, from the published prices:
+ * - basic: the service's starting price plus the add-on of every chosen extra that has one;
+ * - plus: one price that covers every extra.
+ * Null for "none". Throws when the plan is not (or no longer) offered.
+ */
+export function quoteMaintenance(
+  config: OrderingConfig,
+  extraIds: readonly string[],
+  plan: MaintenancePlan,
+): MaintenanceQuote | null {
+  if (plan === 'none') return null
+  const { basic, plus, plusHours } = config.maintenance
+  if (plan === 'plus') {
+    if (plus === null) throw new OfferChangedError('Maintenance Plus is not offered')
+    return { plan, monthly: plus, plusHours }
+  }
+  if (basic === null) throw new OfferChangedError('Maintenance is not offered')
+  const chosen = new Set(extraIds)
+  const addOns = config.extras
+    .filter((extra) => extra.active && chosen.has(extra.id))
+    .reduce((sum, extra) => sum + extra.maintenanceSurcharge, 0)
+  return { plan, monthly: basic + addOns, plusHours: null }
+}
+
 /** VAT on one net amount, rounded half up to whole cents. */
 export function vatFor(net: number, rate: VatRate): number {
   return Math.round((net * rate) / 100)
 }
 
-/** Prices an order from the published configuration. Never trusts amounts from the browser. */
+/**
+ * Prices an order from the published configuration. Never trusts amounts from the browser.
+ * Answers may be incomplete (the order page quotes while the customer is still choosing);
+ * checkout checks unansweredQuestions() separately. Recurring answer prices are listed in
+ * `answers` but never added to the total.
+ */
 export function quoteOrder(
   config: OrderingConfig,
   extraIds: readonly string[],
   vatRate: VatRate,
+  answers: Answers = {},
 ): OrderQuote {
   if (config.mode !== 'order') throw new OfferChangedError('The service cannot be ordered online')
+  const chosen = chooseAnswers(config, answers)
   const selected = new Set(extraIds)
   for (const id of selected) {
     if (!config.extras.some((extra) => extra.id === id && extra.active))
@@ -49,6 +157,15 @@ export function quoteOrder(
       net: config.basePrice,
       days: config.baseDays,
     },
+    ...chosen
+      .filter((answer) => answer.price > 0)
+      .map((answer) => ({
+        kind: 'answer' as const,
+        id: answer.answerId,
+        title: answer.label,
+        net: answer.price,
+        days: answer.days,
+      })),
     ...config.extras
       .filter((extra) => selected.has(extra.id))
       .map((extra) => ({
@@ -66,15 +183,20 @@ export function quoteOrder(
   const vat = depositPercent
     ? vatFor(depositNet, vatRate) + vatFor(subtotal - depositNet, vatRate)
     : lines.reduce((sum, line) => sum + vatFor(line.net, vatRate), 0)
+  // Free answers can still take time (their days are not on a line).
+  const freeAnswerDays = chosen
+    .filter((answer) => answer.price === 0)
+    .reduce((sum, answer) => sum + answer.days, 0)
   return {
     lines,
+    answers: chosen,
     vatRate,
     subtotal,
     depositPercent,
     depositNet,
     vat,
     total: subtotal + vat,
-    deliveryDays: lines.reduce((sum, line) => sum + line.days, 0),
+    deliveryDays: lines.reduce((sum, line) => sum + line.days, freeAnswerDays),
   }
 }
 

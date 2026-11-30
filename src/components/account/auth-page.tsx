@@ -45,7 +45,7 @@ export async function AuthPage({ mode, params, searchParams }: AuthPageProps & {
     redirect(localizedPath(locale, next ?? '/account'))
   }
   return (
-    <AccountShell>
+    <AccountShell compact={mode !== 'login' && mode !== 'signup'}>
       <CustomerForm
         mode={mode}
         next={next}

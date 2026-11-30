@@ -6,7 +6,8 @@ import type { ReactNode } from 'react'
 import { websitePage, type WebsiteLocale, type WebsitePageSlug } from '@/lib/pages'
 import { loadPage, loadServices, usesServiceCards, type WebsitePage } from '@/lib/website/load'
 import { SITE_NAME, seoMetadata } from '@/lib/website/metadata'
-import { faqJsonLd } from '@/lib/website/structured-data'
+import { faqJsonLd, faqPageJsonLd } from '@/lib/website/structured-data'
+import { FaqTopics } from './faq-topics'
 import { Hero } from './hero'
 import { JsonLd } from './json-ld'
 import { PageBand } from './page-band'
@@ -40,6 +41,8 @@ export async function websitePageMetadata(
     fallbackTitle:
       slug === 'home' ? t('title') : `${page?.title?.trim() || definition[locale]} | ${SITE_NAME}`,
     fallbackDescription: page?.subtitle || (slug === 'home' ? t('description') : undefined),
+    // Pages without their own sharing image show the Cologne skyline in link previews.
+    fallbackImage: { url: '/hero/rhine-services-share.jpg', alt: t('sharingAlt'), width: 1200, height: 630 },
     locale,
   })
 }
@@ -50,11 +53,13 @@ export async function WebsitePageView({
   params,
   fallback,
   afterHeading,
+  headingShortcut,
 }: PageProps & {
   slug: WebsitePageSlug
   fallback?: Partial<WebsitePage>
   /** Rendered between the page heading and the sections, e.g. the pricing grid. */
   afterHeading?: ReactNode
+  headingShortcut?: { href: string; label: string }
 }) {
   const locale = (await params).locale as WebsiteLocale
   // Lets next-intl render this page statically (no request headers needed).
@@ -66,6 +71,7 @@ export async function WebsitePageView({
   const services =
     (isHome && publishedPage) || usesServiceCards(page.sections) ? await loadServices(locale) : []
   const sections = <Sections sections={page.sections} locale={locale} services={services} />
+  const isFaq = slug === 'faq'
   return (
     <>
       {isHome ? (
@@ -88,12 +94,14 @@ export async function WebsitePageView({
             title={page.title}
             subtitle={page.subtitle}
             actions={page.actions}
+            shortcut={headingShortcut}
           />
+          {isFaq && <FaqTopics sections={page.sections} locale={locale} />}
           {afterHeading}
           {sections}
         </>
       )}
-      <JsonLd data={faqJsonLd(page.sections)} />
+      <JsonLd data={isFaq ? faqPageJsonLd(locale, page) : faqJsonLd(page.sections)} />
     </>
   )
 }

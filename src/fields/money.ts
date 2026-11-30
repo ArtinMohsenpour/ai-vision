@@ -44,3 +44,15 @@ export function moneyField(
     },
   }
 }
+
+/** Display stored cents as euros in the editor and collection lists. */
+export const storedEuroAmount = {
+  readOnly: true,
+  components: { Field: '/components/admin/money-field', Cell: '/components/admin/money-cell' },
+} as const
+
+/** A read-only amount in cents that hooks compute (totals, paid so far); 0 until set. */
+export function readOnlyMoneyField(name: string, label: string): NumberField {
+  const field = moneyField(name, { label, required: false, allowZero: true })
+  return { ...field, defaultValue: 0, admin: { ...field.admin, ...storedEuroAmount } }
+}

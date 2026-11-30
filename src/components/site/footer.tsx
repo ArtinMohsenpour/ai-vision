@@ -21,7 +21,7 @@ export async function Footer() {
   const social = footer?.social?.filter((profile) => externalHref(profile.url)) ?? []
 
   return (
-    <footer className="mt-16 border-t border-border bg-surface">
+    <footer className="mt-16 border-t border-border bg-tint">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)]">
         <div className="space-y-4">
           {isPublicMedia(logo) ? (

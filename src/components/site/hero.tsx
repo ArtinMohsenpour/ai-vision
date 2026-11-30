@@ -26,7 +26,7 @@ const servicePaths: Record<string, string> = {
   websites: 'M2 4h20v16H2z M2 9h20 M5 6.5h1m2 0h1',
   'seo-und-ki-suche': 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0z M15 15l6 6 M7 12l3-4 3 1',
   'software-und-apps': 'm7 6-6 6 6 6m10-12 6 6-6 6m-3-15-4 18',
-  web3: 'm12 2 9 5v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5v5',
+  'online-shop': 'M5 8h14l-1.2 13H6.2z M9 10V6.5a3 3 0 0 1 6 0V10',
 }
 
 function ServiceIcon({ slug }: { slug: string }) {

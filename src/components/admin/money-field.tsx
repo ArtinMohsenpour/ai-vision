@@ -28,6 +28,8 @@ const MoneyField: NumberFieldClientComponent = ({ field, path, readOnly }) => {
   }
 
   const label = field.label || undefined
+  // Payload passes `admin.readOnly` (amounts that hooks compute) only inside `field`.
+  const locked = readOnly || field.admin?.readOnly === true || disabled
   return (
     <WatchCondition path={path}>
       <div
@@ -44,9 +46,9 @@ const MoneyField: NumberFieldClientComponent = ({ field, path, readOnly }) => {
               type="text"
               inputMode="decimal"
               autoComplete="off"
-              placeholder="350 or 1.200,50"
+              placeholder={locked ? '—' : '350 or 1.200,50'}
               value={text}
-              disabled={readOnly || disabled}
+              disabled={locked}
               aria-invalid={unreadable || showError}
               onChange={(event) => {
                 const next = event.target.value

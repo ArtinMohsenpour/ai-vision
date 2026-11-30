@@ -4,6 +4,7 @@ import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { orderingConfig, readShopSettings } from '@/lib/shop/config'
+import { unansweredQuestions } from '@/lib/shop/pricing'
 import config from '@/payload.config'
 import type { Service, ShopSetting, User } from '@/payload-types'
 
@@ -87,6 +88,110 @@ describe('shop configuration', () => {
       ['CMS', true],
       ['AI chatbot', false],
     ])
+  })
+
+  it('stores order questions and maps one-off and recurring answer prices', async () => {
+    const service = await payload.create({
+      collection: 'services',
+      data: serviceData('questions', {
+        mode: 'order',
+        baseName: 'Simple website',
+        basePrice: 20000,
+        baseDays: 7,
+        questions: [
+          {
+            question: 'Domain and hosting',
+            help: 'Set-up is free.',
+            answers: [
+              { label: "I'll take care of it" },
+              {
+                label: 'Set it up, pay monthly',
+                price: 5000,
+                days: 2,
+                recurringPrice: 1500,
+                interval: 'month',
+              },
+              { label: 'Set it up, pay yearly', recurringPrice: 15000, interval: 'year' },
+            ],
+          },
+          {
+            question: 'Old question',
+            active: false,
+            answers: [{ label: 'Yes' }, { label: 'No' }],
+          },
+        ],
+      }),
+    })
+    createdServices.push(service.id)
+    const rows = service.ordering?.questions ?? []
+    const mapped = orderingConfig(service).questions
+    expect(mapped.map((question) => [question.id, question.question, question.active])).toEqual([
+      [rows[0].id, 'Domain and hosting', true],
+      [rows[1].id, 'Old question', false],
+    ])
+    expect(mapped[0].answers).toEqual([
+      { id: rows[0].answers![0].id, label: "I'll take care of it", price: 0, days: 0, recurring: null },
+      {
+        id: rows[0].answers![1].id,
+        label: 'Set it up, pay monthly',
+        price: 5000,
+        days: 2,
+        recurring: { amount: 1500, interval: 'month' },
+      },
+      {
+        id: rows[0].answers![2].id,
+        label: 'Set it up, pay yearly',
+        price: 0,
+        days: 0,
+        recurring: { amount: 15000, interval: 'year' },
+      },
+    ])
+    expect(orderingConfig({ ordering: { mode: 'quote' } }).questions).toEqual([])
+    // Quote services ask their questions too.
+    expect(orderingConfig({ ordering: { mode: 'quote', questions: rows } }).questions).toHaveLength(
+      rows.length,
+    )
+  })
+
+  it('needs at least two answers per question', async () => {
+    await expect(
+      payload.create({
+        collection: 'services',
+        data: serviceData('one-answer', {
+          mode: 'order',
+          baseName: 'Simple website',
+          basePrice: 20000,
+          baseDays: 7,
+          questions: [{ question: 'Design', answers: [{ label: 'Simple' }] }],
+        }),
+      }),
+    ).rejects.toThrow()
+    await expect(
+      payload.create({
+        collection: 'services',
+        data: serviceData('no-answers', {
+          mode: 'order',
+          baseName: 'Simple website',
+          basePrice: 20000,
+          baseDays: 7,
+          questions: [{ question: 'Design', answers: [] }],
+        }),
+      }),
+    ).rejects.toThrow()
+  })
+
+  it('never asks a question without answers, so it cannot block checkout', () => {
+    const config = orderingConfig({
+      ordering: {
+        mode: 'order',
+        baseName: 'Simple website',
+        basePrice: 20000,
+        baseDays: 7,
+        questions: [{ id: 'empty', question: 'Design', answers: [] }],
+      },
+    })
+    expect(config.questions).toEqual([])
+    expect(unansweredQuestions(config, {})).toEqual([])
   })
 
   it('hides the order notification email from the public', async () => {

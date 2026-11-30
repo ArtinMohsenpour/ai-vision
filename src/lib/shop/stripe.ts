@@ -1,12 +1,13 @@
 import Stripe from 'stripe'
 
-import type { PaymentKind } from './types'
+import type { CheckoutReference, PaymentKind } from './types'
 
 export type CheckoutSessionInput = {
   stripeCustomerId: string
   lines: { name: string; amount: number }[]
-  orderId: number
-  kind: PaymentKind
+  reference: CheckoutReference
+  /** `bill` for a bill; a payment kind for an order. */
+  kind: PaymentKind | 'bill'
   locale: 'de' | 'en'
   successUrl: string
   cancelUrl: string
@@ -14,7 +15,7 @@ export type CheckoutSessionInput = {
   expiresAt: number
 }
 
-/** The two Stripe calls checkout needs. Tests use a fake; production uses the Stripe SDK. */
+/** The Stripe calls the shop needs. Tests use a fake; production uses the Stripe SDK. */
 export interface StripeGateway {
   ensureCustomer(input: {
     email: string
@@ -26,6 +27,25 @@ export interface StripeGateway {
     input: CheckoutSessionInput,
     idempotencyKey: string,
   ): Promise<{ id: string; url: string; expiresAt: number }>
+  /** Closes an open Checkout Session; an already expired or completed one is left as it is. */
+  expireCheckoutSession(sessionId: string): Promise<void>
+}
+
+/**
+ * What a session carries to find its order or bill again: `client_reference_id` and the metadata
+ * stored on the session and its payment intent. Order values are unchanged since before bills.
+ */
+export function sessionReference({
+  reference,
+  kind,
+}: Pick<CheckoutSessionInput, 'reference' | 'kind'>): {
+  clientReferenceId: string
+  metadata: Record<string, string>
+} {
+  const id = String(reference.id)
+  return reference.type === 'bill'
+    ? { clientReferenceId: `bill-${id}`, metadata: { billId: id, kind: 'bill' } }
+    : { clientReferenceId: id, metadata: { orderId: id, kind } }
 }
 
 let cached: { key: string; client: Stripe } | null = null
@@ -59,7 +79,7 @@ export function stripeGateway(): StripeGateway | null {
       return created.id
     },
     async createCheckoutSession(input, idempotencyKey) {
-      const metadata = { orderId: String(input.orderId), kind: input.kind }
+      const { clientReferenceId, metadata } = sessionReference(input)
       const session = await stripe.checkout.sessions.create(
         {
           mode: 'payment',
@@ -76,7 +96,7 @@ export function stripeGateway(): StripeGateway | null {
               product_data: { name: line.name },
             },
           })),
-          client_reference_id: String(input.orderId),
+          client_reference_id: clientReferenceId,
           metadata,
           payment_intent_data: { metadata },
           locale: input.locale,
@@ -88,6 +108,16 @@ export function stripeGateway(): StripeGateway | null {
       )
       if (!session.url) throw new Error('Stripe returned a Checkout Session without a URL')
       return { id: session.id, url: session.url, expiresAt: session.expires_at }
+    },
+    async expireCheckoutSession(sessionId) {
+      try {
+        await stripe.checkout.sessions.expire(sessionId)
+      } catch (error) {
+        // Stripe refuses to expire a session that is no longer open; that is the goal anyway.
+        if (!(error instanceof Stripe.errors.StripeInvalidRequestError)) throw error
+        const session = await stripe.checkout.sessions.retrieve(sessionId)
+        if (session.status === 'open') throw error
+      }
     },
   }
 }

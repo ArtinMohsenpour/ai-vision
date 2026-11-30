@@ -1,4 +1,4 @@
-import type { Field, GroupField } from 'payload'
+import type { Condition, Field, GroupField } from 'payload'
 import {
   BlockquoteFeature,
   BoldFeature,
@@ -14,9 +14,11 @@ import {
   lexicalEditor,
 } from '@payloadcms/richtext-lexical'
 
+import { logosField } from './brands'
 import { siteIconOptions } from './icons'
 import { labelledLink } from './link'
 import { rowLabel } from './row-label'
+import { imagesOnly } from '@/lib/media'
 
 /** H1 comes from the page heading, so rich text offers H2–H4 only. */
 export const websiteEditor = lexicalEditor({
@@ -38,6 +40,24 @@ export const websiteEditor = lexicalEditor({
 const when = (...types: string[]) => (_: unknown, sibling: Record<string, unknown> | undefined) =>
   types.includes(sibling?.type as string)
 
+/**
+ * For a field inside a step: shown when the step's content item uses the detailed layout. The
+ * item sits three path segments up (…content, item, 'steps', step, field).
+ */
+export const inDetailedSteps: Condition = (data, _sibling, { path }) => {
+  const item = path
+    .slice(0, -3)
+    .reduce<unknown>((value, key) => (value as Record<string | number, unknown> | undefined)?.[key], data)
+  return (item as { stepsLayout?: unknown } | undefined)?.stepsLayout === 'detailed'
+}
+
+/** Extra texts of a detailed step: field name, admin label, help text. */
+const stepDetails = [
+  ['yourPart', 'Your part', 'What the customer does in this step.'],
+  ['ourPart', 'Our part', 'What we do in this step.'],
+  ['result', 'Result', 'What the customer has after this step.'],
+] as const
+
 const contentTypes = [
   { label: 'Rich text', value: 'text' },
   { label: 'Image', value: 'image' },
@@ -45,7 +65,11 @@ const contentTypes = [
   { label: 'Timeline (steps)', value: 'steps' },
   { label: 'Key facts', value: 'facts' },
   { label: 'FAQ', value: 'faq' },
+  { label: 'Testimonials', value: 'testimonials' },
+  { label: 'Who we help (use cases)', value: 'useCases' },
   { label: 'Package and price', value: 'offer' },
+  { label: 'Pricing table', value: 'pricing' },
+  { label: 'Comparison table', value: 'comparison' },
   { label: 'Service cards', value: 'services' },
   { label: 'Buttons', value: 'buttons' },
 ]
@@ -73,6 +97,7 @@ function contentFields(): Field[] {
       name: 'image',
       type: 'upload',
       relationTo: 'media',
+      filterOptions: imagesOnly,
       required: true,
       admin: { condition: when('image') },
     },
@@ -107,7 +132,12 @@ function contentFields(): Field[] {
       },
       fields: [
         { name: 'title', type: 'text', required: true, maxLength: 100 },
-        { name: 'text', type: 'textarea', maxLength: 400 },
+        {
+          name: 'text',
+          type: 'textarea',
+          maxLength: 400,
+          admin: { description: 'Wrap key words in **double asterisks** to show them bold.' },
+        },
         {
           name: 'icon',
           type: 'select',
@@ -116,6 +146,15 @@ function contentFields(): Field[] {
             description: 'Optional. Shown above the title; numbered cards show the number instead.',
           },
         },
+        {
+          name: 'tag',
+          type: 'text',
+          maxLength: 40,
+          admin: {
+            description: 'Optional short proof at the bottom of the card, for example "Servers in Germany".',
+          },
+        },
+        logosField,
       ],
     },
     {
@@ -139,14 +178,53 @@ function contentFields(): Field[] {
       },
       fields: [
         { name: 'title', type: 'text', required: true, maxLength: 80 },
-        { name: 'text', type: 'textarea', maxLength: 300 },
+        {
+          name: 'text',
+          type: 'textarea',
+          maxLength: 300,
+          admin: { description: 'Wrap key words in **double asterisks** to show them bold.' },
+        },
         {
           name: 'note',
           type: 'text',
           maxLength: 40,
           admin: { description: 'Optional short label next to the step, for example "online".' },
         },
+        {
+          name: 'icon',
+          type: 'select',
+          options: siteIconOptions,
+          admin: { description: 'Optional. Shown in the step circle, with the step number beside it.' },
+        },
+        logosField,
+        ...stepDetails.map(
+          ([name, label, description]): Field => ({
+            name,
+            label,
+            type: 'textarea',
+            maxLength: 220,
+            admin: {
+              condition: inDetailedSteps,
+              description: `${description} Wrap key words in **double asterisks** to show them bold.`,
+            },
+          }),
+        ),
       ],
+    },
+    {
+      name: 'stepsLayout',
+      label: 'Show steps as',
+      type: 'select',
+      defaultValue: 'timeline',
+      options: [
+        { label: 'Connected timeline', value: 'timeline' },
+        { label: 'Detailed steps (your part, our part, result)', value: 'detailed' },
+      ],
+      admin: {
+        condition: when('steps'),
+        description:
+          'Detailed steps show each step as a card with what the customer does, what we do and what they have afterwards, with a step overview on wide screens.',
+      },
     },
     {
       name: 'facts',
@@ -164,6 +242,91 @@ function contentFields(): Field[] {
       fields: [
         { name: 'value', type: 'text', required: true, maxLength: 24 },
         { name: 'label', type: 'text', required: true, maxLength: 80 },
+      ],
+    },
+    {
+      name: 'testimonials',
+      type: 'array',
+      required: true,
+      minRows: 1,
+      maxRows: 9,
+      labels: { singular: 'Testimonial', plural: 'Testimonials' },
+      admin: {
+        condition: when('testimonials'),
+        description:
+          'Real feedback from real customers only, published with their permission. Invented or paid reviews are not allowed.',
+        components: { RowLabel: rowLabel(['name'], 'Testimonial') },
+      },
+      fields: [
+        { name: 'quote', type: 'textarea', required: true, maxLength: 500 },
+        {
+          type: 'row',
+          fields: [
+            { name: 'name', type: 'text', required: true, maxLength: 80, admin: { width: '50%' } },
+            {
+              name: 'role',
+              label: 'Role or business',
+              type: 'text',
+              maxLength: 100,
+              admin: { width: '50%', description: 'For example "Owner, Café am Rhein, Köln".' },
+            },
+          ],
+        },
+        {
+          name: 'photo',
+          type: 'upload',
+          relationTo: 'media',
+          filterOptions: imagesOnly,
+          admin: { description: 'Optional. Without a photo, the initials are shown.' },
+        },
+      ],
+    },
+    {
+      name: 'useCases',
+      label: 'Use cases',
+      type: 'array',
+      required: true,
+      minRows: 1,
+      maxRows: 8,
+      labels: { singular: 'Use case', plural: 'Use cases' },
+      admin: {
+        condition: when('useCases'),
+        description:
+          'One card per kind of business: a typical problem and what we build for it, with a link to the matching service.',
+        components: { RowLabel: rowLabel(['title'], 'Use case') },
+      },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'title',
+              label: 'Business type',
+              type: 'text',
+              required: true,
+              maxLength: 60,
+              admin: { width: '50%' },
+            },
+            { name: 'icon', type: 'select', options: siteIconOptions, admin: { width: '50%' } },
+          ],
+        },
+        { name: 'problem', label: 'Typical problem', type: 'textarea', required: true, maxLength: 200 },
+        {
+          name: 'solution',
+          label: 'What we build',
+          type: 'textarea',
+          required: true,
+          maxLength: 240,
+          admin: { description: 'Wrap key words in **double asterisks** to show them bold.' },
+        },
+        {
+          name: 'service',
+          label: 'Matching service',
+          type: 'relationship',
+          relationTo: 'services',
+          admin: { description: 'Optional. Links the card to this service page.' },
+        },
+        logosField,
       ],
     },
     {
@@ -189,6 +352,144 @@ function contentFields(): Field[] {
         { label: 'Price and button only', value: 'compact' },
       ],
       admin: { condition: when('offer') },
+    },
+    {
+      name: 'pricingServices',
+      label: 'Services',
+      type: 'relationship',
+      relationTo: 'services',
+      hasMany: true,
+      admin: {
+        condition: when('pricing'),
+        description:
+          'Optional. Leave empty to list every service that can be ordered online (while ordering is open) or has "price on request". Prices, included points, extras and delivery times come live from each service\'s Ordering tab. One orderable service is shown as a large featured card.',
+      },
+    },
+    {
+      name: 'pricingCards',
+      label: 'Extra cards',
+      type: 'array',
+      maxRows: 3,
+      labels: { singular: 'Card', plural: 'Cards' },
+      admin: {
+        condition: when('pricing'),
+        description:
+          'Optional cards below the packages, for offers without an online price, such as maintenance or custom projects.',
+        components: { RowLabel: rowLabel(['title'], 'Card') },
+      },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'title', type: 'text', required: true, maxLength: 60, admin: { width: '50%' } },
+            {
+              name: 'price',
+              label: 'Price text',
+              type: 'text',
+              required: true,
+              maxLength: 40,
+              admin: { width: '50%', description: 'For example "Price on request" or "Monthly, by agreement".' },
+            },
+          ],
+        },
+        {
+          name: 'text',
+          type: 'textarea',
+          maxLength: 300,
+          admin: { description: 'Wrap key words in **double asterisks** to show them bold.' },
+        },
+        {
+          name: 'features',
+          type: 'array',
+          maxRows: 6,
+          labels: { singular: 'Point', plural: 'Points' },
+          admin: { components: { RowLabel: rowLabel(['text'], 'Point') } },
+          fields: [{ name: 'text', type: 'text', required: true, maxLength: 100 }],
+        },
+        { name: 'button', type: 'group', fields: labelledLink({ maxLength: 40 }) },
+      ],
+    },
+    {
+      name: 'tableColumns',
+      label: 'Columns',
+      type: 'array',
+      required: true,
+      minRows: 1,
+      maxRows: 4,
+      labels: { singular: 'Column', plural: 'Columns' },
+      admin: {
+        condition: when('comparison'),
+        description: 'The options you compare, for example "Without maintenance" and "With maintenance plan".',
+        components: { RowLabel: rowLabel(['label'], 'Column') },
+      },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'label', type: 'text', required: true, maxLength: 60, admin: { width: '60%' } },
+            {
+              name: 'highlight',
+              label: 'Mark as recommended',
+              type: 'checkbox',
+              defaultValue: false,
+              admin: { width: '40%' },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'tableRows',
+      label: 'Rows',
+      type: 'array',
+      required: true,
+      minRows: 1,
+      maxRows: 15,
+      labels: { singular: 'Row', plural: 'Rows' },
+      admin: {
+        condition: when('comparison'),
+        description: 'One row per feature, with one cell per column in the same order.',
+        components: { RowLabel: rowLabel(['label'], 'Row') },
+      },
+      fields: [
+        { name: 'label', type: 'text', required: true, maxLength: 100 },
+        {
+          name: 'cells',
+          type: 'array',
+          maxRows: 4,
+          labels: { singular: 'Cell', plural: 'Cells' },
+          admin: { components: { RowLabel: rowLabel(['text', 'value'], 'Cell') } },
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'value',
+                  label: 'Show',
+                  type: 'select',
+                  required: true,
+                  defaultValue: 'text',
+                  options: [
+                    { label: 'Text', value: 'text' },
+                    { label: 'Included (check mark)', value: 'yes' },
+                    { label: 'Not included (dash)', value: 'no' },
+                  ],
+                  admin: { width: '40%' },
+                },
+                {
+                  name: 'text',
+                  type: 'text',
+                  maxLength: 60,
+                  admin: {
+                    width: '60%',
+                    condition: (_: unknown, sibling: Record<string, unknown> | undefined) => sibling?.value === 'text',
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
     },
     {
       name: 'faq',
@@ -217,6 +518,16 @@ function contentFields(): Field[] {
       admin: {
         condition: when('services'),
         description: 'Choose and drag to order. Leave empty to show all published services in their sort order.',
+      },
+    },
+    {
+      name: 'showServicePrices',
+      label: 'Show live package prices and actions',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        condition: when('services'),
+        description: 'Read price and delivery from each published service’s Ordering tab.',
       },
     },
     {

@@ -65,6 +65,30 @@ describe('media uploads', () => {
     await expect(upload(`unsafe-${stamp}.svg`, 'image/svg+xml', svg)).rejects.toThrow()
   })
 
+  it('stores short MP4 clips as uploaded and keeps them out of image-only fields', async () => {
+    // The smallest well-formed MP4: an "ftyp" box (brand isom) followed by an empty "free" box.
+    const mp4 = Buffer.from('0000001866747970' + '69736f6d00000200' + '69736f6d6d703431' + '0000000866726565', 'hex')
+    const video = await upload(`clip-${stamp}.mp4`, 'video/mp4', mp4)
+    expect(video.mimeType).toBe('video/mp4')
+    expect(video.filename).toMatch(/\.mp4$/)
+    expect(video.sizes?.thumbnail?.filename ?? null).toBeNull()
+
+    // A video cannot become a service image (rendered as <img>); only extra previews take videos.
+    await expect(
+      payload.create({
+        collection: 'services',
+        data: {
+          slug: `video-image-${stamp}`,
+          sortOrder: 999,
+          title: 'Video image test',
+          summary: 'Should not save.',
+          image: video.id,
+          _status: 'published',
+        },
+      }),
+    ).rejects.toThrow()
+  })
+
   it('rejects files that are not images', async () => {
     await expect(upload(`notes-${stamp}.pdf`, 'application/pdf', Buffer.from('%PDF-1.4 test'))).rejects.toThrow()
     await expect(upload(`fake-${stamp}.png`, 'image/png', Buffer.from('<html>not an image</html>'))).rejects.toThrow()

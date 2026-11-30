@@ -7,6 +7,7 @@ import { rowLabel } from '@/fields/row-label'
 import { protectGlobalDrafts } from '@/hooks/protect-drafts'
 import { revalidateGlobal } from '@/hooks/revalidate'
 import { ADMIN_GROUPS, CMS_VERSION_LIMIT } from '@/lib/cms'
+import { imagesOnly } from '@/lib/media'
 
 type NavItem = { type?: string; children?: unknown[] | null }
 
@@ -41,6 +42,7 @@ export const Navbar: GlobalConfig = {
       name: 'logo',
       type: 'upload',
       relationTo: 'media',
+      filterOptions: imagesOnly,
       maxDepth: 1,
       admin: {
         description:

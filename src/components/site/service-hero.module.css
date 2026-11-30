@@ -1,0 +1,79 @@
+/* Service name in the italic display face of the Rheino wordmark (src/components/site/hero.module.css). */
+.title {
+  font:
+    italic 400 clamp(2.5rem, 6.4vw, 4.75rem) / 1.05 Didot,
+    'Bodoni MT',
+    Georgia,
+    serif;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+/* A short sage line under the name: bright in the middle, fading out to both sides. */
+.rule {
+  display: block;
+  width: 7rem;
+  height: 1px;
+  margin: 1.5rem auto 0;
+  background: linear-gradient(to right, transparent, var(--primary), transparent);
+}
+
+.highlight {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+  border-radius: 1rem;
+  background: linear-gradient(150deg, var(--tint), var(--background));
+  box-shadow: var(--card-shadow-hover);
+}
+
+.highlight:has(> .highlightImage) {
+  width: 100%;
+  min-height: 8rem;
+  aspect-ratio: 3 / 2;
+}
+
+.highlightImage,
+.highlightVideo {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.32;
+}
+
+.highlightVideo {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .highlightVideo[data-playing] {
+    visibility: visible;
+  }
+
+  .highlight:has(> .highlightVideo[data-playing]) > .highlightImage {
+    visibility: hidden;
+  }
+}
+
+.highlightLabel {
+  max-inline-size: 20ch;
+  padding: clamp(0.625rem, 1.6vw, 1.125rem);
+  color: var(--foreground);
+  font-size: clamp(1.0625rem, 0.9rem + 1vw, 1.625rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-shadow: 0 2px 8px var(--background);
+  text-wrap: balance;
+}

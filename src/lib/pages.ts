@@ -1,3 +1,5 @@
+import { answersParam } from '@/lib/shop/pricing'
+
 /**
  * Fixed website pages. Each one has its own route folder under
  * `src/app/(frontend)/[locale]/` and its own Payload global with the same slug.
@@ -30,3 +32,31 @@ export const servicePath = (slug: string) => `/services/${slug}`
 
 /** The order page of a service that can be ordered online. */
 export const orderPath = (slug: string) => `/services/${slug}/order`
+
+/** The quote request page of a service that sells anything (online or by quote). */
+export const quotePath = (slug: string) => `/services/${slug}/quote`
+
+/** The quote page with the chosen answers in its query ("question:answer" pairs). */
+export function quoteSelectionPath(slug: string, answers: Readonly<Record<string, string>>) {
+  const param = answersParam(answers)
+  return `${quotePath(slug)}${param ? `?answers=${param}` : ''}`
+}
+
+/**
+ * The order page with a selection in its query (extras, maintenance plan and answers as
+ * "question:answer" pairs), as the page reads it. IDs are validated before they get here.
+ */
+export function orderSelectionPath(
+  slug: string,
+  extraIds: readonly string[],
+  maintenance = 'none',
+  answers: Readonly<Record<string, string>> = {},
+) {
+  const pairs = Object.entries(answers).map(([question, answer]) => `${question}:${answer}`)
+  const query = [
+    ...(extraIds.length ? [`extras=${extraIds.join(',')}`] : []),
+    ...(maintenance !== 'none' ? [`maintenance=${maintenance}`] : []),
+    ...(pairs.length ? [`answers=${pairs.join(',')}`] : []),
+  ].join('&')
+  return `${orderPath(slug)}${query ? `?${query}` : ''}`
+}

@@ -1,52 +1,45 @@
 @import 'tailwindcss';
 
 /*
- * Semantic design tokens: light value first, dark value second. Replace the values when the brand
- * is decided; keep the names. The theme script (src/components/site/theme.tsx) sets
- * data-theme="light|dark" on <html> before the first paint; without JavaScript the system setting wins.
+ * Semantic design tokens. The site has one theme: dark olive with cream text and sage accents
+ * (palette from Taxful), chosen to sit with the home page's Rhine video. Use the tokens, never fixed
+ * colors in components.
  */
 :root {
-  color-scheme: light dark;
-  --background: light-dark(#fbfaf8, #0f1110);
-  --foreground: light-dark(#171a16, #eceee9);
-  --muted: light-dark(#5d6259, #a2a79e);
-  --primary: light-dark(#2a6a59, #7cc4ac);
-  --primary-foreground: light-dark(#ffffff, #0b1a14);
-  --border: light-dark(#e4e2db, #272b28);
-  --surface: light-dark(#ffffff, #171a18);
-  --accent: light-dark(#e7f0ec, #1a2924);
-  --error-text: light-dark(#a12c24, #e77d70);
-  --error-accent: light-dark(#b44237, #d77367);
-  --hero-stage: light-dark(#132732, #0d1e27);
-  --hero-pearl: #f3faf8;
-  --hero-ink: light-dark(#10313b, #f3faf8);
-  --hero-current: light-dark(#316771, #c6e9e1);
-  --hero-haze: light-dark(rgb(229 243 245 / 70%), rgb(10 28 38 / 36%));
-  --hero-sky: light-dark(rgb(220 237 241 / 56%), rgb(9 25 34 / 18%));
-  --hero-water: light-dark(rgb(219 237 241 / 17%), rgb(9 25 34 / 36%));
-  --hero-glass: light-dark(rgb(232 249 255 / 9%), rgb(10 33 49 / 8%));
-  --hero-glass-solid: light-dark(#dcecee, #29434d);
-  --hero-glass-edge: light-dark(rgb(37 73 89 / 24%), rgb(205 235 246 / 28%));
-  --hero-label-shadow: light-dark(rgb(242 252 255 / 85%), rgb(4 18 30 / 80%));
-  --hero-depth: light-dark(rgb(28 64 79 / 20%), rgb(2 16 22 / 36%));
-  --navbar-height: 4rem;
-}
-
-:root[data-theme='light'] {
-  color-scheme: light;
-}
-
-:root[data-theme='dark'] {
   color-scheme: dark;
-}
-
-/* `dark:` utilities follow the chosen theme, not only the system setting. */
-@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
-
-/* Theme switches cross-fade (View Transitions API); skipped for reduced motion. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.25s;
+  --background: #1d211b;
+  --foreground: #f7f2eb;
+  --muted: #bcbfb0;
+  --primary: #a6b58b;
+  --primary-foreground: #20271a;
+  --border: #3f4737;
+  /* Layers, one step apart: page (background) → tinted section → card (surface). */
+  --tint: #20251e;
+  --surface: #2e3529;
+  --accent: #343b2d;
+  /* Icon chips and step numbers. */
+  --chip: #3b4730;
+  /* "Deep olive" call-to-action sections. */
+  --band: #2f3a27;
+  --band-edge: rgb(166 181 139 / 28%);
+  --dots: rgb(166 181 139 / 12%);
+  --card-shadow: inset 0 1px 0 rgb(247 242 235 / 5%), 0 1px 2px rgb(0 0 0 / 30%), 0 14px 32px -18px rgb(0 0 0 / 70%);
+  --card-shadow-hover: inset 0 1px 0 rgb(247 242 235 / 7%), 0 1px 2px rgb(0 0 0 / 30%), 0 20px 40px -18px rgb(0 0 0 / 80%);
+  --error-text: #ffb4a9;
+  --error-accent: #ffb4a9;
+  --hero-stage: #0d1e27;
+  --hero-pearl: #f3faf8;
+  --hero-ink: #f7f2eb;
+  --hero-current: #bdcba6;
+  --hero-haze: rgb(10 28 38 / 36%);
+  --hero-sky: rgb(9 25 34 / 18%);
+  --hero-water: rgb(9 25 34 / 36%);
+  --hero-glass: rgb(10 33 49 / 8%);
+  --hero-glass-solid: #29434d;
+  --hero-glass-edge: rgb(205 235 246 / 28%);
+  --hero-label-shadow: rgb(4 18 30 / 80%);
+  --hero-depth: rgb(2 16 22 / 36%);
+  --navbar-height: 4rem;
 }
 
 @theme inline {
@@ -58,6 +51,11 @@
   --color-border: var(--border);
   --color-surface: var(--surface);
   --color-accent: var(--accent);
+  --color-tint: var(--tint);
+  --color-chip: var(--chip);
+  --color-band: var(--band);
+  --shadow-card: var(--card-shadow);
+  --shadow-card-hover: var(--card-shadow-hover);
 }
 
 body {
@@ -65,8 +63,63 @@ body {
   color: var(--foreground);
 }
 
-/* The hero stages run edge to edge. The Rhine backdrop fades into the page background. */
-#main:has(> :is([data-home-hero], [data-service-hero])) {
+/*
+ * Section panels (src/components/site/sections.tsx). A faint dot grid fades out from the top-left
+ * corner; it sits behind the content (the panel is `isolate`).
+ */
+.section-dots::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(var(--dots) 1.2px, transparent 1.4px);
+  background-size: 18px 18px;
+  mask-image: linear-gradient(135deg, black, transparent 65%);
+}
+
+/* Soft accent panel: cards inside move one step lighter so they still lift off the panel. */
+.tone-accent {
+  --surface: #3b4433;
+  --border: #4a5440;
+  --chip: #4a573c;
+}
+
+/*
+ * Deep olive call-to-action panel. Local tokens make the text, cards and buttons inside adapt; two
+ * faint rings sit in the top-right corner.
+ */
+.tone-strong {
+  --surface: #3a4630;
+  --border: rgb(166 181 139 / 26%);
+  --muted: #cfd3c2;
+  --chip: #46553a;
+  --dots: rgb(207 220 184 / 11%);
+  border-color: var(--band-edge);
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgb(166 181 139 / 26%), transparent 55%),
+    radial-gradient(60% 80% at 0% 100%, rgb(20 26 17 / 55%), transparent 70%),
+    linear-gradient(160deg, #3a4a2c, var(--band) 50%, #232c1d);
+  box-shadow: var(--card-shadow);
+}
+.tone-strong::after {
+  content: '';
+  position: absolute;
+  top: -9rem;
+  right: -6rem;
+  z-index: -1;
+  width: 22rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid rgb(207 220 184 / 20%);
+  box-shadow:
+    0 0 0 2.5rem rgb(207 220 184 / 4%),
+    0 0 0 5rem rgb(207 220 184 / 3%);
+  pointer-events: none;
+}
+
+/* The homepage stage runs edge to edge. The Rhine backdrop fades into the page background. */
+#main:has(> [data-home-hero]) {
   max-width: none;
   padding-inline: 0;
 }
@@ -88,13 +141,13 @@ body {
   background: linear-gradient(color-mix(in srgb, var(--background) 72%, transparent), transparent);
   opacity: 0;
 }
-html:has(#main > :is([data-home-hero], [data-service-hero]), [data-page-band]) [data-site-header][data-clear] {
+html:has(#main > [data-home-hero], [data-page-band]) [data-site-header][data-clear] {
   border-color: transparent;
   background-color: transparent;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-html:has(#main > :is([data-home-hero], [data-service-hero]), [data-page-band]) [data-site-header][data-clear]::before {
+html:has(#main > [data-home-hero], [data-page-band]) [data-site-header][data-clear]::before {
   opacity: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -153,4 +206,156 @@ html:has(#main > :is([data-home-hero], [data-service-hero]), [data-page-band]) [
   border-left: 3px solid var(--primary);
   padding-left: 1em;
   color: var(--muted);
+}
+
+/*
+ * Collapsible (<details class="collapsible">, src/components/site/collapsible.tsx), for FAQ
+ * answers and "Included in every order" on pricing cards. The component slides the panel; here
+ * an icon marked `collapsible-icon` turns by --collapsible-turn while open, with the same easing.
+ * It turns back as soon as closing starts (data-state), not when the panel has finished.
+ */
+.collapsible-icon {
+  transition: rotate 0.4s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.collapsible[open]:not([data-state='closed']) > summary .collapsible-icon {
+  rotate: var(--collapsible-turn, 180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .collapsible-icon {
+    transition: none;
+  }
+}
+
+/* In-page links (#question, #section-2, #section-3-step-2) land below the sticky navbar. */
+section[id],
+details[id],
+[data-process-steps] li[id] {
+  scroll-margin-top: calc(var(--navbar-height) + 1rem);
+}
+
+/* Room for the sticky order bar on phones and tablets (src/components/site/sticky-cta.tsx). */
+@media (width < 64rem) {
+  body:has([data-sticky-cta]) {
+    padding-bottom: 5rem;
+  }
+}
+
+/*
+ * Auth card (src/components/account/auth-switch.tsx). Between Sign in, Create account, Forgot
+ * password and the other auth pages, the card resizes, the tab highlight slides and the form fades
+ * across, all on one ease-in-out curve.
+ */
+:root {
+  --auth-card-radius: 1.75rem;
+  /* The photo panel (.landscape), also drawn by the transition. */
+  --auth-landscape:
+    linear-gradient(to bottom, color-mix(in srgb, var(--hero-stage) 85%, transparent), transparent 55%),
+    url('/hero/rhine-landscape-phone.webp') 15% center / cover;
+}
+@media (max-width: 760px) {
+  :root {
+    --auth-card-radius: 1.25rem;
+  }
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.auth-switch) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+::view-transition-old(.auth-switch),
+::view-transition-new(.auth-switch) {
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+/* The transition draws the card itself, so its corners stay round while it resizes (.surface). */
+::view-transition-group(auth-shell) {
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: var(--auth-card-radius);
+  background: var(--tint);
+  box-shadow: var(--card-shadow);
+}
+::view-transition-old(auth-shell),
+::view-transition-new(auth-shell) {
+  visibility: hidden;
+}
+/*
+ * The form leaves backward and arrives from ahead (from the right going forward). It keeps its
+ * size and is clipped to its box, which moves and resizes with the card.
+ */
+::view-transition-group(auth-content) {
+  overflow: clip;
+}
+::view-transition-old(auth-content),
+::view-transition-new(auth-content) {
+  inline-size: auto;
+}
+::view-transition-old(auth-content) {
+  animation: auth-form-out 0.2s cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(auth-content) {
+  animation: auth-form-in 0.33s cubic-bezier(0, 0, 0.2, 1) 0.12s both;
+}
+::view-transition-old(auth-content.auth-forward),
+::view-transition-new(auth-content.auth-back) {
+  --auth-form-shift: -1.25rem;
+}
+::view-transition-old(auth-content.auth-back),
+::view-transition-new(auth-content.auth-forward) {
+  --auth-form-shift: 1.25rem;
+}
+@keyframes auth-form-out {
+  to {
+    opacity: 0;
+    translate: var(--auth-form-shift) 0;
+  }
+}
+@keyframes auth-form-in {
+  from {
+    opacity: 0;
+    translate: var(--auth-form-shift) 0;
+  }
+}
+/*
+ * The photo panel. The group draws the photo, so it keeps covering the panel at every size instead
+ * of crossfading two crops; the caption has its own group. A narrow card has a zero-width stand-in
+ * on its right edge (.landscapeFold), so the panel folds into the card's edge and back out. Then
+ * the caption fades with the panel: out at once, or in once the panel has nearly opened.
+ */
+::view-transition-group(auth-landscape) {
+  overflow: clip;
+  border-radius: 0 calc(var(--auth-card-radius) - 1px) calc(var(--auth-card-radius) - 1px) 0;
+  background: var(--auth-landscape), var(--hero-stage);
+}
+::view-transition-old(auth-landscape),
+::view-transition-new(auth-landscape) {
+  inline-size: auto;
+  visibility: hidden;
+}
+::view-transition-old(auth-landscape.auth-resize) {
+  visibility: visible;
+  animation: auth-fade-out 0.15s ease-out both;
+}
+::view-transition-new(auth-landscape.auth-resize) {
+  visibility: visible;
+  animation: auth-fade-in 0.15s ease-in 0.3s both;
+}
+@keyframes auth-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes auth-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.auth-switch),
+  ::view-transition-old(.auth-switch),
+  ::view-transition-new(.auth-switch) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
 }

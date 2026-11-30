@@ -9,7 +9,21 @@ import type { ImageUploadFormatOptions } from 'payload'
  * - Large photos are scaled down to at most 2560 px; metadata such as GPS location is removed.
  * - SVG is stored as uploaded (vector, no conversion).
  */
-export const MEDIA_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']
+export const MEDIA_MIME_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/svg+xml',
+  // Short, muted clips for the order page's extra preview (stored as uploaded, never converted).
+  'video/mp4',
+  'video/webm',
+]
+
+/** Upload fields that render an <img> accept images only; videos are for the extra preview. */
+export const imagesOnly = { mimeType: { contains: 'image/' } } as const
+
+export const isVideoMimeType = (mimeType: unknown) =>
+  typeof mimeType === 'string' && mimeType.startsWith('video/')
 
 export const webp: ImageUploadFormatOptions = {
   format: 'webp',

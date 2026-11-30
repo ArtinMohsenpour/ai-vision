@@ -137,7 +137,7 @@ export function customerEmail(kind: 'verify' | 'reset', req?: PayloadRequest, to
     typeof req.context?.customerOrigin === 'string' ? req.context.customerOrigin : null,
   )
   const url = new URL(localizedPath(locale, verify ? '/verify-email' : '/reset-password'), origin)
-  const next = verify ? safeNextPath(req.context?.customerNext) : null
+  const next = safeNextPath(req.context?.customerNext)
   if (next) url.searchParams.set('next', next)
   url.hash = verify ? verificationCode(req.payload.secret, token) : token
 

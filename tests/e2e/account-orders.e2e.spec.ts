@@ -3,7 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 import type { Payload } from 'payload'
 
 import type { Customer, Order } from '../../src/payload-types.js'
-import { getLocalTestPayload } from '../helpers/seedUser'
+import { login } from '../helpers/login'
+import { getLocalTestPayload, seedTestUser } from '../helpers/seedUser'
 
 const system = { overrideAccess: true, context: { shopSystem: true } } as const
 const snapshot = {
@@ -86,6 +87,50 @@ test.describe('Account orders', () => {
     await payload.destroy()
   })
 
+  test('the CMS groups agreed prices and saves a payment entered in euros', async ({
+    page,
+    baseURL,
+  }) => {
+    const { customer } = await seedCustomer(payload)
+    customers.push(customer.id)
+    const order = await seedOrder(payload, customer, {})
+    const admin = await seedTestUser(payload)
+    try {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await login({ page, user: admin, serverURL: baseURL })
+      await page.goto(`/admin/collections/orders/${order.id}`)
+      const agreedTotal = page.locator('#field-snapshot__total')
+      await expect(agreedTotal).toBeHidden()
+      await page
+        .locator('.collapsible__toggle-wrap')
+        .filter({ has: page.getByText('What the customer ordered', { exact: true }) })
+        .locator('button.collapsible__toggle')
+        .click()
+      await expect(agreedTotal).toHaveValue('654,50')
+      await expect(agreedTotal).toBeDisabled()
+      await page.getByRole('button', { name: /Add Payment/i }).click()
+      await page.locator('#field-manualPayments__0__amount').fill('100,50')
+      const updated = page.waitForResponse(
+        (res) =>
+          res.request().method() === 'PATCH' &&
+          new URL(res.url()).pathname === `/api/orders/${order.id}`,
+      )
+      await page.getByRole('button', { name: 'Save', exact: true }).click()
+      const response = await updated
+      expect(response.status()).toBe(200)
+      expect((await response.json()).doc).toMatchObject({
+        amountPaid: 10050,
+        balanceDue: 55400,
+        snapshot: { total: 65450 },
+      })
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true)
+    } finally {
+      await payload.delete({ collection: 'users', id: admin.id })
+    }
+  })
+
   test('lists paid and open orders, hides expired ones, and keeps other customers out', async ({
     page,
   }) => {
@@ -136,6 +181,54 @@ test.describe('Account orders', () => {
       ...system,
     })
     await expect(page.getByText('Payment received')).toBeVisible({ timeout: 15_000 })
+  })
+
+  test('shows the order answers, with hosting as an after-launch cost', async ({ page }) => {
+    const { customer, password } = await seedCustomer(payload)
+    customers.push(customer.id)
+    const order = await seedOrder(payload, customer, {
+      snapshot: {
+        ...snapshot,
+        answers: [
+          {
+            questionId: 'design',
+            question: 'Design',
+            answerId: 'custom',
+            answer: 'Custom design',
+            price: 90000,
+            days: 5,
+          },
+          {
+            questionId: 'hosting',
+            question: 'Domain and hosting',
+            answerId: 'yearly',
+            answer: 'Set it up for me, pay hosting yearly',
+            price: 0,
+            days: 0,
+            recurringPrice: 15000,
+            recurringInterval: 'year',
+          },
+        ],
+      },
+      payments: [payment('paid')],
+    })
+    await signIn(page, customer.email, password)
+    await page.goto(`/en/account/orders/${order.id}`)
+    // The one-off answer is an order line between the base and the extras.
+    const items = page.locator('[data-order-items]')
+    await expect(items.locator('dt')).toHaveText([
+      'Simple website',
+      '+ Custom design',
+      '+ CMS',
+      /VAT/,
+    ])
+    const answers = page.locator('[data-order-answers]')
+    await expect(answers).toContainText('Your answers')
+    await expect(answers).toContainText('Design')
+    await expect(answers).toContainText('Custom design')
+    const later = page.locator('[data-order-recurring]')
+    await expect(later).toContainText('Set it up for me, pay hosting yearly')
+    await expect(later).toContainText('€150 / year')
   })
 
   test('shows the balance button only after the balance is requested', async ({ page }) => {

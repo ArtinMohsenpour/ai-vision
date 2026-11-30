@@ -21,7 +21,7 @@ import { customerEmail, customerMailAvailable, verificationToken } from './email
 import { secondFactorError } from './mfa'
 import { authModes, type AuthMessage, type AuthMode, type FormState } from './policy'
 import { allowAuthRequest } from './rate-limit'
-import { safeNextPath } from './next-path'
+import { safeNextPath, withAuthNext } from './next-path'
 import { customerRequest } from './request'
 import { clearCustomerSession, setCustomerSession } from './session'
 import { advanceCredentialEpoch, revokeCustomerSessions } from './session-grants'
@@ -88,7 +88,7 @@ export async function submitCustomerAuth(
   }
   if (Object.keys(errors).length) return { errors, values }
   const problem = (message: AuthMessage): FormState => ({ message, values })
-  const sent = (message: AuthMessage): FormState => ({ message, sent: true })
+  const sent = (message: AuthMessage): FormState => ({ message, sent: true, values: { email } })
   const password = inputs.password ?? ''
   // Where to continue after login or verification, e.g. back to an order page.
   const next = safeNextPath(form.get('next'))
@@ -162,9 +162,10 @@ export async function submitCustomerAuth(
                 RETURNING id
               `)
             : null
-          destination = result?.rows.length
-            ? `/login?status=verified${next ? `&next=${encodeURIComponent(next)}` : ''}`
-            : '/verify-email?status=invalid-link'
+          destination = withAuthNext(
+            result?.rows.length ? '/login?status=verified' : '/verify-email?status=invalid-link',
+            next,
+          )
           break
         }
         if (!customerMailAvailable) return problem('unavailable')
@@ -185,7 +186,7 @@ export async function submitCustomerAuth(
       case 'reset-password':
         if (!/^[a-f0-9]{40}$/.test(token) || !(await resetPassword(payload, token, password)))
           return problem('invalidLink')
-        destination = '/login?status=reset'
+        destination = withAuthNext('/login?status=reset', next)
         break
       default:
         return problem('unavailable')

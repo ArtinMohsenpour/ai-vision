@@ -10,5 +10,6 @@ export const ADMIN_GROUPS = {
   settings: 'Site settings',
   content: 'Media',
   shop: 'Shop',
+  forms: 'Forms',
   admin: 'Admin',
 } as const

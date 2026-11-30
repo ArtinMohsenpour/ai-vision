@@ -11,12 +11,15 @@ export function siteOrigin() {
   return new URL(process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000').origin
 }
 
-type Seo = {
-  title?: string | null
-  description?: string | null
-  image?: number | Media | null
-  noIndex?: boolean | null
-} | null | undefined
+type Seo =
+  | {
+      title?: string | null
+      description?: string | null
+      image?: number | Media | null
+      noIndex?: boolean | null
+    }
+  | null
+  | undefined
 
 /** Title, description, canonical and language URLs, Open Graph and Twitter data for a page. */
 export function seoMetadata({
@@ -24,12 +27,14 @@ export function seoMetadata({
   seo,
   fallbackTitle,
   fallbackDescription,
+  fallbackImage,
   locale,
 }: {
   path: string
   seo: Seo
   fallbackTitle: string
   fallbackDescription?: string | null
+  fallbackImage?: { url: string; alt: string; width: number; height: number }
   locale: WebsiteLocale
 }): Metadata {
   const base = siteOrigin()
@@ -39,7 +44,7 @@ export function seoMetadata({
   const media = typeof seo?.image === 'object' ? seo.image : null
   // Sharing previews use the 1600 px WebP when it exists (Payload generates it on upload).
   const imageURL = mediaPath(media?.sizes?.wide?.url) ?? mediaPath(media?.url)
-  const image = media && imageURL ? { url: imageURL, alt: media.alt } : null
+  const image = media && imageURL ? { url: imageURL, alt: media.alt } : fallbackImage
   return {
     metadataBase: new URL(base),
     title,

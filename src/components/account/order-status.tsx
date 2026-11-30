@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server'
 
 import type { Order } from '@/payload-types'
 
-const tones = {
+export const tones = {
   good: 'bg-accent text-primary',
   wait: 'border border-border text-muted',
   bad: 'border border-border text-[var(--error-text)]',

@@ -6,7 +6,7 @@ import type { PaymentEntry, PaymentStatus } from './types'
  */
 export function paymentState(
   total: number,
-  payments: readonly PaymentEntry[],
+  payments: readonly Pick<PaymentEntry, 'status' | 'amount' | 'refunded'>[],
   manual: readonly { amount: number }[],
 ): {
   amountPaid: number

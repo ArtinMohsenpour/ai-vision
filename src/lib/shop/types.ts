@@ -9,7 +9,49 @@ export type ExtraConfig = {
   price: number
   days: number
   active: boolean
+  /** Monthly amount added to the basic maintenance plan when this extra is chosen (0 = none). */
+  maintenanceSurcharge: number
 }
+
+/** Maintenance after launch, chosen on the order page and billed monthly (not at checkout). */
+export type MaintenancePlan = 'none' | 'basic' | 'plus'
+
+/** Monthly maintenance prices of a service; null when that plan is not offered. */
+export type MaintenanceConfig = {
+  basic: number | null
+  plus: number | null
+  plusHours: number | null
+}
+
+/** The chosen plan with its monthly net price. */
+export type MaintenanceQuote = {
+  plan: Exclude<MaintenancePlan, 'none'>
+  monthly: number
+  plusHours: number | null
+}
+
+/** A price billed after launch (for example hosting), never charged at checkout. */
+export type RecurringPrice = { amount: number; interval: 'month' | 'year' }
+
+/** One answer to an order question. `price` is one-off (0 = no extra cost). */
+export type AnswerConfig = {
+  id: string
+  label: string
+  price: number
+  days: number
+  recurring: RecurringPrice | null
+}
+
+/** A question asked first on the order page ("Your project"). */
+export type QuestionConfig = {
+  id: string
+  question: string
+  active: boolean
+  answers: AnswerConfig[]
+}
+
+/** The customer's answers: question ID → answer ID. */
+export type Answers = Record<string, string>
 
 /** The ordering settings of one published service, as the price calculation needs them. */
 export type OrderingConfig = {
@@ -18,19 +60,37 @@ export type OrderingConfig = {
   basePrice: number
   baseDays: number
   depositPercent: number | null
+  questions: QuestionConfig[]
   extras: ExtraConfig[]
+  maintenance: MaintenanceConfig
 }
 
 export type QuoteLine = {
-  kind: 'base' | 'extra'
+  kind: 'base' | 'answer' | 'extra'
   id: string | null
   title: string
   net: number
   days: number
 }
 
+/** One answer the customer chose, with its prices at quote time. */
+export type ChosenAnswer = {
+  questionId: string
+  question: string
+  answerId: string
+  label: string
+  /** One-off net price (0 = no extra cost); part of the order total. */
+  price: number
+  days: number
+  /** Billed after launch; never part of the order total. */
+  recurring: RecurringPrice | null
+}
+
 export type OrderQuote = {
+  /** Base, answers with a one-off price (in question order), then extras. */
   lines: QuoteLine[]
+  /** Every chosen answer in question order, free ones included. */
+  answers: ChosenAnswer[]
   vatRate: VatRate
   /** Sum of all net line amounts. */
   subtotal: number
@@ -44,6 +104,9 @@ export type OrderQuote = {
 }
 
 export type PaymentKind = 'full' | 'deposit' | 'balance'
+
+/** What a Stripe Checkout Session pays for: an order or a bill (payment request). */
+export type CheckoutReference = { type: 'order'; id: number } | { type: 'bill'; id: number }
 
 /** One Stripe payment: the line items sent to Checkout and their sum. */
 export type Charge = {

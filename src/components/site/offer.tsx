@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 
 import { Link } from '@/i18n/navigation'
-import { orderPath, type WebsiteLocale } from '@/lib/pages'
+import { orderPath, quotePath, type WebsiteLocale } from '@/lib/pages'
 import { formatEuros } from '@/lib/shop/money'
 import { offerView, type OfferView } from '@/lib/shop/offer'
 import { loadServices, loadShopSettings } from '@/lib/website/load'
@@ -28,8 +28,6 @@ function Check() {
     </svg>
   )
 }
-
-const contactHref = (slug: string) => ({ pathname: '/contact', query: { service: slug } })
 
 /**
  * "Package and price" content item: the live base price, included points, delivery time and
@@ -67,14 +65,14 @@ export async function Offer({
             {shop('configureAndOrder')}
           </Link>
           <Link
-            href={contactHref(view.slug)}
+            href={quotePath(view.slug)}
             className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
           >
             {t('offerCustom')}
           </Link>
         </>
       ) : (
-        <Link href={contactHref(view.slug)} className={buttonClass('primary')}>
+        <Link href={quotePath(view.slug)} className={buttonClass('primary')}>
           {view.kind === 'quote' ? shop('requestQuote') : t('cta')}
         </Link>
       )}
@@ -86,7 +84,7 @@ export async function Offer({
     return (
       <div
         data-offer="quote"
-        className="rounded-3xl border border-dashed border-border bg-surface p-6 sm:p-8"
+        className="rounded-2xl border border-dashed border-border bg-surface p-6 shadow-card sm:p-8"
       >
         <p className="font-semibold tracking-tight">{view.title}</p>
         <p className="mt-2 text-2xl font-semibold tracking-tight">{shop('priceOnRequest')}</p>
@@ -104,12 +102,20 @@ export async function Offer({
 
   if (layout === 'compact') {
     return (
-      <div data-offer="compact" className="rounded-3xl border border-border bg-surface p-5 sm:p-6">
+      <div
+        data-offer="compact"
+        className="rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-6"
+      >
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="font-semibold tracking-tight">{view.base.name}</p>
             <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{price}</p>
             <p className="mt-1 text-sm text-muted">{shop('baseDays', { days: view.base.days })}</p>
+            {view.maintenancePrice && (
+              <p className="mt-1 text-sm text-muted">
+                {shop('maintenanceFrom', { price: formatEuros(view.maintenancePrice, locale) })}
+              </p>
+            )}
           </div>
           {actions}
         </div>
@@ -122,7 +128,7 @@ export async function Offer({
   return (
     <div
       data-offer={layout}
-      className="relative overflow-hidden rounded-[2rem] border border-border bg-surface"
+      className="relative overflow-hidden rounded-3xl border border-border bg-surface shadow-card"
     >
       {/* A thin light line along the top edge, in the brand color. */}
       <span
@@ -144,6 +150,11 @@ export async function Offer({
           )}
           <p className="mt-6 text-4xl font-semibold tracking-tight tabular-nums">{price}</p>
           <p className="mt-1 text-sm text-muted">{shop('baseDays', { days: view.base.days })}</p>
+          {view.maintenancePrice && (
+            <p className="mt-1 text-sm text-muted">
+              {shop('maintenanceFrom', { price: formatEuros(view.maintenancePrice, locale) })}
+            </p>
+          )}
           {view.base.includes.length > 0 && (
             <>
               <p className="mt-6 text-sm font-semibold">{shop('includedTitle')}</p>

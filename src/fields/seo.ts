@@ -1,4 +1,5 @@
 import type { Field } from 'payload'
+import { imagesOnly } from '@/lib/media'
 
 export const seoFields: Field[] = [
   {
@@ -25,6 +26,7 @@ export const seoFields: Field[] = [
         label: 'Sharing image',
         type: 'upload',
         relationTo: 'media',
+        filterOptions: imagesOnly,
       },
       {
         name: 'noIndex',

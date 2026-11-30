@@ -35,7 +35,8 @@ export const ShopSettings: GlobalConfig = {
         { label: '19 %', value: '19' },
       ],
       admin: {
-        description: 'Added on top of net prices at checkout. Every customer pays the same.',
+        description:
+          'Added on top of net prices at checkout. Every customer pays the same. The pricing table follows this setting; if you change it, also update the VAT texts on the Pricing page (advantages and FAQ).',
       },
     },
     {

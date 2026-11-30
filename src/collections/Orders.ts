@@ -1,11 +1,13 @@
-import type { Access, CollectionBeforeChangeHook, CollectionConfig, Field } from 'payload'
+import type { Access, CollectionBeforeChangeHook, CollectionConfig } from 'payload'
 
 import { isAdmin, isAdminField } from '@/access'
 import { hasGrantedCustomerSession } from '@/access/customer-session'
-import { moneyField } from '@/fields/money'
+import { moneyField, readOnlyMoneyField, storedEuroAmount } from '@/fields/money'
+import { rowLabel } from '@/fields/row-label'
 import { ADMIN_GROUPS } from '@/lib/cms'
 import { deferAfterCommit } from '@/lib/shop/defer'
 import { sendBalanceRequestEmail } from '@/lib/shop/email'
+import { documentNumber } from '@/lib/shop/numbering'
 import { paymentState } from '@/lib/shop/payment-state'
 import type { PaymentEntry } from '@/lib/shop/types'
 
@@ -64,10 +66,6 @@ const keepSystemFieldsAndDerivePayments: CollectionBeforeChangeHook = ({
 }
 
 const readOnly = { readOnly: true } as const
-const cents = (name: string, label: string): Field => {
-  const field = moneyField(name, { label, required: false, allowZero: true })
-  return { ...field, defaultValue: 0, admin: { ...field.admin, readOnly: true } }
-}
 
 /** Orders with a price snapshot. Created by checkout; payments are confirmed by Stripe webhooks. */
 export const Orders: CollectionConfig = {
@@ -99,7 +97,7 @@ export const Orders: CollectionConfig = {
       },
       async ({ doc, operation, req }) => {
         if (operation !== 'create' || doc.number) return doc
-        const number = `R-${new Date(doc.createdAt).getFullYear()}-${String(doc.id).padStart(4, '0')}`
+        const number = documentNumber('R', doc.createdAt, doc.id)
         await req.payload.update({
           collection: 'orders',
           id: doc.id,
@@ -113,190 +111,392 @@ export const Orders: CollectionConfig = {
     ],
   },
   fields: [
-    { name: 'number', type: 'text', unique: true, index: true, admin: readOnly },
     {
-      type: 'row',
+      type: 'collapsible',
+      label: 'Order overview',
       fields: [
         {
-          name: 'status',
-          label: 'Work status',
-          type: 'select',
+          name: 'customer',
+          type: 'relationship',
+          relationTo: 'customers',
           required: true,
-          defaultValue: 'awaiting_payment',
-          options: [
-            { label: 'Awaiting payment', value: 'awaiting_payment' },
-            { label: 'New', value: 'new' },
-            { label: 'In progress', value: 'in_progress' },
-            { label: 'Delivered', value: 'delivered' },
-            { label: 'Completed', value: 'completed' },
-            { label: 'Cancelled', value: 'cancelled' },
-          ],
+          index: true,
+          admin: readOnly,
         },
         {
-          name: 'paymentStatus',
-          type: 'select',
-          defaultValue: 'unpaid',
-          options: [
-            { label: 'Unpaid', value: 'unpaid' },
-            { label: 'Deposit paid', value: 'deposit_paid' },
-            { label: 'Paid', value: 'paid' },
-            { label: 'Refunded', value: 'refunded' },
-            { label: 'Partially refunded', value: 'partially_refunded' },
+          type: 'row',
+          fields: [
+            {
+              name: 'status',
+              label: 'Work status',
+              admin: {
+                description:
+                  'Update this as work progresses. Customers see the status in their account.',
+              },
+              type: 'select',
+              required: true,
+              defaultValue: 'awaiting_payment',
+              options: [
+                { label: 'Awaiting payment', value: 'awaiting_payment' },
+                { label: 'New', value: 'new' },
+                { label: 'In progress', value: 'in_progress' },
+                { label: 'Delivered', value: 'delivered' },
+                { label: 'Completed', value: 'completed' },
+                { label: 'Cancelled', value: 'cancelled' },
+              ],
+            },
+            {
+              name: 'paymentStatus',
+              type: 'select',
+              defaultValue: 'unpaid',
+              options: [
+                { label: 'Unpaid', value: 'unpaid' },
+                { label: 'Deposit paid', value: 'deposit_paid' },
+                { label: 'Paid', value: 'paid' },
+                { label: 'Refunded', value: 'refunded' },
+                { label: 'Partially refunded', value: 'partially_refunded' },
+              ],
+              admin: {
+                ...readOnly,
+                description:
+                  'Calculated from confirmed Stripe payments and payments you record here.',
+              },
+            },
           ],
-          admin: { ...readOnly, description: 'Set by Stripe payments and manual payments.' },
         },
       ],
     },
     {
-      name: 'customer',
-      type: 'relationship',
-      relationTo: 'customers',
-      required: true,
-      index: true,
-      admin: readOnly,
-    },
-    {
-      name: 'locale',
-      type: 'select',
-      defaultValue: 'de',
-      options: ['de', 'en'],
-      admin: { ...readOnly, position: 'sidebar' },
-    },
-    {
-      type: 'row',
-      fields: [
-        cents('amountPaid', 'Paid'),
-        cents('balanceDue', 'Balance due'),
-        cents('amountRefunded', 'Refunded'),
-      ],
-    },
-    {
-      name: 'balanceRequested',
-      label: 'Request remaining balance',
-      type: 'checkbox',
-      defaultValue: false,
-      admin: {
-        description:
-          'Turn on when the rest is due. The customer gets an email once and can pay from their account.',
-      },
-    },
-    { name: 'balanceRequestedAt', type: 'date', admin: readOnly },
-    {
-      name: 'manualPayments',
-      label: 'Payments outside Stripe',
-      type: 'array',
-      admin: { description: 'For example a bank transfer. Updates the balance when saved.' },
+      type: 'collapsible',
+      label: 'Balance and payments',
       fields: [
         {
           type: 'row',
           fields: [
-            moneyField('amount', { label: 'Amount (gross)' }),
+            readOnlyMoneyField('amountPaid', 'Paid'),
+            readOnlyMoneyField('balanceDue', 'Balance due'),
+            readOnlyMoneyField('amountRefunded', 'Refunded'),
+          ],
+        },
+        {
+          name: 'balanceRequested',
+          label: 'Request remaining balance',
+          type: 'checkbox',
+          defaultValue: false,
+          admin: {
+            description:
+              'After a deposit is paid, select this and save to email the customer a link to pay the balance.',
+          },
+        },
+        {
+          name: 'balanceRequestedAt',
+          label: 'Balance first requested',
+          type: 'date',
+          admin: { ...readOnly, condition: (data) => Boolean(data?.balanceRequestedAt) },
+        },
+        {
+          name: 'manualPayments',
+          labels: { singular: 'Payment', plural: 'Payments' },
+          label: 'Payments outside Stripe',
+          type: 'array',
+          admin: { description: 'For example a bank transfer. Updates the balance when saved.' },
+          fields: [
             {
-              name: 'method',
-              type: 'select',
-              required: true,
-              defaultValue: 'bank_transfer',
-              options: [
-                { label: 'Bank transfer', value: 'bank_transfer' },
-                { label: 'Other', value: 'other' },
+              type: 'row',
+              fields: [
+                moneyField('amount', { label: 'Amount (gross)' }),
+                {
+                  name: 'method',
+                  type: 'select',
+                  required: true,
+                  defaultValue: 'bank_transfer',
+                  options: [
+                    { label: 'Bank transfer', value: 'bank_transfer' },
+                    { label: 'Other', value: 'other' },
+                  ],
+                },
+                {
+                  name: 'date',
+                  type: 'date',
+                  required: true,
+                  defaultValue: () => new Date().toISOString(),
+                },
               ],
             },
             {
-              name: 'date',
-              type: 'date',
-              required: true,
-              defaultValue: () => new Date().toISOString(),
+              name: 'note',
+              label: 'Internal payment note',
+              type: 'text',
+              access: { read: isAdminField, update: isAdminField },
             },
           ],
         },
-        { name: 'note', type: 'text', access: { read: isAdminField, update: isAdminField } },
       ],
     },
     {
-      name: 'snapshot',
-      type: 'group',
-      admin: {
-        ...readOnly,
-        description: 'Prices at order time. Later price changes never alter it.',
-      },
+      type: 'collapsible',
+      label: 'What the customer ordered',
+      admin: { initCollapsed: true },
       fields: [
-        { name: 'serviceId', type: 'number' },
-        { name: 'serviceSlug', type: 'text' },
-        { name: 'serviceTitle', type: 'text' },
-        { name: 'baseName', type: 'text' },
-        { name: 'basePrice', type: 'number' },
-        { name: 'baseDays', type: 'number' },
         {
-          name: 'extras',
-          type: 'array',
+          name: 'snapshot',
+          label: 'Agreed package and prices',
+          type: 'group',
+          admin: {
+            ...readOnly,
+            description: 'These selections and prices were saved when the customer checked out.',
+          },
           fields: [
-            { name: 'extraId', type: 'text' },
-            { name: 'title', type: 'text' },
-            { name: 'price', type: 'number' },
-            { name: 'days', type: 'number' },
+            { name: 'serviceId', admin: { hidden: true }, type: 'number' },
+            { name: 'serviceSlug', admin: { hidden: true }, type: 'text' },
+            {
+              type: 'row',
+              fields: [
+                { name: 'serviceTitle', label: 'Service', type: 'text' },
+                { name: 'baseName', label: 'Package', type: 'text' },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'basePrice',
+                  label: 'Package price (net)',
+                  type: 'number',
+                  admin: storedEuroAmount,
+                },
+                { name: 'baseDays', label: 'Package delivery (days)', type: 'number' },
+              ],
+            },
+            {
+              name: 'extras',
+              admin: {
+                initCollapsed: true,
+                components: { RowLabel: rowLabel(['title'], 'Extra') },
+              },
+              type: 'array',
+              fields: [
+                { name: 'extraId', admin: { hidden: true }, type: 'text' },
+                { name: 'title', type: 'text' },
+                { name: 'price', type: 'number', admin: storedEuroAmount },
+                { name: 'days', type: 'number' },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'subtotal',
+                  label: 'Subtotal (net)',
+                  type: 'number',
+                  admin: storedEuroAmount,
+                },
+                { name: 'vatRate', label: 'VAT rate (%)', type: 'number' },
+                { name: 'vat', label: 'VAT amount', type: 'number', admin: storedEuroAmount },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'total',
+                  label: 'Order total (gross)',
+                  type: 'number',
+                  admin: storedEuroAmount,
+                  required: true,
+                },
+                { name: 'depositPercent', label: 'Deposit (%)', type: 'number' },
+                {
+                  name: 'depositNet',
+                  label: 'Deposit (net)',
+                  type: 'number',
+                  admin: storedEuroAmount,
+                },
+              ],
+            },
+            { name: 'deliveryDays', label: 'Total delivery (days)', type: 'number' },
+            {
+              name: 'answers',
+              label: 'Customer selections',
+              type: 'array',
+              admin: {
+                initCollapsed: true,
+                components: { RowLabel: rowLabel(['question'], 'Answer') },
+                description:
+                  'Answers to the order questions. One-off prices are part of this order; recurring prices are billed after launch.',
+              },
+              fields: [
+                { name: 'questionId', admin: { hidden: true }, type: 'text' },
+                { name: 'question', type: 'text' },
+                { name: 'answerId', admin: { hidden: true }, type: 'text' },
+                { name: 'answer', type: 'text' },
+                {
+                  name: 'price',
+                  label: 'One-off price (net)',
+                  type: 'number',
+                  admin: storedEuroAmount,
+                },
+                { name: 'days', type: 'number' },
+                {
+                  name: 'recurringPrice',
+                  label: 'Recurring price (net)',
+                  type: 'number',
+                  admin: storedEuroAmount,
+                },
+                {
+                  name: 'recurringInterval',
+                  type: 'select',
+                  options: [
+                    { label: 'per month', value: 'month' },
+                    { label: 'per year', value: 'year' },
+                  ],
+                },
+              ],
+            },
+            {
+              name: 'maintenancePlan',
+              type: 'select',
+              options: [
+                { label: 'No maintenance', value: 'none' },
+                { label: 'Maintenance', value: 'basic' },
+                { label: 'Maintenance Plus', value: 'plus' },
+              ],
+              admin: {
+                description:
+                  'Chosen at checkout. Billed monthly after launch, not charged with this order.',
+              },
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'maintenanceMonthly',
+                  label: 'Maintenance per month (net)',
+                  type: 'number',
+                  admin: storedEuroAmount,
+                },
+                {
+                  name: 'maintenancePlusHours',
+                  label: 'Free hours a month (Plus)',
+                  type: 'number',
+                },
+              ],
+            },
           ],
         },
-        { name: 'subtotal', type: 'number' },
-        { name: 'vatRate', type: 'number' },
-        { name: 'vat', type: 'number' },
-        { name: 'total', type: 'number', required: true },
-        { name: 'depositPercent', type: 'number' },
-        { name: 'depositNet', type: 'number' },
-        { name: 'deliveryDays', type: 'number' },
       ],
     },
     {
-      name: 'payments',
-      type: 'array',
-      admin: readOnly,
+      type: 'collapsible',
+      label: 'Stripe records and billing address',
+      admin: { initCollapsed: true },
       fields: [
         {
-          name: 'kind',
-          type: 'select',
-          required: true,
-          options: ['full', 'deposit', 'balance'],
+          name: 'payments',
+          label: 'Checkout attempts',
+          type: 'array',
+          admin: {
+            ...readOnly,
+            initCollapsed: true,
+            description: 'Expand an attempt to see its status, amount and Stripe references.',
+            components: {
+              RowLabel: rowLabel(['status'], 'Attempt', {
+                options: {
+                  open: 'Open checkout',
+                  pending: 'Processing',
+                  paid: 'Paid',
+                  failed: 'Failed',
+                  expired: 'Expired',
+                },
+              }),
+            },
+          },
+          fields: [
+            {
+              name: 'kind',
+              type: 'select',
+              required: true,
+              options: ['full', 'deposit', 'balance'],
+            },
+            {
+              name: 'status',
+              type: 'select',
+              required: true,
+              options: ['open', 'pending', 'paid', 'failed', 'expired'],
+            },
+            {
+              name: 'amount',
+              label: 'Checkout amount',
+              type: 'number',
+              required: true,
+              admin: storedEuroAmount,
+            },
+            {
+              name: 'refunded',
+              label: 'Refunded amount',
+              type: 'number',
+              defaultValue: 0,
+              admin: storedEuroAmount,
+            },
+            { name: 'checkoutSessionId', type: 'text', index: true },
+            { name: 'checkoutUrl', type: 'text' },
+            { name: 'expiresAt', type: 'date' },
+            { name: 'paymentIntentId', type: 'text', index: true },
+            { name: 'paidAt', type: 'date' },
+          ],
         },
         {
-          name: 'status',
-          type: 'select',
-          required: true,
-          options: ['open', 'pending', 'paid', 'failed', 'expired'],
+          name: 'billing',
+          type: 'group',
+          admin: { ...readOnly, description: 'From the Stripe payment page.' },
+          fields: [
+            { name: 'name', type: 'text' },
+            { name: 'company', type: 'text' },
+            { name: 'line1', type: 'text' },
+            { name: 'line2', type: 'text' },
+            { name: 'postalCode', type: 'text' },
+            { name: 'city', type: 'text' },
+            { name: 'country', type: 'text' },
+            { name: 'vatId', type: 'text' },
+          ],
         },
-        { name: 'amount', type: 'number', required: true },
-        { name: 'refunded', type: 'number', defaultValue: 0 },
-        { name: 'checkoutSessionId', type: 'text', index: true },
-        { name: 'checkoutUrl', type: 'text' },
-        { name: 'expiresAt', type: 'date' },
-        { name: 'paymentIntentId', type: 'text', index: true },
-        { name: 'paidAt', type: 'date' },
+        {
+          name: 'stripeLinks',
+          type: 'ui',
+          admin: { components: { Field: '/components/admin/stripe-link' } },
+        },
+        { name: 'termsAcceptedAt', type: 'date', admin: readOnly },
+        {
+          name: 'locale',
+          label: 'Checkout language',
+          type: 'select',
+          defaultValue: 'de',
+          options: ['de', 'en'],
+          admin: readOnly,
+        },
       ],
     },
     {
-      name: 'billing',
-      type: 'group',
-      admin: { ...readOnly, description: 'From the Stripe payment page.' },
+      type: 'collapsible',
+      label: 'Internal notes',
+      admin: { initCollapsed: true },
       fields: [
-        { name: 'name', type: 'text' },
-        { name: 'company', type: 'text' },
-        { name: 'line1', type: 'text' },
-        { name: 'line2', type: 'text' },
-        { name: 'postalCode', type: 'text' },
-        { name: 'city', type: 'text' },
-        { name: 'country', type: 'text' },
-        { name: 'vatId', type: 'text' },
+        {
+          name: 'adminNotes',
+          label: 'Team notes',
+          type: 'textarea',
+          access: { read: isAdminField, update: isAdminField },
+          admin: { description: 'Visible only to the admin team.' },
+        },
       ],
     },
-    { name: 'termsAcceptedAt', type: 'date', admin: { ...readOnly, position: 'sidebar' } },
     {
-      name: 'stripeLinks',
-      type: 'ui',
-      admin: { position: 'sidebar', components: { Field: '/components/admin/stripe-link' } },
-    },
-    {
-      name: 'adminNotes',
-      type: 'textarea',
-      access: { read: isAdminField, update: isAdminField },
-      admin: { position: 'sidebar' },
+      name: 'number',
+      label: 'Order number',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: { ...readOnly, position: 'sidebar' },
     },
   ],
 }

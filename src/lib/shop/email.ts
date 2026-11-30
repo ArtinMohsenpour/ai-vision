@@ -6,7 +6,7 @@ import type { Order } from '@/payload-types'
 import { readShopSettings } from './config'
 import { formatEuros } from './money'
 
-const escapeHtml = (value: string) =>
+export const escapeHtml = (value: string) =>
   value.replace(
     /[&<>"']/g,
     (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!,
@@ -14,9 +14,10 @@ const escapeHtml = (value: string) =>
 
 const localeOf = (order: Order): 'de' | 'en' => (order.locale === 'en' ? 'en' : 'de')
 
-async function customerAddress(payload: Payload, order: Order) {
-  if (typeof order.customer === 'object' && order.customer?.email) return order.customer.email
-  const id = typeof order.customer === 'object' ? order.customer?.id : order.customer
+/** The email address of an order's or bill's customer, or null when it cannot be found. */
+export async function customerAddress(payload: Payload, record: Pick<Order, 'customer'>) {
+  if (typeof record.customer === 'object' && record.customer?.email) return record.customer.email
+  const id = typeof record.customer === 'object' ? record.customer?.id : record.customer
   if (!id) return null
   const customer = await payload
     .findByID({
@@ -40,6 +41,10 @@ function lineItems(order: Order) {
   const euros = (cents: number | null | undefined) => formatEuros(cents ?? 0, locale)
   const rows = [
     [order.snapshot.baseName ?? order.snapshot.serviceTitle ?? '', order.snapshot.basePrice],
+    // Answers with a one-off price are part of the order, like extras.
+    ...(order.snapshot.answers ?? [])
+      .filter((answer) => (answer.price ?? 0) > 0)
+      .map((answer) => [`+ ${answer.answer ?? ''}`, answer.price] as const),
     ...(order.snapshot.extras ?? []).map(
       (extra) => [`+ ${extra.title ?? ''}`, extra.price] as const,
     ),
@@ -49,6 +54,47 @@ function lineItems(order: Order) {
     .join('')
   const text = rows.map(([name, price]) => `${name}: ${euros(price as number)}`).join('\n')
   return { list: `<ul>${list}</ul>`, text }
+}
+
+/**
+ * The customer's answers to the order questions, one line each. Recurring prices (hosting) are
+ * named with their interval and marked as billed after launch.
+ */
+function answerLines(order: Order, locale: 'de' | 'en') {
+  const de = locale === 'de'
+  return (order.snapshot.answers ?? []).map((answer) => {
+    const line = `${answer.question ?? ''}: ${answer.answer ?? ''}`
+    if (!answer.recurringPrice) return line
+    const price = formatEuros(answer.recurringPrice, locale)
+    const per =
+      answer.recurringInterval === 'year' ? (de ? 'Jahr' : 'year') : de ? 'Monat' : 'month'
+    return de
+      ? `${line}, ${price} / ${per} (wird nach dem Start abgerechnet, nicht mit dieser Bestellung)`
+      : `${line}, ${price} / ${per} (billed after launch, not part of this order)`
+  })
+}
+
+/** The answers as an HTML list and as text, or empty strings when there are none. */
+function answersBlock(order: Order, locale: 'de' | 'en') {
+  const lines = answerLines(order, locale)
+  if (!lines.length) return { html: '', text: '' }
+  const title = locale === 'de' ? 'Ihre Angaben' : 'Your answers'
+  return {
+    html: `<p>${title}:</p><ul>${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`,
+    text: `${title}:\n${lines.map((line) => `- ${line}`).join('\n')}`,
+  }
+}
+
+/** The maintenance plan chosen with the order (billed after launch), or '' when none. */
+function maintenanceLine(order: Order, locale: 'de' | 'en') {
+  const { maintenancePlan: plan, maintenanceMonthly: monthly } = order.snapshot
+  if ((plan !== 'basic' && plan !== 'plus') || !monthly) return ''
+  const de = locale === 'de'
+  const name = plan === 'plus' ? (de ? 'Wartung Plus' : 'Maintenance Plus') : de ? 'Wartung' : 'Maintenance'
+  const price = formatEuros(monthly, locale)
+  return de
+    ? `Wartung ab dem Start: ${name}, ${price} / Monat. Wird nach dem Start monatlich abgerechnet, nicht mit dieser Bestellung.`
+    : `Maintenance from launch: ${name}, ${price} / month. Billed monthly after launch, not part of this order.`
 }
 
 /** "Payment received" to the customer and a short note to the owner. */
@@ -76,11 +122,13 @@ export async function sendPaymentEmails(payload: Payload, order: Order) {
         : `Remaining balance: ${euros(balance)}. We'll let you know when it is due.`
       : ''
     const view = de ? 'Bestellung ansehen' : 'View your order'
+    const care = maintenanceLine(order, locale)
+    const answers = answersBlock(order, locale)
     await payload.sendEmail({
       to,
       subject,
-      html: `<p>${intro}</p>${items.list}<p>${paid}</p>${open ? `<p>${open}</p>` : ''}<p><a href="${link}">${view}</a></p>`,
-      text: `${intro}\n\n${items.text}\n\n${paid}\n${open}\n\n${link}`,
+      html: `<p>${intro}</p>${items.list}<p>${paid}</p>${open ? `<p>${open}</p>` : ''}${answers.html}${care ? `<p>${escapeHtml(care)}</p>` : ''}<p><a href="${link}">${view}</a></p>`,
+      text: `${intro}\n\n${items.text}\n\n${paid}\n${open}${answers.text ? `\n\n${answers.text}` : ''}${care ? `\n${care}` : ''}\n\n${link}`,
     })
   }
 
@@ -88,11 +136,13 @@ export async function sendPaymentEmails(payload: Payload, order: Order) {
   if (orderNotificationEmail) {
     const admin = new URL(`/admin/collections/orders/${order.id}`, accountOrigin(null)).href
     const summary = `${number} · ${order.snapshot.serviceTitle ?? ''} · paid ${formatEuros(order.amountPaid ?? 0, 'en')}${balance ? ` · balance ${formatEuros(balance, 'en')}` : ''}`
+    const care = maintenanceLine(order, 'en')
+    const answers = answersBlock(order, 'en')
     await payload.sendEmail({
       to: orderNotificationEmail,
       subject: `Rheino – Payment received: ${number}`,
-      html: `<p>${escapeHtml(summary)}</p>${items.list}<p><a href="${admin}">Open the order in the admin</a></p>`,
-      text: `${summary}\n\n${items.text}\n\n${admin}`,
+      html: `<p>${escapeHtml(summary)}</p>${items.list}${answers.html}${care ? `<p>${escapeHtml(care)}</p>` : ''}<p><a href="${admin}">Open the order in the admin</a></p>`,
+      text: `${summary}\n\n${items.text}${answers.text ? `\n\n${answers.text}` : ''}${care ? `\n${care}` : ''}\n\n${admin}`,
     })
   }
 }

@@ -2,8 +2,24 @@ import { describe, expect, it } from 'vitest'
 
 import { formatEuros, parseEuros } from '@/lib/shop/money'
 import { paymentState } from '@/lib/shop/payment-state'
-import { chargeFor, parseExtraIds, quoteOrder, vatFor } from '@/lib/shop/pricing'
-import { OfferChangedError, type OrderingConfig, type PaymentEntry } from '@/lib/shop/types'
+import {
+  answersParam,
+  chargeFor,
+  MAX_QUESTIONS,
+  parseAnswers,
+  parseExtraIds,
+  parseMaintenancePlan,
+  quoteMaintenance,
+  quoteOrder,
+  unansweredQuestions,
+  vatFor,
+} from '@/lib/shop/pricing'
+import {
+  OfferChangedError,
+  type Answers,
+  type OrderingConfig,
+  type PaymentEntry,
+} from '@/lib/shop/types'
 
 const names = {
   orderNumber: 'R-2026-0001',
@@ -19,12 +35,153 @@ const config: OrderingConfig = {
   basePrice: 20000,
   baseDays: 7,
   depositPercent: null,
+  questions: [],
   extras: [
-    { id: 'cms', title: 'CMS', price: 35000, days: 5, active: true },
-    { id: 'chat', title: 'AI chatbot', price: 45050, days: 4, active: true },
-    { id: 'old', title: 'Old', price: 100, days: 1, active: false },
+    { id: 'cms', title: 'CMS', price: 35000, days: 5, active: true, maintenanceSurcharge: 2000 },
+    { id: 'chat', title: 'AI chatbot', price: 45050, days: 4, active: true, maintenanceSurcharge: 0 },
+    { id: 'old', title: 'Old', price: 100, days: 1, active: false, maintenanceSurcharge: 2000 },
+  ],
+  maintenance: { basic: 5000, plus: 20000, plusHours: 2 },
+}
+
+const withQuestions: OrderingConfig = {
+  ...config,
+  questions: [
+    {
+      id: 'design',
+      question: 'Design',
+      active: true,
+      answers: [
+        { id: 'simple', label: 'Simple design', price: 0, days: 0, recurring: null },
+        { id: 'custom', label: 'Custom design', price: 90000, days: 5, recurring: null },
+      ],
+    },
+    {
+      id: 'hosting',
+      question: 'Domain and hosting',
+      active: true,
+      answers: [
+        { id: 'self', label: "I'll take care of it", price: 0, days: 0, recurring: null },
+        { id: 'monthly', label: 'Hosting monthly', price: 0, days: 1, recurring: { amount: 1500, interval: 'month' } },
+        { id: 'yearly', label: 'Hosting yearly', price: 0, days: 0, recurring: { amount: 15000, interval: 'year' } },
+      ],
+    },
+    {
+      id: 'old',
+      question: 'Old question',
+      active: false,
+      answers: [
+        { id: 'x', label: 'X', price: 100, days: 0, recurring: null },
+        { id: 'y', label: 'Y', price: 0, days: 0, recurring: null },
+      ],
+    },
   ],
 }
+
+describe('order questions', () => {
+  it('adds one-off answers after the base, before extras, and counts all answer days', () => {
+    const quote = quoteOrder(withQuestions, ['cms'], 0, { design: 'custom', hosting: 'monthly' })
+    expect(quote.lines.map((line) => [line.kind, line.id])).toEqual([
+      ['base', null],
+      ['answer', 'custom'],
+      ['extra', 'cms'],
+    ])
+    expect(quote.subtotal).toBe(20000 + 90000 + 35000)
+    expect(quote.deliveryDays).toBe(7 + 5 + 1 + 5)
+    expect(quote.answers.map((answer) => [answer.questionId, answer.answerId, answer.label])).toEqual([
+      ['design', 'custom', 'Custom design'],
+      ['hosting', 'monthly', 'Hosting monthly'],
+    ])
+    expect(quote.answers[1]).toMatchObject({
+      question: 'Domain and hosting',
+      price: 0,
+      recurring: { amount: 1500, interval: 'month' },
+    })
+  })
+
+  it('keeps recurring prices out of the total and the Stripe lines', () => {
+    const quote = quoteOrder(withQuestions, [], 19, { design: 'simple', hosting: 'yearly' })
+    expect(quote.total).toBe(20000 + vatFor(20000, 19))
+    expect(chargeFor(quote, 'full', names).lines.map((line) => line.name)).toEqual([
+      'Simple website',
+      'VAT 19%',
+    ])
+    expect(quote.answers.map((answer) => answer.recurring)).toEqual([
+      null,
+      { amount: 15000, interval: 'year' },
+    ])
+  })
+
+  it('charges an answer with a one-off price and lists it as a Stripe line', () => {
+    const quote = quoteOrder(withQuestions, [], 0, { design: 'custom', hosting: 'self' })
+    expect(chargeFor(quote, 'full', names).lines).toEqual([
+      { name: 'Simple website', amount: 20000 },
+      { name: 'Custom design', amount: 90000 },
+    ])
+  })
+
+  it('lists unanswered active questions only', () => {
+    expect(unansweredQuestions(withQuestions, {})).toEqual(['design', 'hosting'])
+    expect(unansweredQuestions(withQuestions, { design: 'simple' })).toEqual(['hosting'])
+    expect(unansweredQuestions(withQuestions, { design: 'simple', hosting: 'self' })).toEqual([])
+    expect(unansweredQuestions(config, {})).toEqual([])
+  })
+
+  it('rejects unknown questions, unknown answers and inactive questions', () => {
+    const cases: Answers[] = [{ nope: 'simple' }, { design: 'nope' }, { design: 'self' }, { old: 'x' }]
+    for (const answers of cases)
+      expect(() => quoteOrder(withQuestions, [], 0, answers)).toThrow(OfferChangedError)
+  })
+
+  it('quotes a partial selection for display without throwing', () => {
+    expect(quoteOrder(withQuestions, [], 0, { design: 'custom' }).subtotal).toBe(110000)
+    expect(quoteOrder(withQuestions, [], 0).answers).toEqual([])
+  })
+
+  it('parses answers defensively and round-trips them', () => {
+    expect(parseAnswers('design:custom, hosting:monthly,design:simple,bad,x:y:z,a b:c')).toEqual({
+      design: 'custom',
+      hosting: 'monthly',
+    })
+    const many = Array.from({ length: 50 }, (_, index) => `q${index}:a`).join(',')
+    expect(Object.keys(parseAnswers(many))).toHaveLength(MAX_QUESTIONS)
+    expect(parseAnswers(answersParam({ design: 'custom', hosting: 'self' }))).toEqual({
+      design: 'custom',
+      hosting: 'self',
+    })
+    expect(answersParam({})).toBe('')
+    expect(parseAnswers(null)).toEqual({})
+    expect(parseAnswers('__proto__:x,constructor:y')).toEqual({})
+  })
+})
+
+describe('maintenance plans', () => {
+  it('prices the basic plan from its start price plus the add-ons of chosen, active extras', () => {
+    expect(quoteMaintenance(config, [], 'basic')).toEqual({ plan: 'basic', monthly: 5000, plusHours: null })
+    expect(quoteMaintenance(config, ['cms', 'chat'], 'basic')?.monthly).toBe(7000)
+    // An inactive extra never adds to the plan, even if its ID is sent.
+    expect(quoteMaintenance(config, ['old'], 'basic')?.monthly).toBe(5000)
+  })
+
+  it('prices Plus at one price for every extra, with its free hours', () => {
+    expect(quoteMaintenance(config, ['cms', 'chat'], 'plus')).toEqual({ plan: 'plus', monthly: 20000, plusHours: 2 })
+  })
+
+  it('returns nothing for no plan and rejects plans the service does not offer', () => {
+    expect(quoteMaintenance(config, ['cms'], 'none')).toBeNull()
+    const noPlus = { ...config, maintenance: { basic: 5000, plus: null, plusHours: null } }
+    expect(() => quoteMaintenance(noPlus, [], 'plus')).toThrow(OfferChangedError)
+    const noPlans = { ...config, maintenance: { basic: null, plus: null, plusHours: null } }
+    expect(() => quoteMaintenance(noPlans, [], 'basic')).toThrow(OfferChangedError)
+  })
+
+  it('reads only known plan names from a URL or form', () => {
+    expect(parseMaintenancePlan('plus')).toBe('plus')
+    expect(parseMaintenancePlan('basic')).toBe('basic')
+    expect(parseMaintenancePlan('gold')).toBe('none')
+    expect(parseMaintenancePlan(null)).toBe('none')
+  })
+})
 
 describe('shop pricing', () => {
   it('quotes base plus extras in config order with summed days', () => {

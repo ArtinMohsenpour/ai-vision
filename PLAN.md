@@ -5,10 +5,10 @@ The public website for a small software and AI studio in Cologne, Germany. It pr
 ## 1. Requirements
 
 - **Content.** Every text, image, page, the navbar, the footer, every package, add-on and price is editable in the Payload admin, in German (default) and English.
-- **Admin.** One admin (the owner) logs into the Payload admin at `/admin`. They manage content, customers, orders, quotes, inquiries and free grants.
-- **Customers.** Customers have accounts on the website, never in the admin. They can register, verify their email, log in, reset or change their password, edit their profile and company details, order packages, pay, see orders and quotes, accept quotes, and manage subscriptions through Stripe's customer portal.
+- **Admin.** One admin (the owner) logs into the Payload admin at `/admin`. They manage content, customers, orders, quote requests, bills, inquiries and free grants.
+- **Customers.** Customers have accounts on the website, never in the admin. They can register, verify their email, log in, reset or change their password, edit their profile and company details, order packages, pay, see orders, request quotes, pay bills, and manage subscriptions through Stripe's customer portal.
 - **Customer type.** Business customers only (§14 BGB): freelancers, small companies, shops, restaurants. Registration requires business confirmation. The company or trade name is optional at signup.
-- **Pricing model.** Packages have a "from" base price, for example a website from €200. Customers can add add-ons. Custom work goes through an inquiry, then a quote, then payment.
+- **Pricing model.** Packages have a "from" base price, for example a website from €200. Customers can add add-ons. Custom work goes through a quote request, then a bill, then payment.
 - **Constraints.** Low cost: no background workers, no external file storage, no custom checkout UI, no custom billing screens.
 
 ## 2. Stack
@@ -22,6 +22,7 @@ The public website for a small software and AI studio in Cologne, Germany. It pr
 | Images           | Payload `media` collection on a server volume (local disk) and Sharp; alt text required and localized                               |
 | Logins           | Payload auth with **two separate auth collections**: `users` (admin only, `admin.user: 'users'`) and `customers` (website accounts) |
 | Payments         | Stripe Checkout (hosted) + Stripe Customer Portal + webhooks; line items sent as `price_data` from Payload prices                   |
+| Brand logos      | `simple-icons` (CC0 SVG paths), named imports only, shown single-color in the theme; curated list in `src/fields/brands.ts`             |
 | Email            | `@payloadcms/email-nodemailer` with Brevo SMTP (free plan)                                                                          |
 | Analytics        | Umami, self-hosted, no cookies                                                                                                      |
 | Hosting          | One Hetzner CX23 VPS in Germany, Docker Compose: app, PostgreSQL, Caddy (TLS), Umami                                                |
@@ -44,7 +45,7 @@ Every fixed website page is its own global, with its own editor in the admin sid
 | Global              | Route         | Sidebar group | Fields                                                                                                            |
 | ------------------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `home`              | `/`           | Pages         | Page model                                                                                                        |
-| `services-overview` | `/services`   | Pages         | Page model                                                                                                        |
+| `services-overview` | `/leistungen` · `/en/services` | Pages | Page model                                                                                                        |
 | `pricing`           | `/pricing`    | Pages         | Page model; the price grid of orderable and quote services is rendered between heading and sections               |
 | `about`             | `/about`      | Pages         | Page model                                                                                                        |
 | `how-it-works`      | `/how-it-works` | Pages       | Page model                                                                                                        |
@@ -62,7 +63,7 @@ Every fixed website page is its own global, with its own editor in the admin sid
 
 | Collection     | Fields                                                                                                                                       |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `services`     | Slug, sort order, title, summary, key points, image, page sections, SEO; drafts and versions. Page at `/services/<slug>`. **Ordering** tab: mode (`off` · `order` · `quote`), base package (name, description, includes, price in cents, delivery days), deposit %, extras (title, summary, price, extra days, active, preview: description, "what you get", image or icon) |
+| `services`     | Slug, sort order, title, summary, key points, image, page sections, SEO; drafts and versions. Page at `/services/<slug>`. **Ordering** tab: mode (`off` · `order` · `quote`), base package (name, description, includes, price in cents, delivery days), deposit %, maintenance prices, order questions (question, help, active, 2–6 answers with one-off price, extra days and an optional recurring price per month or year), extras (title, summary, price, extra days, maintenance add-on, active, preview: description, "what you get", image or video, or icon) |
 | `case-studies` | Not built yet: title, client type, problem, solution, results, images, related service                                                       |
 | `media`        | File, alt text (localized). Public images only: PNG/JPEG are converted to WebP on upload (only WebP stored), SVG kept; WebP sizes 400/768/1600 px |
 
@@ -73,9 +74,10 @@ Page sections are blocks (full width, two columns, three columns) stored as JSON
 | Collection         | Fields                                                                                                                                                                                                                                                                               |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `customers` (auth) | Email, password, first name, last name, company or trade name, address, VAT ID (optional), phone, `businessConfirmedAt`, `stripeCustomerId`_, `suspended`_, `adminNotes`*                                                                                                            |
-| `orders`           | Number (`R-<year>-<id>`), customer, locale, snapshot (service, base, extras, prices, VAT, total, deposit, delivery days), payment status (`unpaid` · `deposit_paid` · `paid` · `refunded` · `partially_refunded`, derived from payments), work status (`awaiting_payment` · `new` · `in_progress` · `delivered` · `completed` · `cancelled`), Stripe payments (session, payment intent, amount, refunds), payments outside Stripe, balance request, billing details from Stripe, terms accepted at, admin notes*; versions on |
-| `inquiries`        | Name, email, company, service, budget range, message, customer (optional), status (`new` · `contacted` · `quoted` · `closed`)                                                                                                                                                        |
-| `quotes`           | Number, customer, inquiry, line items, total, deposit %, valid until, status (`draft` · `sent` · `accepted` · `paid` · `expired`)                                                                                                                                                    |
+| `orders`           | Number (`R-<year>-<id>`), customer, locale, snapshot (service, base, extras, prices, VAT, total, deposit, delivery days, answers to the order questions with their one-off and recurring prices, chosen maintenance plan and its monthly price; recurring prices are billed after launch), payment status (`unpaid` · `deposit_paid` · `paid` · `refunded` · `partially_refunded`, derived from payments), work status (`awaiting_payment` · `new` · `in_progress` · `delivered` · `completed` · `cancelled`), Stripe payments (session, payment intent, amount, refunds), payments outside Stripe, balance request, billing details from Stripe, terms accepted at, admin notes*; versions on |
+| `inquiries`        | Visitor contact form only. Name, email, company, service, budget range, message, customer (optional), status (`new` · `contacted` · `quoted` · `closed`)                                                                                                                                                        |
+| `quote-requests`   | Number (`A-<year>-<id>`), customer, service (with title and slug snapshot), locale, answers to the order questions, description, status (`new` · `in_review` · `answered` · `declined`), reply, replied at, linked bills, admin notes*. Customers read their own; created only by the server action |
+| `bills`            | Number (`Z-<year>-<id>`), customer, optional quote request, title, description, lines (hourly: hours × rate, or fixed amount), VAT mode (shop or reverse charge), totals in cents, status (`draft` · `sent` locked · `cancelled`), invoice number from the invoicing tool, payments (Stripe and manual), payment status, admin notes*. Website name: Zahlungsanforderung / Payment request. Customers read their own once sent; versions on |
 | `subscriptions`    | Customer, Stripe subscription ID, items, status, current period end. Updated only by webhooks                                                                                                                                                                                        |
 | `grants`           | Customer, granted package or add-on or credit, reason, valid until, created by                                                                                                                                                                                                       |
 | `stripe-events`    | Event ID (unique), type, processed at. Hidden from the admin menu                                                                                                                                                                                                                    |
@@ -88,8 +90,8 @@ Page sections are blocks (full width, two columns, three columns) stored as JSON
 - **Public:** read published pages, globals, services (including their ordering prices), case studies, shop settings (except the notification email), and media. Never read drafts or version history. Create inquiries (rate-limited).
 - **Customer:**
   - Read and update their own `customers` record, except admin-only fields.
-  - Read their own orders, quotes and subscriptions.
-  - Accept their own quotes.
+  - Read their own orders, quote requests, sent bills and subscriptions.
+  - Pay their own bills.
   - Start checkout through the server route.
   - Never create or edit orders directly. Never access `/admin`.
 - **Admin:** everything.
@@ -111,7 +113,7 @@ Round 1 (built, see `docs/shop.md`; tested against Stripe test mode on 2026-11-2
    - The session must belong to the order; metadata alone never selects an order.
    - Email the customer and the admin after the commit.
 7. **Round 2: subscription webhooks** keep `subscriptions` in sync. Customers manage cards and cancellations in the Stripe Customer Portal.
-8. **Custom work:** inquiry form → the admin writes a quote in Payload → the customer accepts it in their account → steps 3–6.
+8. **Custom work:** quote request → the owner answers and sends a bill → the customer pays it (steps 5–6; bills use the same webhook, `billId` in the metadata). Built, see `docs/shop.md`.
 
 Rules:
 
@@ -135,7 +137,7 @@ Admin login remains on the separate `users` collection.
 - Password changes require the current password and, when enabled, a second factor. Password changes end all existing sessions.
 - A future email-change flow will require the current password and verification of the new address.
 - Orders list and detail
-- Quotes with accept and pay
+- Requests (quote requests and the owner's answers) and Payments (bills with a Pay button)
 - Subscriptions with a button to the Stripe Customer Portal
 - Request account deletion. The admin completes it, keeping invoices for the 8-year retention period.
 
@@ -151,7 +153,8 @@ Admin login remains on the separate `users` collection.
 ## 8. Pages
 
 - Home
-- Services: one page per service (AI phone and chat assistants, AI automation with n8n, websites, SEO and AI search, custom software and apps, Web3 on request)
+- Services overview: bilingual landing page, with live package facts and actions on selected Service cards.
+- Service detail pages: one page per service (AI phone and chat assistants, AI automation with n8n, websites, online shops, SEO and AI search, custom software and apps). Online shops replaced "Web3 on request" in November 2026 (starter content: `scripts/seed/online-shop.ts`, temporary prices).
 - Packages and prices
 - Case studies
 - About
@@ -170,10 +173,10 @@ Each service page includes the problem, the solution, packages with prices, the 
 | B. Content and page builder  | Globals, `pages` blocks, `services`, `case-studies`, `media`, SEO fields, sitemap and hreflang, design system, frontend rendering for every block                                                   | Every public page is fully editable in both languages                            | ~40   |
 | C. Packages and configurator | Built (round 1): Ordering tab on services, shop settings, price grid, order page with preview, server-side price calculation, tests                                                                 | Totals are calculated only on the server; tests pass                             | ~25   |
 | D. Customer accounts         | `customers` auth collection, registration, verification, login, reset, profile, business confirmation, account pages, access tests                                                                  | A customer can't reach `/admin` or other customers' data; tests pass             | ~25   |
-| E. Orders and payments       | Round 1 built and tested in Stripe test mode: `orders` with snapshots, one-off and deposit Checkout, balance requests, idempotent webhooks, emails, account orders. Round 2: subscriptions, Customer Portal, inquiries, quotes, grants | A full purchase works in Stripe test mode, including subscription and deposit    | ~35   |
+| E. Orders and payments       | Round 1 built and tested in Stripe test mode: `orders` with snapshots, one-off and deposit Checkout, balance requests, idempotent webhooks, emails, account orders. Quote requests and bills built (2026-11-29). Round 2: subscriptions, Customer Portal, grants | A full purchase works in Stripe test mode, including subscription and deposit    | ~35   |
 | F. Admin tools               | Customer list columns, reset-email button, suspend, Stripe links, dashboard                                                                                                                         | The admin can do every task in section 7                                         | ~12   |
-| G. Hardening                 | Security headers, rate limits on login and forms, backups of the database and media with a tested restore, uptime monitoring, accessibility (WCAG 2.2 AA) and performance checks, draft legal texts | Restore test passed; Lighthouse ≥ 90                                             | ~20   |
-| H. Launch                    | After the business registration: Stripe live keys, final legal texts, remove basic auth, Search Console, Google Business Profile                                                                    | The site is public and taking payments                                           | ~8    |
+| G. Hardening                 | Security headers, rate limits on login and forms, backups of the database and media with a tested restore, uptime monitoring, accessibility (WCAG 2.2 AA) and performance checks, draft legal texts. Lock the order/bill row (`SELECT … FOR UPDATE` or an advisory lock) in the Stripe webhook and in checkout before rewriting `payments`, and merge by session ID — closes a sub-second lost-update window between a checkout and a webhook (orders and bills). Must be done before live payments. | Restore test passed; Lighthouse ≥ 90                                             | ~20   |
+| H. Launch                    | After the business registration: Stripe live keys, final legal texts, real customer testimonials on Home (or remove the placeholders), confirm the §19 UStG small-business status (the Pricing page advertises "no VAT"; if it changes, switch Shop settings → VAT and update the Pricing texts), remove basic auth, Search Console, Google Business Profile | The site is public and taking payments                                           | ~8    |
 
 Later, optional: live preview in the admin, an AI chat assistant on the site (EU-hosted model with a daily cost cap, disclosed as AI), a blog, and automatic invoices through the invoicing tool's API.
 

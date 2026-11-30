@@ -1,5 +1,11 @@
 import { sql } from '@payloadcms/db-postgres'
-import { APIError, AuthenticationError, type CollectionConfig, type PayloadRequest } from 'payload'
+import {
+  APIError,
+  AuthenticationError,
+  type CollectionConfig,
+  type PayloadRequest,
+  type Where,
+} from 'payload'
 
 import { isAdmin, isAdminField, isAdminOrSelf } from '@/access'
 import { hasGrantedCustomerSession } from '@/access/customer-session'
@@ -72,18 +78,76 @@ export const Customers: CollectionConfig = {
   hooks: {
     beforeDelete: [
       async ({ id, req }) => {
+        const count = async (collection: 'orders' | 'bills', where: Where) =>
+          (await req.payload.count({ collection, where, overrideAccess: true, req })).totalDocs
         // Orders (and the invoices behind them) must be kept for 8 years.
-        const { totalDocs } = await req.payload.count({
-          collection: 'orders',
-          where: { customer: { equals: id } },
-          overrideAccess: true,
-          req,
-        })
-        if (totalDocs)
+        if (await count('orders', { customer: { equals: id } }))
           throw new APIError(
             'Customers with orders cannot be deleted. Orders must be kept for 8 years.',
             400,
           )
+        // Remove an unused bill explicitly in Bills before deleting its customer.
+        const everSent: Where = {
+          and: [
+            { customer: { equals: id } },
+            { or: [{ sentAt: { exists: true } }, { status: { not_equals: 'draft' } }] },
+          ],
+        }
+        if (await count('bills', everSent))
+          throw new APIError(
+            'Customers with sent payment requests cannot be deleted. Review the linked records in Bills.',
+            400,
+          )
+        // A draft that was moved to another customer keeps old versions naming this one, and that
+        // column cannot be emptied: those old snapshots go (the bill and its newer versions stay).
+        const moved = await authDatabase(req).execute(sql`
+          DELETE FROM _bills_v AS version USING bills AS bill
+          WHERE version.parent_id = bill.id
+            AND version.version_customer_id = ${id}
+            AND bill.customer_id <> ${id}
+        `)
+        if (moved.rowCount)
+          req.payload.logger.info(
+            `Deleted ${moved.rowCount} old bill version(s) of customer ${id} whose bill now belongs to another customer`,
+          )
+        // What is left (draft bills and quote requests) goes with the customer, deleted as the
+        // system. The bill delete names drafts itself, so a sent bill could never be caught by it.
+        const leftovers: { collection: 'bills' | 'quote-requests'; where: Where }[] = [
+          {
+            collection: 'bills',
+            where: {
+              and: [
+                { customer: { equals: id } },
+                { status: { equals: 'draft' } },
+                { sentAt: { exists: false } },
+              ],
+            },
+          },
+          { collection: 'quote-requests', where: { customer: { equals: id } } },
+        ]
+        // Passing `context` with `req` replaces `req.context`; the customer delete gets its own back.
+        const context = req.context
+        try {
+          for (const { collection, where } of leftovers) {
+            const { errors } = await req.payload.delete({
+              collection,
+              where,
+              depth: 0,
+              overrideAccess: true,
+              context: { shopSystem: true },
+              req,
+            })
+            if (errors.length) {
+              req.payload.logger.error(
+                { errors },
+                `Could not delete the ${collection} of customer ${id}`,
+              )
+              throw new APIError(`Could not delete the customer's ${collection}.`, 500)
+            }
+          }
+        } finally {
+          req.context = context
+        }
       },
     ],
     afterChange: [

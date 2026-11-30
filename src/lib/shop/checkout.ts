@@ -1,27 +1,44 @@
-import type { Payload } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 
 import { localizedPath } from '@/i18n/routing'
-import { orderPath } from '@/lib/pages'
+import { orderSelectionPath } from '@/lib/pages'
 import type { Customer, Order } from '@/payload-types'
 import type { CheckoutError } from './checkout-state'
 import { orderingConfig, readShopSettings, vatRateOf } from './config'
 import { chargeLabels } from './labels'
-import { chargeFor, quoteOrder } from './pricing'
+import { chargeFor, quoteMaintenance, quoteOrder, unansweredQuestions } from './pricing'
 import type { StripeGateway } from './stripe'
-import { OfferChangedError, type OrderQuote, type PaymentKind } from './types'
+import {
+  OfferChangedError,
+  type Answers,
+  type MaintenancePlan,
+  type MaintenanceQuote,
+  type OrderQuote,
+  type PaymentKind,
+} from './types'
 
 export type CheckoutInput = { customer: Customer; locale: 'de' | 'en'; origin: string } & (
-  | { kind: 'new'; slug: string; extraIds: string[]; termsAccepted: boolean }
+  | {
+      kind: 'new'
+      slug: string
+      extraIds: string[]
+      /** Defaults to "none". */
+      maintenance?: MaintenancePlan
+      /** Question ID → answer ID. Every active question needs one. */
+      answers?: Answers
+      termsAccepted: boolean
+    }
   | { kind: 'balance'; orderId: number }
 )
 
 export type CheckoutResult = { url: string } | { error: CheckoutError }
 
 /** `stripe` is null when Stripe is not configured: offer problems are still reported first. */
-type Deps = { payload: Payload; stripe: StripeGateway | null; now?: () => Date }
-type ReadyDeps = Deps & { stripe: StripeGateway }
+export type CheckoutDeps = { payload: Payload; stripe: StripeGateway | null; now?: () => Date }
+type ReadyDeps = CheckoutDeps & { stripe: StripeGateway }
 
-const SESSION_SECONDS = 60 * 60
+/** How long a Checkout Session stays open. */
+export const SESSION_SECONDS = 60 * 60
 const system = { overrideAccess: true, context: { shopSystem: true } } as const
 
 /** Only the fields chargeFor reads for a balance payment. */
@@ -29,6 +46,7 @@ function quoteFromSnapshot(order: Order): OrderQuote {
   const snapshot = order.snapshot
   return {
     lines: [],
+    answers: [],
     vatRate: vatRateOf(String(snapshot.vatRate ?? 0)),
     subtotal: snapshot.subtotal ?? 0,
     depositPercent: snapshot.depositPercent ?? 0,
@@ -39,10 +57,16 @@ function quoteFromSnapshot(order: Order): OrderQuote {
   }
 }
 
-async function stripeCustomerFor(deps: ReadyDeps, customer: Customer) {
+/** The customer's Stripe customer ID, created in Stripe and stored on first payment. */
+export async function stripeCustomerFor(
+  deps: { payload: Payload; stripe: StripeGateway },
+  customer: Customer,
+  req?: PayloadRequest,
+) {
   // The session user cannot read this admin-only field, so read it as the system.
   const stored = await deps.payload.findByID({
     collection: 'customers',
+    req,
     id: customer.id,
     depth: 0,
     overrideAccess: true,
@@ -58,6 +82,7 @@ async function stripeCustomerFor(deps: ReadyDeps, customer: Customer) {
   if (id !== existing)
     await deps.payload.update({
       collection: 'customers',
+      req,
       id: customer.id,
       data: { stripeCustomerId: id },
       overrideAccess: true,
@@ -80,7 +105,7 @@ async function openSession(
     {
       stripeCustomerId,
       lines,
-      orderId: order.id,
+      reference: { type: 'order', id: order.id },
       kind,
       locale: input.locale,
       successUrl: `${input.origin}${localizedPath(input.locale, `/account/orders/${order.id}`)}?checkout=return`,
@@ -111,7 +136,7 @@ async function openSession(
   return { url: session.url }
 }
 
-async function startNewOrder(deps: Deps, input: Extract<CheckoutInput, { kind: 'new' }>) {
+async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, { kind: 'new' }>) {
   if (!input.termsAccepted) return { error: 'termsRequired' } as const
   const settings = await readShopSettings(deps.payload)
   if (!settings.orderingEnabled) return { error: 'orderingClosed' } as const
@@ -130,8 +155,16 @@ async function startNewOrder(deps: Deps, input: Extract<CheckoutInput, { kind: '
   const service = docs[0]
   if (!service) return { error: 'offerChanged' } as const
   let quote: OrderQuote
+  let maintenance: MaintenanceQuote | null
   try {
-    quote = quoteOrder(orderingConfig(service), input.extraIds, settings.vatRate)
+    const config = orderingConfig(service)
+    const answers = input.answers ?? {}
+    quote = quoteOrder(config, input.extraIds, settings.vatRate, answers)
+    // A question the customer has not seen (added after the page loaded) counts as a change too.
+    if (unansweredQuestions(config, answers).length)
+      throw new OfferChangedError('Order questions are unanswered')
+    // A plan the service no longer offers counts as a changed offer, like a removed extra.
+    maintenance = quoteMaintenance(config, input.extraIds, input.maintenance ?? 'none')
   } catch (error) {
     if (error instanceof OfferChangedError) return { error: 'offerChanged' } as const
     throw error
@@ -169,6 +202,21 @@ async function startNewOrder(deps: Deps, input: Extract<CheckoutInput, { kind: '
         depositPercent: quote.depositPercent,
         depositNet: quote.depositNet,
         deliveryDays: quote.deliveryDays,
+        // One-off prices are in this order's lines; recurring ones are billed after launch.
+        answers: quote.answers.map((answer) => ({
+          questionId: answer.questionId,
+          question: answer.question,
+          answerId: answer.answerId,
+          answer: answer.label,
+          price: answer.price,
+          days: answer.days,
+          recurringPrice: answer.recurring?.amount ?? null,
+          recurringInterval: answer.recurring?.interval ?? null,
+        })),
+        // Saved for billing after launch; never part of this payment.
+        maintenancePlan: maintenance?.plan ?? 'none',
+        maintenanceMonthly: maintenance?.monthly ?? null,
+        maintenancePlusHours: maintenance?.plusHours ?? null,
       },
     },
     ...system,
@@ -179,18 +227,26 @@ async function startNewOrder(deps: Deps, input: Extract<CheckoutInput, { kind: '
     serviceTitle: service.title,
     ...chargeLabels(input.locale, quote.vatRate),
   })
-  const extras = quote.lines.flatMap((line) => (line.id ? [line.id] : [])).join(',')
+  const extras = quote.lines.flatMap((line) => (line.kind === 'extra' && line.id ? [line.id] : []))
   return openSession(
     ready,
     input,
     order,
     kind,
     charge.lines,
-    `${orderPath(service.slug)}${extras ? `?extras=${extras}` : ''}`,
+    orderSelectionPath(
+      service.slug,
+      extras,
+      maintenance?.plan ?? 'none',
+      Object.fromEntries(quote.answers.map((answer) => [answer.questionId, answer.answerId])),
+    ),
   )
 }
 
-async function startBalance(deps: Deps, input: Extract<CheckoutInput, { kind: 'balance' }>) {
+async function startBalance(
+  deps: CheckoutDeps,
+  input: Extract<CheckoutInput, { kind: 'balance' }>,
+) {
   const order = await deps.payload
     .findByID({ collection: 'orders', id: input.orderId, depth: 0, overrideAccess: true })
     .catch(() => null)
@@ -236,6 +292,9 @@ async function startBalance(deps: Deps, input: Extract<CheckoutInput, { kind: 'b
  * Creates the order (for a new purchase) and a Stripe Checkout Session at the current published
  * prices. The browser only supplies the service, extra IDs, the terms checkbox or an order ID.
  */
-export async function createCheckout(deps: Deps, input: CheckoutInput): Promise<CheckoutResult> {
+export async function createCheckout(
+  deps: CheckoutDeps,
+  input: CheckoutInput,
+): Promise<CheckoutResult> {
   return input.kind === 'new' ? startNewOrder(deps, input) : startBalance(deps, input)
 }

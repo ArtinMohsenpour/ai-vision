@@ -7,6 +7,7 @@ import { protectGlobalDrafts } from '@/hooks/protect-drafts'
 import { revalidateGlobal } from '@/hooks/revalidate'
 import { ADMIN_GROUPS, CMS_VERSION_LIMIT } from '@/lib/cms'
 import { socialPlatforms } from '@/lib/social'
+import { imagesOnly } from '@/lib/media'
 
 export const PHONE_PATTERN = /^\+?[\d\s()/.-]{5,40}$/
 
@@ -47,6 +48,7 @@ export const Footer: GlobalConfig = {
               name: 'logo',
               type: 'upload',
               relationTo: 'media',
+              filterOptions: imagesOnly,
               maxDepth: 1,
               admin: { description: 'Leave empty to reuse the navigation logo.' },
             },
