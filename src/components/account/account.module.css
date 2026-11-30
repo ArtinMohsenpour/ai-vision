@@ -6,13 +6,26 @@
 }
 
 .shell {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   max-width: 64rem;
   margin: clamp(1.5rem, 4.5vw, 4rem) auto;
+  /* Room for the surface's border. */
+  padding: 1px;
+}
+
+/*
+ * The card's background and border. A separate element from the content and the photo, so each
+ * can animate on its own between auth pages (auth-switch.tsx).
+ */
+.surface {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
   border: 1px solid var(--border);
-  border-radius: 1.75rem;
-  overflow: hidden;
+  border-radius: var(--auth-card-radius);
   background: var(--tint);
   box-shadow: var(--card-shadow);
 }
@@ -20,7 +33,7 @@
 .shell[data-compact='true'] {
   grid-template-columns: minmax(0, 1fr);
   max-width: 32rem;
-  padding: 0.5rem;
+  padding: calc(0.5rem + 1px);
 }
 
 .content {
@@ -33,6 +46,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  border-radius: 0 calc(var(--auth-card-radius) - 1px) calc(var(--auth-card-radius) - 1px) 0;
   display: grid;
   align-content: start;
   min-height: 27rem;
@@ -40,18 +54,20 @@
   background: var(--hero-stage);
 }
 
+/* A narrow card's empty stand-in for the photo panel, on its right edge (account-shell.tsx). */
+.landscapeFold {
+  position: absolute;
+  inset-block: 1px;
+  right: 1px;
+  width: 0;
+}
+
 .landscape::before {
   content: '';
   position: absolute;
   z-index: -1;
   inset: 0;
-  background:
-    linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--hero-stage) 85%, transparent),
-      transparent 55%
-    ),
-    url('/hero/rhine-landscape-phone.webp') 15% center / cover;
+  background: var(--auth-landscape);
 }
 
 .panelCopy {
@@ -86,7 +102,22 @@
   border-radius: 0.95rem;
 }
 
+/* The highlight under the current tab. Its own element, so it can slide when the tab switches. */
+.tabMarker {
+  grid-area: 1 / 1;
+  border-radius: 0.68rem;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+.tabMarker[data-tab='signup'] {
+  grid-column: 2;
+}
+
 .switcher a {
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1;
   display: grid;
   min-height: 2.75rem;
   place-items: center;
@@ -102,10 +133,12 @@
   color: var(--foreground);
 }
 
+.switcher a:last-of-type {
+  grid-column: 2;
+}
+
 .switcher a[aria-current='page'] {
-  background: var(--surface);
   color: var(--foreground);
-  box-shadow: var(--card-shadow);
 }
 
 .title {
@@ -592,14 +625,14 @@
   .shell {
     grid-template-columns: minmax(0, 1fr);
     max-width: 32rem;
-    border-radius: 1.25rem;
   }
 
   .shell[data-compact='true'] {
-    padding: 0;
+    padding: 1px;
   }
 
-  .landscape {
+  .landscape,
+  .landscapeFold {
     display: none;
   }
 }

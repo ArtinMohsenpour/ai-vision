@@ -239,3 +239,123 @@ details[id],
     padding-bottom: 5rem;
   }
 }
+
+/*
+ * Auth card (src/components/account/auth-switch.tsx). Between Sign in, Create account, Forgot
+ * password and the other auth pages, the card resizes, the tab highlight slides and the form fades
+ * across, all on one ease-in-out curve.
+ */
+:root {
+  --auth-card-radius: 1.75rem;
+  /* The photo panel (.landscape), also drawn by the transition. */
+  --auth-landscape:
+    linear-gradient(to bottom, color-mix(in srgb, var(--hero-stage) 85%, transparent), transparent 55%),
+    url('/hero/rhine-landscape-phone.webp') 15% center / cover;
+}
+@media (max-width: 760px) {
+  :root {
+    --auth-card-radius: 1.25rem;
+  }
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.auth-switch) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+::view-transition-old(.auth-switch),
+::view-transition-new(.auth-switch) {
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+/* The transition draws the card itself, so its corners stay round while it resizes (.surface). */
+::view-transition-group(auth-shell) {
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: var(--auth-card-radius);
+  background: var(--tint);
+  box-shadow: var(--card-shadow);
+}
+::view-transition-old(auth-shell),
+::view-transition-new(auth-shell) {
+  visibility: hidden;
+}
+/*
+ * The form leaves backward and arrives from ahead (from the right going forward). It keeps its
+ * size and is clipped to its box, which moves and resizes with the card.
+ */
+::view-transition-group(auth-content) {
+  overflow: clip;
+}
+::view-transition-old(auth-content),
+::view-transition-new(auth-content) {
+  inline-size: auto;
+}
+::view-transition-old(auth-content) {
+  animation: auth-form-out 0.2s cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(auth-content) {
+  animation: auth-form-in 0.33s cubic-bezier(0, 0, 0.2, 1) 0.12s both;
+}
+::view-transition-old(auth-content.auth-forward),
+::view-transition-new(auth-content.auth-back) {
+  --auth-form-shift: -1.25rem;
+}
+::view-transition-old(auth-content.auth-back),
+::view-transition-new(auth-content.auth-forward) {
+  --auth-form-shift: 1.25rem;
+}
+@keyframes auth-form-out {
+  to {
+    opacity: 0;
+    translate: var(--auth-form-shift) 0;
+  }
+}
+@keyframes auth-form-in {
+  from {
+    opacity: 0;
+    translate: var(--auth-form-shift) 0;
+  }
+}
+/*
+ * The photo panel. The group draws the photo, so it keeps covering the panel at every size instead
+ * of crossfading two crops; the caption has its own group. A narrow card has a zero-width stand-in
+ * on its right edge (.landscapeFold), so the panel folds into the card's edge and back out. Then
+ * the caption fades with the panel: out at once, or in once the panel has nearly opened.
+ */
+::view-transition-group(auth-landscape) {
+  overflow: clip;
+  border-radius: 0 calc(var(--auth-card-radius) - 1px) calc(var(--auth-card-radius) - 1px) 0;
+  background: var(--auth-landscape), var(--hero-stage);
+}
+::view-transition-old(auth-landscape),
+::view-transition-new(auth-landscape) {
+  inline-size: auto;
+  visibility: hidden;
+}
+::view-transition-old(auth-landscape.auth-resize) {
+  visibility: visible;
+  animation: auth-fade-out 0.15s ease-out both;
+}
+::view-transition-new(auth-landscape.auth-resize) {
+  visibility: visible;
+  animation: auth-fade-in 0.15s ease-in 0.3s both;
+}
+@keyframes auth-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes auth-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.auth-switch),
+  ::view-transition-old(.auth-switch),
+  ::view-transition-new(.auth-switch) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

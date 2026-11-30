@@ -93,13 +93,15 @@ The note under the totals follows the bill's own VAT, which is frozen when it is
 Stripe stays in test mode until the business registration. Live keys are refused.
 
 1. In the Stripe dashboard (test mode), copy the secret key into `.env` as `STRIPE_SECRET_KEY=sk_test_…`. No publishable key is needed.
-2. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli) and run:
+2. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli), run `stripe login`, then keep this running while you test payments (current CLI versions need the events listed):
 
    ```bash
-   stripe listen --forward-to localhost:3000/api/stripe/webhook
+   stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,charge.refunded --forward-to localhost:3000/api/stripe/webhook
    ```
 
-   Copy the printed `whsec_…` value into `.env` as `STRIPE_WEBHOOK_SECRET`, then restart `pnpm dev`. Use your dev server's port if it is not 3000.
+   Put its `whsec_…` value (`stripe listen --print-secret`) into `.env` as `STRIPE_WEBHOOK_SECRET`; it changes with each new `stripe login`. Use your dev server's port if it is not 3000. A webhook answered with 400 means the secret doesn't match.
+
+   Events sent while nothing was listening are not delivered later. Re-send a missed one with `stripe events resend evt_…` (find it with `stripe events list --type checkout.session.completed`).
 
 3. Order a service with the test card `4242 4242 4242 4242`, any future date and any CVC. The order turns **Paid** and both emails arrive (Mailpit at http://localhost:8025 when `RHEINO_MAILPIT=1`).
 

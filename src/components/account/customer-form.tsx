@@ -15,6 +15,7 @@ import {
   type AuthInputs,
 } from '@/lib/customer-auth/validation/fields'
 import { FeedbackIcon, FieldFeedback, PasswordRequirements } from './auth-feedback'
+import { AuthSwitchPart, authLink } from './auth-switch'
 import { PortalIcon } from './portal-icons'
 import { useEmailLinkFragment } from './use-email-link-fragment'
 import styles from './account.module.css'
@@ -79,6 +80,8 @@ function CustomerFormContent({
   const invalidVerification = mode === 'verify-email' && status === 'invalidLink'
   const token = invalidVerification ? '' : (fragment ?? '')
   const signup = mode === 'signup'
+  // Sign in and Create account use the wide card with the photo panel; the others a narrow one.
+  const wide = mode === 'login' || signup
   const reset = mode === 'reset-password'
   const waitingForLink =
     (reset || mode === 'verify-email') && !invalidVerification && fragment === null
@@ -151,7 +154,11 @@ function CustomerFormContent({
             {optional && <span className={styles.optionalLabel}> ({t('optional')})</span>}
           </label>
           {name === 'password' && mode === 'login' && (
-            <Link className={styles.forgotLink} href={keepNext('/forgot-password')}>
+            <Link
+              className={styles.forgotLink}
+              href={keepNext('/forgot-password')}
+              transitionTypes={authLink('forward', true)}
+            >
               {t('forgotLink')}
             </Link>
           )}
@@ -223,7 +230,11 @@ function CustomerFormContent({
         <p className={styles.intro}>{t(`errors.${state.message}`)}</p>
         <p className={styles.help}>{t('checkSpam')}</p>
         <div className={styles.inboxLinks}>
-          <Link href={keepNext('/login')} className={styles.secondary}>
+          <Link
+            href={keepNext('/login')}
+            className={styles.secondary}
+            transitionTypes={authLink('back', !wide)}
+          >
             {t('backToLogin')}
           </Link>
           {/* A fresh form lets the visitor correct the address even on the same route. */}
@@ -260,14 +271,31 @@ function CustomerFormContent({
   return (
     <>
       {((mode === 'login' && !needsFactor) || signup) && (
-        <nav className={styles.switcher} aria-label={t('accessNavigation')}>
-          <Link aria-current={mode === 'login' ? 'page' : undefined} href={keepNext('/login')}>
-            {t('signIn')}
-          </Link>
-          <Link aria-current={signup ? 'page' : undefined} href={keepNext('/signup')}>
-            {t('signUp')}
-          </Link>
-        </nav>
+        <AuthSwitchPart name="auth-tabs">
+          <nav className={styles.switcher} aria-label={t('accessNavigation')}>
+            <AuthSwitchPart name="auth-tab-marker">
+              <span className={styles.tabMarker} data-tab={signup ? 'signup' : 'login'} />
+            </AuthSwitchPart>
+            <AuthSwitchPart name="auth-tab-login">
+              <Link
+                aria-current={signup ? undefined : 'page'}
+                href={keepNext('/login')}
+                transitionTypes={signup ? authLink('back') : undefined}
+              >
+                {t('signIn')}
+              </Link>
+            </AuthSwitchPart>
+            <AuthSwitchPart name="auth-tab-signup">
+              <Link
+                aria-current={signup ? 'page' : undefined}
+                href={keepNext('/signup')}
+                transitionTypes={signup ? undefined : authLink('forward')}
+              >
+                {t('signUp')}
+              </Link>
+            </AuthSwitchPart>
+          </nav>
+        </AuthSwitchPart>
       )}
       {(needsFactor || (mode !== 'login' && !signup)) && (
         <span className={styles.mailIcon}>
@@ -296,13 +324,19 @@ function CustomerFormContent({
           <div>
             <p>{t(`errors.${message}`)}</p>
             {message === 'unverified' && (
-              <Link href={keepNext('/verify-email')}>{t('verifyLink')}</Link>
+              <Link href={keepNext('/verify-email')} transitionTypes={authLink('forward', wide)}>
+                {t('verifyLink')}
+              </Link>
             )}
           </div>
         </div>
       )}
       {invalidReset && (
-        <Link className={styles.recoveryAction} href={keepNext('/forgot-password')}>
+        <Link
+          className={styles.recoveryAction}
+          href={keepNext('/forgot-password')}
+          transitionTypes={authLink('forward', wide)}
+        >
           {t('resetLink')}
         </Link>
       )}
@@ -423,7 +457,7 @@ function CustomerFormContent({
         mode !== 'login' &&
         !signup && (
           <p className={styles.bottom}>
-            <Link href={keepNext('/login')}>
+            <Link href={keepNext('/login')} transitionTypes={authLink('back', !wide)}>
               <span aria-hidden="true">← </span>
               {t('backToLogin')}
             </Link>
