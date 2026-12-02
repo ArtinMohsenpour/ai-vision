@@ -539,6 +539,16 @@ function Configurator({
                     })}
                   </span>
                 </label>
+                {maintenanceQuote && (() => {
+                  const monthly = maintenanceQuote.monthly + Math.round(maintenanceQuote.monthly * data.vatRate / 100)
+                  return (
+                    <label className="mt-4 flex cursor-pointer gap-2.5 rounded-xl border border-border p-3 text-sm">
+                      <input type="hidden" name="maintenanceAmount" value={monthly} />
+                      <input key={`${plan}-${monthly}`} type="checkbox" name="maintenanceAuthorization" value="yes" className="mt-0.5 size-4 shrink-0 accent-primary" />
+                      <span>{t('maintenanceAuthorization', { amount: euros(monthly) })}</span>
+                    </label>
+                  )
+                })()}
                 {missing.length > 0 && (
                   <p role="alert" className="mt-3 text-sm text-[var(--error-text)]">
                     {t('answerQuestionsFirst')}

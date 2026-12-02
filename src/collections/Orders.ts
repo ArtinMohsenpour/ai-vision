@@ -1,12 +1,22 @@
-import type { Access, CollectionBeforeChangeHook, CollectionConfig } from 'payload'
+import { after } from 'next/server'
+import {
+  APIError,
+  type Access,
+  type CollectionBeforeChangeHook,
+  type CollectionConfig,
+} from 'payload'
 
 import { isAdmin, isAdminField } from '@/access'
 import { hasGrantedCustomerSession } from '@/access/customer-session'
+import { maintenanceBillingField } from '@/fields/maintenance-billing'
 import { moneyField, readOnlyMoneyField, storedEuroAmount } from '@/fields/money'
 import { rowLabel } from '@/fields/row-label'
 import { ADMIN_GROUPS } from '@/lib/cms'
 import { deferAfterCommit } from '@/lib/shop/defer'
+import { startAuthorizedProjectMaintenance } from '@/lib/shop/automatic-project-maintenance'
 import { sendBalanceRequestEmail } from '@/lib/shop/email'
+import { lockMaintenance, maintenanceCanStart, maintenanceIsOpen } from '@/lib/shop/maintenance'
+import { maintenanceAdminEndpoint } from '@/lib/shop/maintenance-admin'
 import { documentNumber } from '@/lib/shop/numbering'
 import { paymentState } from '@/lib/shop/payment-state'
 import type { PaymentEntry } from '@/lib/shop/types'
@@ -27,9 +37,11 @@ const SYSTEM_FIELDS = [
   'payments',
   'billing',
   'termsAcceptedAt',
+  'maintenanceBilling',
+  'projectLabel',
 ] as const
 
-const keepSystemFieldsAndDerivePayments: CollectionBeforeChangeHook = ({
+const keepSystemFieldsAndDerivePayments: CollectionBeforeChangeHook = async ({
   data,
   originalDoc,
   operation,
@@ -39,6 +51,23 @@ const keepSystemFieldsAndDerivePayments: CollectionBeforeChangeHook = ({
     for (const key of SYSTEM_FIELDS) data[key] = originalDoc[key]
   }
   const pick = <K extends string>(key: K) => (key in data ? data[key] : originalDoc?.[key])
+  if (pick('number') && (!originalDoc?.projectLabel || pick('number') !== originalDoc.number)) {
+    const owner = pick('customer')
+    const customer = await req.payload.findByID({
+      collection: 'customers',
+      id: typeof owner === 'object' ? owner.id : owner,
+      req,
+      depth: 0,
+      select: { firstName: true, lastName: true },
+    })
+    data.projectLabel = [
+      pick('number'),
+      pick('snapshot')?.serviceTitle,
+      [customer.firstName, customer.lastName].filter(Boolean).join(' '),
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
   const payments = ((pick('payments') ?? []) as PaymentEntry[]).map((payment) => ({
     kind: payment.kind,
     status: payment.status,
@@ -72,7 +101,7 @@ export const Orders: CollectionConfig = {
   slug: 'orders',
   admin: {
     group: ADMIN_GROUPS.shop,
-    useAsTitle: 'number',
+    useAsTitle: 'projectLabel',
     defaultColumns: ['number', 'customer', 'paymentStatus', 'status', 'balanceDue', 'createdAt'],
     description:
       'Created when a customer starts checkout. Payments are confirmed by Stripe. Edit the work status, request the remaining balance, record bank transfers and keep notes.',
@@ -85,10 +114,54 @@ export const Orders: CollectionConfig = {
     update: isAdmin,
     delete: isAdmin,
   },
+  endpoints: [maintenanceAdminEndpoint('order')],
   versions: { maxPerDoc: 25 },
   hooks: {
+    beforeOperation: [
+      async ({ operation, args, req }) => {
+        if (operation === 'update' && 'id' in args && args.id && !req.context.shopSystem)
+          await lockMaintenance(req, Number(args.id))
+      },
+    ],
     beforeChange: [keepSystemFieldsAndDerivePayments],
+    beforeDelete: [
+      async ({ id, req }) => {
+        await lockMaintenance(req, Number(id))
+        const order = await req.payload.findByID({ collection: 'orders', id, req, depth: 0 })
+        const status = order.maintenanceBilling?.status
+        if (status === 'checkout' || maintenanceIsOpen(status)) {
+          throw new APIError(
+            'Wait for maintenance checkout to expire or the subscription to end before deleting this order.',
+            409,
+          )
+        }
+      },
+    ],
     afterChange: [
+      ({ doc, previousDoc, req }) => {
+        if (
+          !req.context.shopSystem &&
+          doc.maintenanceBilling?.status === 'authorized' &&
+          maintenanceCanStart(doc) &&
+          (!previousDoc || !maintenanceCanStart(previousDoc))
+        ) {
+          try {
+            after(async () => {
+              try {
+                await startAuthorizedProjectMaintenance(req.payload, doc.id)
+              } catch (error) {
+                req.payload.logger.error(
+                  { err: error, order: doc.id },
+                  'Automatic maintenance could not start',
+                )
+              }
+            })
+          } catch {
+            // The account can recover an eligible authorization after an update made outside Next.js.
+          }
+        }
+        return doc
+      },
       async ({ doc, req }) => {
         if (req.context.sendBalanceRequest !== true) return doc
         req.context.sendBalanceRequest = false
@@ -98,7 +171,7 @@ export const Orders: CollectionConfig = {
       async ({ doc, operation, req }) => {
         if (operation !== 'create' || doc.number) return doc
         const number = documentNumber('R', doc.createdAt, doc.id)
-        await req.payload.update({
+        const updated = await req.payload.update({
           collection: 'orders',
           id: doc.id,
           data: { number },
@@ -106,11 +179,12 @@ export const Orders: CollectionConfig = {
           context: { shopSystem: true },
           req,
         })
-        return { ...doc, number }
+        return { ...doc, number, projectLabel: updated.projectLabel }
       },
     ],
   },
   fields: [
+    { name: 'projectLabel', type: 'text', admin: { hidden: true }, access: { read: isAdminField } },
     {
       type: 'collapsible',
       label: 'Order overview',
@@ -185,7 +259,7 @@ export const Orders: CollectionConfig = {
           defaultValue: false,
           admin: {
             description:
-              'After a deposit is paid, select this and save to email the customer a link to pay the balance.',
+              'After a deposit is paid, select this and save to show the balance in Open payments and email the customer a payment link.',
           },
         },
         {
@@ -354,6 +428,19 @@ export const Orders: CollectionConfig = {
               ],
             },
             {
+              name: 'maintenanceBasicOffer',
+              type: 'number',
+              admin: {
+                ...storedEuroAmount,
+                description: 'Basic monthly price with the selected extras.',
+              },
+            },
+            {
+              name: 'maintenancePlusOffer',
+              type: 'number',
+              admin: { ...storedEuroAmount, description: 'Plus monthly price for this project.' },
+            },
+            {
               name: 'maintenancePlan',
               type: 'select',
               options: [
@@ -386,6 +473,7 @@ export const Orders: CollectionConfig = {
         },
       ],
     },
+    maintenanceBillingField(),
     {
       type: 'collapsible',
       label: 'Stripe records and billing address',

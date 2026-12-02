@@ -12,6 +12,7 @@ import { Hero } from './hero'
 import { JsonLd } from './json-ld'
 import { PageBand } from './page-band'
 import { PageHeading } from './page-heading'
+import { ProjectPortfolio } from './project-portfolio'
 import { Sections } from './sections'
 
 export type PageProps = { params: Promise<{ locale: string }> }
@@ -85,6 +86,7 @@ export async function WebsitePageView({
             services={services}
           />
           <div className="mx-auto max-w-6xl px-4 sm:px-6">{sections}</div>
+          {page.projects?.length ? <ProjectPortfolio projects={page.projects} /> : null}
         </>
       ) : (
         <>

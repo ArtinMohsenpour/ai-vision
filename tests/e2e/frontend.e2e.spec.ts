@@ -18,6 +18,29 @@ test.describe('Frontend', () => {
     )
   })
 
+  test('shows every published project together in CMS order on desktop and phone', async ({
+    page,
+    request,
+  }) => {
+    const response = await request.get('/api/globals/home', { params: { locale: 'en', depth: 0 } })
+    expect(response.ok()).toBeTruthy()
+    const { projects } = (await response.json()) as { projects: { title: string }[] }
+    expect(projects.length).toBeGreaterThan(0)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/en')
+    const gallery = page.getByRole('list', { name: 'Portfolio projects' })
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect(gallery.locator('strong')).toHaveText(projects.map(({ title }) => title))
+      const last = gallery.getByRole('button').last()
+      await last.click()
+      const detail = page.getByRole('dialog', { name: projects[projects.length - 1].title })
+      await expect(detail).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(last).toBeFocused()
+    }
+  })
+
   test('offers published services as localized links on a reduced-motion phone', async ({
     page,
     request,

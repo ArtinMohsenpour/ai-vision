@@ -596,6 +596,8 @@ export interface Config {
     orders: Order;
     'quote-requests': QuoteRequest;
     bills: Bill;
+    'maintenance-plans': MaintenancePlan;
+    'maintenance-enrollments': MaintenanceEnrollment;
     'form-submissions': FormSubmission;
     users: User;
     'stripe-events': StripeEvent;
@@ -605,8 +607,13 @@ export interface Config {
     'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {
+    customers: {
+      maintenanceSubscriptions: 'maintenance-enrollments';
+      directBills: 'bills';
+    };
     'quote-requests': {
       bills: 'bills';
+      maintenanceOffers: 'maintenance-enrollments';
     };
   };
   collectionsSelect: {
@@ -616,6 +623,8 @@ export interface Config {
     orders: OrdersSelect<false> | OrdersSelect<true>;
     'quote-requests': QuoteRequestsSelect<false> | QuoteRequestsSelect<true>;
     bills: BillsSelect<false> | BillsSelect<true>;
+    'maintenance-plans': MaintenancePlansSelect<false> | MaintenancePlansSelect<true>;
+    'maintenance-enrollments': MaintenanceEnrollmentsSelect<false> | MaintenanceEnrollmentsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'stripe-events': StripeEventsSelect<false> | StripeEventsSelect<true>;
@@ -723,7 +732,7 @@ export interface FullWidthSection {
   blockType: 'fullWidth';
 }
 /**
- * Public website images (PNG, JPEG, WebP or SVG) and short videos (MP4 or WebM) for the order page previews. Photos are converted to WebP and resized automatically; videos are stored as uploaded, so keep them short and small. Never upload private documents here.
+ * Public website images (PNG, JPEG, WebP or SVG) and videos (MP4 or WebM) for portfolio projects and order previews. Images are resized automatically. Videos are stored as uploaded.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
@@ -853,7 +862,7 @@ export interface Service {
      */
     maintenancePrice?: number | null;
     /**
-     * Optional. Covers every extra. Empty = no Plus plan for this service.
+     * Enter 200 to offer Plus. New project offers use €200 net and cover every extra. Leave empty to hide Plus.
      */
     maintenancePlusPrice?: number | null;
     /**
@@ -1038,6 +1047,22 @@ export interface Customer {
   stripeCustomerId?: string | null;
   suspended?: boolean | null;
   adminNotes?: string | null;
+  /**
+   * Use + New to assign maintenance. The customer activates it in Payments.
+   */
+  maintenanceSubscriptions?: {
+    docs?: (number | MaintenanceEnrollment)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Create a separate one-time bill for this customer if needed.
+   */
+  directBills?: {
+    docs?: (number | Bill)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -1061,139 +1086,79 @@ export interface Customer {
   collection: 'customers';
 }
 /**
- * Created when a customer starts checkout. Payments are confirmed by Stripe. Edit the work status, request the remaining balance, record bank transfers and keep notes.
+ * Assign an existing package or a custom monthly price to a customer. They accept and start payment from their account.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "orders".
+ * via the `definition` "maintenance-enrollments".
  */
-export interface Order {
+export interface MaintenanceEnrollment {
   id: number;
   customer: number | Customer;
   /**
-   * Update this as work progresses. Customers see the status in their account.
+   * Optional. Link this offer to a quote request or assign it directly to the customer.
    */
-  status: 'awaiting_payment' | 'new' | 'in_progress' | 'delivered' | 'completed' | 'cancelled';
+  quoteRequest?: (number | null) | QuoteRequest;
   /**
-   * Calculated from confirmed Stripe payments and payments you record here.
+   * Sending shows the offer under Open payments and emails the customer. After Checkout starts, the price and offer status are locked.
    */
-  paymentStatus?: ('unpaid' | 'deposit_paid' | 'paid' | 'refunded' | 'partially_refunded') | null;
-  amountPaid?: number | null;
-  balanceDue?: number | null;
-  amountRefunded?: number | null;
+  offerStatus: 'draft' | 'sent' | 'withdrawn';
+  sentAt?: string | null;
   /**
-   * After a deposit is paid, select this and save to email the customer a link to pay the balance.
+   * Optional. The customer can activate this new offer after their previous standalone subscription ends.
    */
-  balanceRequested?: boolean | null;
-  balanceRequestedAt?: string | null;
+  replacesSubscription?: (number | null) | MaintenanceEnrollment;
   /**
-   * For example a bank transfer. Updates the balance when saved.
+   * Optional. Choose this when replacing maintenance that was activated from a project order.
    */
-  manualPayments?:
-    | {
-        amount?: number | null;
-        method: 'bank_transfer' | 'other';
-        date: string;
-        note?: string | null;
-        id?: string | null;
-      }[]
-    | null;
+  replacesProject?: (number | null) | Order;
   /**
-   * These selections and prices were saved when the customer checked out.
+   * Optional. Saving fills in any blank title, description and monthly price from this plan.
    */
-  snapshot: {
-    serviceId?: number | null;
-    serviceSlug?: string | null;
-    serviceTitle?: string | null;
-    baseName?: string | null;
-    basePrice?: number | null;
-    baseDays?: number | null;
-    extras?:
-      | {
-          extraId?: string | null;
-          title?: string | null;
-          price?: number | null;
-          days?: number | null;
-          id?: string | null;
-        }[]
-      | null;
-    subtotal?: number | null;
-    vatRate?: number | null;
-    vat?: number | null;
-    total: number;
-    depositPercent?: number | null;
-    depositNet?: number | null;
-    deliveryDays?: number | null;
-    /**
-     * Answers to the order questions. One-off prices are part of this order; recurring prices are billed after launch.
-     */
-    answers?:
-      | {
-          questionId?: string | null;
-          question?: string | null;
-          answerId?: string | null;
-          answer?: string | null;
-          price?: number | null;
-          days?: number | null;
-          recurringPrice?: number | null;
-          recurringInterval?: ('month' | 'year') | null;
-          id?: string | null;
-        }[]
-      | null;
-    /**
-     * Chosen at checkout. Billed monthly after launch, not charged with this order.
-     */
-    maintenancePlan?: ('none' | 'basic' | 'plus') | null;
-    maintenanceMonthly?: number | null;
-    maintenancePlusHours?: number | null;
+  plan?: (number | null) | MaintenancePlan;
+  checkoutLocale?: ('de' | 'en') | null;
+  /**
+   * For a custom offer, enter a name such as Website maintenance — example.de.
+   */
+  title?: string | null;
+  /**
+   * Optional scope and details shown in the customer portal and offer email.
+   */
+  description?: string | null;
+  /**
+   * The price the customer will see before approving automatic billing. Leave empty to use the selected package price.
+   */
+  monthlyNet?: number | null;
+  vatRate?: number | null;
+  source?: ('assigned' | 'self') | null;
+  /**
+   * Subscription and latest renewal status synchronized from Stripe.
+   */
+  maintenanceBilling?: {
+    sessionId?: string | null;
+    attempt?: string | null;
+    subscriptionId?: string | null;
+    plan?: ('basic' | 'plus') | null;
+    monthlyNet?: number | null;
+    authorizedAt?: string | null;
+    consentedAt?: string | null;
+    status?: string | null;
+    renewsAt?: string | null;
+    endsAt?: string | null;
+    invoiceStatus?: string | null;
+    invoiceUrl?: string | null;
   };
-  /**
-   * Expand an attempt to see its status, amount and Stripe references.
-   */
-  payments?:
-    | {
-        kind: 'full' | 'deposit' | 'balance';
-        status: 'open' | 'pending' | 'paid' | 'failed' | 'expired';
-        amount: number;
-        refunded?: number | null;
-        checkoutSessionId?: string | null;
-        checkoutUrl?: string | null;
-        expiresAt?: string | null;
-        paymentIntentId?: string | null;
-        paidAt?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * From the Stripe payment page.
-   */
-  billing?: {
-    name?: string | null;
-    company?: string | null;
-    line1?: string | null;
-    line2?: string | null;
-    postalCode?: string | null;
-    city?: string | null;
-    country?: string | null;
-    vatId?: string | null;
-  };
-  termsAcceptedAt?: string | null;
-  locale?: ('de' | 'en') | null;
-  /**
-   * Visible only to the admin team.
-   */
-  adminNotes?: string | null;
-  number?: string | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * Sent by customers from a service’s quote page. Answer here and create a bill from the request.
+ * Answer quote requests, assign bills and maintenance offers, and track the work as a customer project.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "quote-requests".
  */
 export interface QuoteRequest {
   id: number;
+  requestLabel?: string | null;
   serviceTitle?: string | null;
   /**
    * The customer’s own words.
@@ -1215,10 +1180,26 @@ export interface QuoteRequest {
   reply?: string | null;
   repliedAt?: string | null;
   /**
+   * Choose a work status when the project goes ahead. Saving adds it to the customer’s My Projects page. Quote only keeps it in Requests.
+   */
+  projectStatus: 'quote_only' | 'planned' | 'in_progress' | 'delivered' | 'completed' | 'cancelled';
+  /**
+   * Optional. Shown in My Projects and quote pickers. Defaults to the requested service.
+   */
+  projectName?: string | null;
+  /**
    * Create a bill here for each instalment or piece of work. Open each bill, choose Sent and save to make it available in the customer account.
    */
   bills?: {
     docs?: (number | Bill)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Create a standalone monthly offer from this request. Sending puts it in the customer’s open payments.
+   */
+  maintenanceOffers?: {
+    docs?: (number | MaintenanceEnrollment)[];
     hasNextPage?: boolean;
     totalDocs?: number;
   };
@@ -1351,6 +1332,176 @@ export interface Bill {
    * Updated by Stripe and recorded payments.
    */
   paymentStatus?: ('unpaid' | 'deposit_paid' | 'paid' | 'refunded' | 'partially_refunded') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Created when a customer starts checkout. Payments are confirmed by Stripe. Edit the work status, request the remaining balance, record bank transfers and keep notes.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders".
+ */
+export interface Order {
+  id: number;
+  projectLabel?: string | null;
+  customer: number | Customer;
+  /**
+   * Update this as work progresses. Customers see the status in their account.
+   */
+  status: 'awaiting_payment' | 'new' | 'in_progress' | 'delivered' | 'completed' | 'cancelled';
+  /**
+   * Calculated from confirmed Stripe payments and payments you record here.
+   */
+  paymentStatus?: ('unpaid' | 'deposit_paid' | 'paid' | 'refunded' | 'partially_refunded') | null;
+  amountPaid?: number | null;
+  balanceDue?: number | null;
+  amountRefunded?: number | null;
+  /**
+   * After a deposit is paid, select this and save to show the balance in Open payments and email the customer a payment link.
+   */
+  balanceRequested?: boolean | null;
+  balanceRequestedAt?: string | null;
+  /**
+   * For example a bank transfer. Updates the balance when saved.
+   */
+  manualPayments?:
+    | {
+        amount?: number | null;
+        method: 'bank_transfer' | 'other';
+        date: string;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * These selections and prices were saved when the customer checked out.
+   */
+  snapshot: {
+    serviceId?: number | null;
+    serviceSlug?: string | null;
+    serviceTitle?: string | null;
+    baseName?: string | null;
+    basePrice?: number | null;
+    baseDays?: number | null;
+    extras?:
+      | {
+          extraId?: string | null;
+          title?: string | null;
+          price?: number | null;
+          days?: number | null;
+          id?: string | null;
+        }[]
+      | null;
+    subtotal?: number | null;
+    vatRate?: number | null;
+    vat?: number | null;
+    total: number;
+    depositPercent?: number | null;
+    depositNet?: number | null;
+    deliveryDays?: number | null;
+    /**
+     * Answers to the order questions. One-off prices are part of this order; recurring prices are billed after launch.
+     */
+    answers?:
+      | {
+          questionId?: string | null;
+          question?: string | null;
+          answerId?: string | null;
+          answer?: string | null;
+          price?: number | null;
+          days?: number | null;
+          recurringPrice?: number | null;
+          recurringInterval?: ('month' | 'year') | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Basic monthly price with the selected extras.
+     */
+    maintenanceBasicOffer?: number | null;
+    /**
+     * Plus monthly price for this project.
+     */
+    maintenancePlusOffer?: number | null;
+    /**
+     * Chosen at checkout. Billed monthly after launch, not charged with this order.
+     */
+    maintenancePlan?: ('none' | 'basic' | 'plus') | null;
+    maintenanceMonthly?: number | null;
+    maintenancePlusHours?: number | null;
+  };
+  /**
+   * Subscription and latest renewal status synchronized from Stripe.
+   */
+  maintenanceBilling?: {
+    sessionId?: string | null;
+    attempt?: string | null;
+    subscriptionId?: string | null;
+    plan?: ('basic' | 'plus') | null;
+    monthlyNet?: number | null;
+    authorizedAt?: string | null;
+    consentedAt?: string | null;
+    status?: string | null;
+    renewsAt?: string | null;
+    endsAt?: string | null;
+    invoiceStatus?: string | null;
+    invoiceUrl?: string | null;
+  };
+  /**
+   * Expand an attempt to see its status, amount and Stripe references.
+   */
+  payments?:
+    | {
+        kind: 'full' | 'deposit' | 'balance';
+        status: 'open' | 'pending' | 'paid' | 'failed' | 'expired';
+        amount: number;
+        refunded?: number | null;
+        checkoutSessionId?: string | null;
+        checkoutUrl?: string | null;
+        expiresAt?: string | null;
+        paymentIntentId?: string | null;
+        paidAt?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * From the Stripe payment page.
+   */
+  billing?: {
+    name?: string | null;
+    company?: string | null;
+    line1?: string | null;
+    line2?: string | null;
+    postalCode?: string | null;
+    city?: string | null;
+    country?: string | null;
+    vatId?: string | null;
+  };
+  termsAcceptedAt?: string | null;
+  locale?: ('de' | 'en') | null;
+  /**
+   * Visible only to the admin team.
+   */
+  adminNotes?: string | null;
+  number?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Packages customers can subscribe to in Payments. Price changes apply to new subscriptions.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "maintenance-plans".
+ */
+export interface MaintenancePlan {
+  id: number;
+  title: string;
+  description?: string | null;
+  monthlyNet: number;
+  /**
+   * Show this package in the customer Payments page. You can also assign it directly to a customer.
+   */
+  availableOnline?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1496,6 +1647,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'bills';
         value: number | Bill;
+      } | null)
+    | ({
+        relationTo: 'maintenance-plans';
+        value: number | MaintenancePlan;
+      } | null)
+    | ({
+        relationTo: 'maintenance-enrollments';
+        value: number | MaintenanceEnrollment;
       } | null)
     | ({
         relationTo: 'form-submissions';
@@ -1729,6 +1888,8 @@ export interface CustomersSelect<T extends boolean = true> {
   stripeCustomerId?: T;
   suspended?: T;
   adminNotes?: T;
+  maintenanceSubscriptions?: T;
+  directBills?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -1754,6 +1915,7 @@ export interface CustomersSelect<T extends boolean = true> {
  * via the `definition` "orders_select".
  */
 export interface OrdersSelect<T extends boolean = true> {
+  projectLabel?: T;
   customer?: T;
   status?: T;
   paymentStatus?: T;
@@ -1809,9 +1971,27 @@ export interface OrdersSelect<T extends boolean = true> {
               recurringInterval?: T;
               id?: T;
             };
+        maintenanceBasicOffer?: T;
+        maintenancePlusOffer?: T;
         maintenancePlan?: T;
         maintenanceMonthly?: T;
         maintenancePlusHours?: T;
+      };
+  maintenanceBilling?:
+    | T
+    | {
+        sessionId?: T;
+        attempt?: T;
+        subscriptionId?: T;
+        plan?: T;
+        monthlyNet?: T;
+        authorizedAt?: T;
+        consentedAt?: T;
+        status?: T;
+        renewsAt?: T;
+        endsAt?: T;
+        invoiceStatus?: T;
+        invoiceUrl?: T;
       };
   payments?:
     | T
@@ -1851,6 +2031,7 @@ export interface OrdersSelect<T extends boolean = true> {
  * via the `definition` "quote-requests_select".
  */
 export interface QuoteRequestsSelect<T extends boolean = true> {
+  requestLabel?: T;
   serviceTitle?: T;
   description?: T;
   answers?:
@@ -1865,7 +2046,10 @@ export interface QuoteRequestsSelect<T extends boolean = true> {
   serviceSlug?: T;
   reply?: T;
   repliedAt?: T;
+  projectStatus?: T;
+  projectName?: T;
   bills?: T;
+  maintenanceOffers?: T;
   adminNotes?: T;
   status?: T;
   number?: T;
@@ -1948,6 +2132,55 @@ export interface BillsSelect<T extends boolean = true> {
   adminNotes?: T;
   status?: T;
   paymentStatus?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "maintenance-plans_select".
+ */
+export interface MaintenancePlansSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  monthlyNet?: T;
+  availableOnline?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "maintenance-enrollments_select".
+ */
+export interface MaintenanceEnrollmentsSelect<T extends boolean = true> {
+  customer?: T;
+  quoteRequest?: T;
+  offerStatus?: T;
+  sentAt?: T;
+  replacesSubscription?: T;
+  replacesProject?: T;
+  plan?: T;
+  checkoutLocale?: T;
+  title?: T;
+  description?: T;
+  monthlyNet?: T;
+  vatRate?: T;
+  source?: T;
+  maintenanceBilling?:
+    | T
+    | {
+        sessionId?: T;
+        attempt?: T;
+        subscriptionId?: T;
+        plan?: T;
+        monthlyNet?: T;
+        authorizedAt?: T;
+        consentedAt?: T;
+        status?: T;
+        renewsAt?: T;
+        endsAt?: T;
+        invoiceStatus?: T;
+        invoiceUrl?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2102,6 +2335,32 @@ export interface Home {
    * Add, reorder and reuse layouts. Columns stack in reading order on mobile. Each language has its own sections; English falls back to German until you add English sections.
    */
   sections?: (FullWidthSection | TwoColumnSection | ThreeColumnSection)[] | null;
+  /**
+   * Each project becomes a bubble above the footer. Drag rows to change their order. An empty list hides the section.
+   */
+  projects?:
+    | {
+        title: string;
+        category?: string | null;
+        /**
+         * Choose an image with a centered subject. It also serves as the poster when a video is attached.
+         */
+        image?: (number | null) | Media;
+        /**
+         * Optional MP4 or WebM screen recording. The bubble shows a muted preview. Opening the project shows the full recording with playback controls.
+         */
+        video?: (number | null) | Media;
+        /**
+         * Shown when a visitor opens the bubble.
+         */
+        description?: string | null;
+        /**
+         * Optional link to the live project.
+         */
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   seo?: {
     /**
      * Optional. Falls back to the page title and the site name.
@@ -2876,6 +3135,17 @@ export interface HomeSelect<T extends boolean = true> {
       };
   heroArtwork?: T;
   sections?: T | {};
+  projects?:
+    | T
+    | {
+        title?: T;
+        category?: T;
+        image?: T;
+        video?: T;
+        description?: T;
+        url?: T;
+        id?: T;
+      };
   seo?:
     | T
     | {

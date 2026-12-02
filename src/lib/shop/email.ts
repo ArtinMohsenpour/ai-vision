@@ -92,9 +92,14 @@ function maintenanceLine(order: Order, locale: 'de' | 'en') {
   const de = locale === 'de'
   const name = plan === 'plus' ? (de ? 'Wartung Plus' : 'Maintenance Plus') : de ? 'Wartung' : 'Maintenance'
   const price = formatEuros(monthly, locale)
+  if (order.maintenanceBilling?.authorizedAt && order.maintenanceBilling.status === 'authorized') {
+    return de
+      ? `Wartung ab Projektübergabe: ${name}, ${price} netto / Monat. Die automatische Abrechnung beginnt nach Projektübergabe und vollständiger Zahlung.`
+      : `Maintenance at launch: ${name}, ${price} net / month. Automatic billing starts once the project is delivered and paid in full.`
+  }
   return de
-    ? `Wartung ab dem Start: ${name}, ${price} / Monat. Wird nach dem Start monatlich abgerechnet, nicht mit dieser Bestellung.`
-    : `Maintenance from launch: ${name}, ${price} / month. Billed monthly after launch, not part of this order.`
+    ? `Wartung ab dem Start: ${name}, ${price} / Monat. Sie können die automatische Zahlung nach Lieferung und vollständiger Zahlung in Ihrem Konto aktivieren.`
+    : `Maintenance from launch: ${name}, ${price} / month. You can activate automatic payments in your account once the project is delivered and paid in full.`
 }
 
 /** "Payment received" to the customer and a short note to the owner. */

@@ -87,6 +87,56 @@ describe('website content access', () => {
       ).rejects.toThrow()
     })
 
+    it('lets an editor add, translate, reorder and remove portfolio projects', async () => {
+      const req = await createLocalReq({ user: asAdmin(admin) }, payload)
+      await initTransaction(req)
+      try {
+        const edit = {
+          slug: 'home',
+          user: asAdmin(admin),
+          overrideAccess: false,
+          req,
+          depth: 0,
+        } as const
+        const saved = await payload.updateGlobal({
+          ...edit,
+          locale: 'de',
+          data: {
+            projects: [{ title: 'Erstes Projekt' }, { title: 'Zweites Projekt' }],
+            _status: 'published',
+          },
+        })
+        const [first, second] = saved.projects!
+        const translated = await payload.updateGlobal({
+          ...edit,
+          locale: 'en',
+          data: {
+            projects: [
+              { id: second.id, title: 'Second project', description: 'Project details.' },
+              { id: first.id, title: 'First project' },
+            ],
+            _status: 'published',
+          },
+        })
+        expect(translated.projects?.map((row) => row.title)).toEqual([
+          'Second project',
+          'First project',
+        ])
+        const german = await payload.findGlobal({ ...edit, locale: 'de' })
+        expect(german.projects?.map((row) => row.title)).toEqual([
+          'Zweites Projekt',
+          'Erstes Projekt',
+        ])
+        const cleared = await payload.updateGlobal({
+          ...edit,
+          data: { projects: [], _status: 'published' },
+        })
+        expect(cleared.projects).toEqual([])
+      } finally {
+        await killTransaction(req)
+      }
+    })
+
     it('the admin can update a page and read drafts (rolled back)', async () => {
       const req = await createLocalReq({ user: asAdmin(admin) }, payload)
       await initTransaction(req)

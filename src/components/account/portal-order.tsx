@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { getFormatter, getTranslations } from 'next-intl/server'
 
 import { Link } from '@/i18n/navigation'
@@ -14,10 +15,12 @@ export async function PortalOrder({
   order,
   locale,
   returning,
+  projectMaintenance,
 }: {
   order: Order
   locale: 'de' | 'en'
   returning: boolean
+  projectMaintenance?: ReactNode
 }) {
   const t = await getTranslations('CustomerPortal')
   const format = await getFormatter()
@@ -64,7 +67,8 @@ export async function PortalOrder({
     <section className={styles.card} aria-labelledby="order-heading">
       {returning && (
         <CheckoutReturn
-          paid={order.paymentStatus !== 'unpaid' && !awaitingStripe(order)}
+          paid={order.payments?.at(-1)?.status === 'paid'}
+          failed={['failed', 'expired'].includes(order.payments?.at(-1)?.status ?? '')}
           serviceSlug={snapshot.serviceSlug}
         />
       )}
@@ -88,6 +92,8 @@ export async function PortalOrder({
           action={payBalance.bind(null, locale, order.id)}
         />
       )}
+
+      {projectMaintenance && <div className="mt-6">{projectMaintenance}</div>}
 
       <h3 className="mt-8 text-sm font-semibold tracking-wide text-muted uppercase">
         {t('items')}
@@ -177,21 +183,6 @@ export async function PortalOrder({
           <p className="mt-1 text-xs text-muted">{t('recurringBilled')}</p>
         </div>
       )}
-      {(snapshot.maintenancePlan === 'basic' || snapshot.maintenancePlan === 'plus') && (
-        <div data-order-maintenance="" className="mt-3 rounded-2xl bg-accent p-3 text-sm">
-          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
-            <span>{t('maintenance')}</span>
-            <span className="font-semibold tabular-nums">
-              {t('perMonth', {
-                plan: t(`maintenancePlans.${snapshot.maintenancePlan}`),
-                price: euros(snapshot.maintenanceMonthly),
-              })}
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-muted">{t('maintenanceBilled')}</p>
-        </div>
-      )}
-
       {payments.length > 0 && (
         <>
           <h3 className="mt-8 text-sm font-semibold tracking-wide text-muted uppercase">

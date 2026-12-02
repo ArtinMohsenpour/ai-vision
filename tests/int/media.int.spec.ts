@@ -1,5 +1,5 @@
 // @vitest-environment node -- Payload inspects upload bytes; jsdom breaks binary type checks.
-import { getPayload, type Payload } from 'payload'
+import { createLocalReq, getPayload, initTransaction, killTransaction, type Payload } from 'payload'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -73,7 +73,21 @@ describe('media uploads', () => {
     expect(video.filename).toMatch(/\.mp4$/)
     expect(video.sizes?.thumbnail?.filename ?? null).toBeNull()
 
-    // A video cannot become a service image (rendered as <img>); only extra previews take videos.
+    // Uploading a recording is sufficient to publish a video project without a poster.
+    const req = await createLocalReq({ context: { skipRevalidate: true } }, payload)
+    await initTransaction(req)
+    try {
+      const saved = await payload.updateGlobal({
+        slug: 'home', req, depth: 1, locale: 'de',
+        data: { projects: [{ title: 'Video preview', video: video.id }], _status: 'published' },
+      })
+      expect(saved.projects?.[0].video).toMatchObject({ id: video.id, mimeType: 'video/mp4' })
+      expect(saved.projects?.[0].image ?? null).toBeNull()
+    } finally {
+      await killTransaction(req)
+    }
+
+    // Service images still render as <img> and reject video uploads.
     await expect(
       payload.create({
         collection: 'services',

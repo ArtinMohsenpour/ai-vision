@@ -44,7 +44,7 @@ Every fixed website page is its own global, with its own editor in the admin sid
 
 | Global              | Route         | Sidebar group | Fields                                                                                                            |
 | ------------------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `home`              | `/`           | Pages         | Page model                                                                                                        |
+| `home`              | `/`           | Pages         | Page model and an ordered, bilingual portfolio with cover images and optional project recordings                   |
 | `services-overview` | `/leistungen` · `/en/services` | Pages | Page model                                                                                                        |
 | `pricing`           | `/pricing`    | Pages         | Page model; the price grid of orderable and quote services is rendered between heading and sections               |
 | `about`             | `/about`      | Pages         | Page model                                                                                                        |

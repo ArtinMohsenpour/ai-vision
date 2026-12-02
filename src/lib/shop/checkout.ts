@@ -27,6 +27,8 @@ export type CheckoutInput = { customer: Customer; locale: 'de' | 'en'; origin: s
       /** Question ID → answer ID. Every active question needs one. */
       answers?: Answers
       termsAccepted: boolean
+      maintenanceAuthorized?: boolean
+      authorizedMonthly?: number
     }
   | { kind: 'balance'; orderId: number }
 )
@@ -105,6 +107,7 @@ async function openSession(
     {
       stripeCustomerId,
       lines,
+      saveForMaintenance: input.kind === 'new' && Boolean(order.maintenanceBilling?.authorizedAt),
       reference: { type: 'order', id: order.id },
       kind,
       locale: input.locale,
@@ -156,6 +159,8 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
   if (!service) return { error: 'offerChanged' } as const
   let quote: OrderQuote
   let maintenance: MaintenanceQuote | null
+  let basicOffer: number | null
+  let plusOffer: number | null
   try {
     const config = orderingConfig(service)
     const answers = input.answers ?? {}
@@ -165,6 +170,11 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
       throw new OfferChangedError('Order questions are unanswered')
     // A plan the service no longer offers counts as a changed offer, like a removed extra.
     maintenance = quoteMaintenance(config, input.extraIds, input.maintenance ?? 'none')
+    basicOffer = config.maintenance.basic === null ? null : quoteMaintenance(config, input.extraIds, 'basic')?.monthly ?? null
+    plusOffer = config.maintenance.plus === null ? null : quoteMaintenance(config, input.extraIds, 'plus')?.monthly ?? null
+    if (input.maintenanceAuthorized && (!maintenance ||
+        input.authorizedMonthly !== maintenance.monthly + Math.round(maintenance.monthly * settings.vatRate / 100)))
+      throw new OfferChangedError('The maintenance price changed')
   } catch (error) {
     if (error instanceof OfferChangedError) return { error: 'offerChanged' } as const
     throw error
@@ -180,6 +190,9 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
       locale: input.locale,
       status: 'awaiting_payment',
       termsAcceptedAt: now.toISOString(),
+      ...(input.maintenanceAuthorized && maintenance ? { maintenanceBilling: {
+        plan: maintenance.plan, monthlyNet: maintenance.monthly, authorizedAt: now.toISOString(), status: 'authorized',
+      } } : {}),
       snapshot: {
         serviceId: service.id,
         serviceSlug: service.slug,
@@ -214,6 +227,8 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
           recurringInterval: answer.recurring?.interval ?? null,
         })),
         // Saved for billing after launch; never part of this payment.
+        maintenanceBasicOffer: basicOffer,
+        maintenancePlusOffer: plusOffer,
         maintenancePlan: maintenance?.plan ?? 'none',
         maintenanceMonthly: maintenance?.monthly ?? null,
         maintenancePlusHours: maintenance?.plusHours ?? null,

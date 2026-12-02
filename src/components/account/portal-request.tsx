@@ -26,6 +26,7 @@ export async function PortalRequest({
   const reference = t('heading', { number })
   const answers = request.answers ?? []
   const awaitingReply = request.status === 'new' || request.status === 'in_review'
+  const projectStatus = request.projectStatus === 'quote_only' ? null : request.projectStatus
 
   return (
     <section className={styles.records} aria-labelledby="request-heading">
@@ -52,7 +53,16 @@ export async function PortalRequest({
             <span>{t('sentOn', { date: date(request.createdAt) })}</span>
           </>
         }
-        status={<RequestStatus status={request.status} />}
+        status={
+          <div className="flex flex-wrap items-center gap-2">
+            <RequestStatus status={request.status} />
+            {projectStatus && (
+              <span className={styles.status} data-tone="neutral">
+                {t('projectWorkStatus', { status: t(`projectStatus.${projectStatus}`) })}
+              </span>
+            )}
+          </div>
+        }
       />
 
       <div className={styles.detailGrid}>

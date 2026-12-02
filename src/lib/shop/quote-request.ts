@@ -61,6 +61,7 @@ export async function createQuoteRequest(
     data: {
       customer: input.customer.id,
       status: 'new',
+      projectStatus: 'quote_only',
       service: service.id,
       serviceTitle: service.title,
       serviceSlug: service.slug,

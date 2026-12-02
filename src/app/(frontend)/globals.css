@@ -124,6 +124,12 @@ body {
   padding-inline: 0;
 }
 
+#main:has(> #portfolio) + footer {
+  margin-top: 0;
+  padding-top: clamp(0.5rem, 4vw, 2rem);
+  border-top: 0;
+}
+
 [data-site-header] button:enabled {
   cursor: pointer;
 }

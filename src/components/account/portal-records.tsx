@@ -43,8 +43,9 @@ export function PortalRecordRow({
   linkLabel,
   status,
   amount,
+  href = `/account/${kind}/${id}`,
 }: {
-  kind: RecordKind
+  kind: RecordKind | 'orders'
   id: number
   title: string
   reference?: string
@@ -52,6 +53,7 @@ export function PortalRecordRow({
   linkLabel: string
   status: ReactNode
   amount?: string
+  href?: string
 }) {
   return (
     <li className={styles.record} data-bill-row={kind === 'payments' ? '' : undefined}>
@@ -59,11 +61,7 @@ export function PortalRecordRow({
         <PortalIcon name={kind} />
       </span>
       <div className={styles.recordCopy}>
-        <Link
-          href={`/account/${kind}/${id}`}
-          aria-label={`${linkLabel} · ${title}`}
-          className={styles.recordLink}
-        >
+        <Link href={href} aria-label={`${linkLabel} · ${title}`} className={styles.recordLink}>
           {title}
         </Link>
         <p className={styles.metadata}>

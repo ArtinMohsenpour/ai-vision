@@ -1,0 +1,75 @@
+import type { Payload } from 'payload'
+
+import type { MaintenanceEnrollment, Order } from '@/payload-types'
+import { stripeClient } from './stripe'
+
+export type MaintenanceInvoice = {
+  id: string
+  reference: string | null
+  title: string
+  created: number
+  status: 'paid' | 'open' | 'void' | 'uncollectible'
+  amount: number
+  url: string
+}
+
+export async function listMaintenanceInvoices(
+  payload: Payload,
+  customer: number,
+  orders: Order[],
+  subscriptions: MaintenanceEnrollment[],
+): Promise<MaintenanceInvoice[]> {
+  const stripe = stripeClient()
+  const records = [...orders, ...subscriptions]
+  if (!stripe || !records.some(({ maintenanceBilling }) => maintenanceBilling?.renewsAt)) return []
+  const { stripeCustomerId } = await payload.findByID({
+    collection: 'customers',
+    id: customer,
+    depth: 0,
+    select: { stripeCustomerId: true },
+    overrideAccess: true,
+  })
+  if (!stripeCustomerId) return []
+
+  // Only surface invoices for the maintenance records the caller could read as this customer.
+  const enrollmentTitles = new Map(subscriptions.map((plan) => [String(plan.id), plan.title]))
+  const orderTitles = new Map(
+    orders.map((order) => [String(order.id), order.snapshot.serviceTitle]),
+  )
+  try {
+    const { data } = await stripe.invoices.list({ customer: stripeCustomerId, limit: 50 })
+    return data.flatMap((invoice) => {
+      const metadata = invoice.parent?.subscription_details?.metadata
+      const title = metadata?.maintenanceEnrollment
+        ? enrollmentTitles.get(metadata.maintenanceEnrollment)
+        : metadata?.maintenanceOrder
+          ? orderTitles.get(metadata.maintenanceOrder)
+          : null
+      const url = invoice.hosted_invoice_url
+      const status = (['paid', 'open', 'void', 'uncollectible'] as const).find(
+        (state) => state === invoice.status,
+      )
+      if (
+        !title ||
+        !url?.startsWith('https://invoice.stripe.com/') ||
+        invoice.currency !== 'eur' ||
+        !status
+      )
+        return []
+      return [
+        {
+          id: invoice.id,
+          reference: invoice.number,
+          title,
+          created: invoice.created * 1000,
+          status,
+          amount: invoice.total,
+          url,
+        },
+      ]
+    })
+  } catch (error) {
+    payload.logger.warn({ err: error, customer }, 'Stripe maintenance invoice list is unavailable')
+    return []
+  }
+}

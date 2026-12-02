@@ -23,7 +23,7 @@ function maintenanceConfig(service: Pick<Service, 'ordering'>): OrderingConfig['
   const hours = ordering?.maintenancePlusHours
   return {
     basic: cents(ordering?.maintenancePrice),
-    plus: cents(ordering?.maintenancePlusPrice),
+    plus: cents(ordering?.maintenancePlusPrice) ? 20_000 : null,
     plusHours: typeof hours === 'number' && hours >= 0 ? hours : null,
   }
 }

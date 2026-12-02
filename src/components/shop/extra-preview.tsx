@@ -1,8 +1,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useSyncExternalStore } from 'react'
 
+import { usePrefersReducedMotion } from '@/components/site/use-prefers-reduced-motion'
 import type { OrderPageExtra, PreviewMedia } from '@/lib/shop/order-page'
 import { ExtraIcon } from './extra-icons'
 
@@ -22,22 +22,6 @@ function Check() {
     >
       <path d="m5 12 4 4 10-10" />
     </svg>
-  )
-}
-
-const reducedMotion = '(prefers-reduced-motion: reduce)'
-const subscribeMotion = (onChange: () => void) => {
-  const query = window.matchMedia(reducedMotion)
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
-
-/** True when the visitor asked for less motion (false while rendering on the server). */
-function usePrefersReducedMotion() {
-  return useSyncExternalStore(
-    subscribeMotion,
-    () => window.matchMedia(reducedMotion).matches,
-    () => false,
   )
 }
 

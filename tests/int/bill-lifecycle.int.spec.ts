@@ -120,6 +120,7 @@ async function createRequest(customer: Customer): Promise<QuoteRequest> {
     data: {
       customer: customer.id,
       status: 'answered',
+      projectStatus: 'quote_only',
       serviceTitle: 'Website',
       serviceSlug: 'websites',
       locale: 'de',

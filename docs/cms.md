@@ -13,6 +13,14 @@ Every public page, the navigation and the footer are edited in Payload at `/admi
 
 Groups are defined in `ADMIN_GROUPS` (`src/lib/cms.ts`). Payload lists groups that contain collections first, so the order of `collections` in `src/payload.config.ts` sets the order. Every page, including service pages, has the same tabs: **Heading** (Home: **Hero**), **Content** and **SEO**. Service pages also have an **Ordering** tab for prices, order questions (for example design or hosting, asked first on the order page) and extras (`docs/shop.md`).
 
+### Homepage portfolio
+
+Open **Pages → Home → Portfolio** to add a project or replace a sample. Enter its name, category, description and optional website address. Under **Project video**, upload an MP4 or WebM screen recording or select one from the media library. **Cover image** supplies a still preview while the video loads and for visitors who prefer reduced motion. Image-only projects use the cover throughout.
+
+All published projects appear together above the footer, in the order shown in the CMS. Drag rows to change that order and publish Home. Both languages share the media, website address and display order. Translate the text with the locale selector. Removing all rows hides the section.
+
+Visible video bubbles loop silently. Opening a project shows the complete frame with playback and fullscreen controls.
+
 ## Editing on a phone
 
 The admin works at phone width. Dashboard cards are compact, inputs use 16 px text so iOS does not zoom in, row buttons have larger touch targets (`src/app/(payload)/custom.scss`), and sections and content items are labelled by their title or type so collapsed lists stay readable.
@@ -51,7 +59,7 @@ An unpublished page returns 404, except Home, which shows a short placeholder fr
     **Show steps as → Detailed steps** turns each step into a card with "Step 2 of 7", its note, text and up to three boxes: **Your part** (what the customer does), **Our part** (what we do) and **Result** (shown as "You get", highlighted). The three fields appear in the admin only for this layout; `**bold**` works in them. Wide screens get a numbered overview of all steps that links to each card (`#section-3-step-2`). Used on the How we work page (`src/components/site/process-steps.tsx`).
    - **Key facts**: 2–4 short values with a label ("1 year · Domain and hosting included"). Use real facts only.
    - **FAQ**: expandable questions that slide open, also published as schema.org `FAQPage` data. Each question gets a link made from its text (`/faq#wie-lange-dauert-es`), so renaming a question changes its link. On the FAQ page, titled sections with questions also appear as topic links under the heading (named by their eyebrow), and its search data adds the breadcrumb, website and organization.
-   - **Media library**: images (PNG, JPEG, WebP, SVG) and short videos (MP4, WebM). Videos are stored as uploaded and can only be used as an extra's preview on the order page (Ordering tab → extra → **Image or video**); every other image field accepts images only.
+   - **Media library** accepts images (PNG, JPEG, WebP, SVG) and videos (MP4, WebM). Videos are stored as uploaded and can be selected in **Home → Portfolio → Project video** or **Ordering → Extra → Image or video**.
    - **Logos** (on cards, steps and use cases): pick from a curated list of single-color brand logos (`src/fields/brands.ts`, SVGs from Simple Icons). Use only tools and services Rheino really uses or connects to; a logo is a factual reference, not a partnership or endorsement. Wordmark-only logos are left out because they are unreadable at this size. To add one, add it to `src/fields/brands.ts` and `src/components/site/brand-marks.tsx`.
    - **Testimonials**: customer quotes with name, role or business and an optional photo (initials otherwise). Real, approved feedback only: invented or paid reviews are not allowed. The starter quotes on Home are marked placeholders and must be replaced or removed before launch. Code: `src/components/site/testimonials.tsx`.
    - **Who we help (use cases)**: one card per kind of business with its typical problem, what we build and an optional matching service, linked by the service's title. Optional logos show the apps a solution connects to. The link disappears while that service is unpublished. Code: `src/components/site/use-cases.tsx`.

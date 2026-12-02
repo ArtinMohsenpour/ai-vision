@@ -1,0 +1,32 @@
+import type { GroupField } from 'payload'
+
+import { isAdminField } from '@/access'
+
+export function maintenanceBillingField(): GroupField {
+  const admin = { readOnly: true }
+  return {
+    name: 'maintenanceBilling',
+    label: 'Automatic maintenance billing',
+    type: 'group',
+    admin: { description: 'Subscription and latest renewal status synchronized from Stripe.' },
+    fields: [
+      { name: 'sessionId', type: 'text', admin, access: { read: isAdminField } },
+      { name: 'attempt', type: 'text', admin, access: { read: isAdminField } },
+      { name: 'subscriptionId', type: 'text', index: true, admin, access: { read: isAdminField } },
+      { name: 'plan', type: 'select', options: ['basic', 'plus'], admin },
+      { name: 'monthlyNet', type: 'number', admin },
+      { name: 'authorizedAt', type: 'date', admin },
+      { name: 'consentedAt', type: 'date', admin },
+      { name: 'status', type: 'text', admin },
+      { name: 'renewsAt', type: 'date', admin },
+      { name: 'endsAt', type: 'date', admin },
+      { name: 'invoiceStatus', type: 'text', admin },
+      { name: 'invoiceUrl', type: 'text', admin },
+      {
+        name: 'maintenanceControls',
+        type: 'ui',
+        admin: { components: { Field: '/components/admin/maintenance-controls' } },
+      },
+    ],
+  }
+}

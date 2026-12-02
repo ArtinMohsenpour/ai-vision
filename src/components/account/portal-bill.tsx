@@ -105,7 +105,7 @@ export async function PortalBill({
         }
         status={<BillStatus bill={bill} />}
       />
-      {returning && <CheckoutReturn paid={bill.payments?.at(-1)?.status === 'paid'} />}
+      {returning && <CheckoutReturn paid={bill.payments?.at(-1)?.status === 'paid'} failed={['failed', 'expired'].includes(bill.payments?.at(-1)?.status ?? '')} />}
       {cancelledNote && (
         <p data-bill-cancelled="" className={styles.notice}>
           {t(cancelledNote)}

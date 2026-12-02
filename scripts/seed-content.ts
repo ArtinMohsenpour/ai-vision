@@ -10,6 +10,8 @@ import { getPayload, type GlobalSlug, type Payload } from 'payload'
 
 import { websitePages } from '../src/lib/pages'
 import { ensureServiceHighlightMedia } from '../src/migrations/data/service-highlight-media'
+import { portfolioSamples } from '../src/migrations/data/portfolio-samples'
+import { portfolioFilmSamples } from '../src/migrations/data/portfolio-film-samples'
 import { footerData, navbarData, pageData, serviceData, serviceSeeds } from './seed/content'
 import { onlineShopHighlights } from '../src/lib/website/online-shop-highlights'
 import { withRowIds } from './seed/row-ids'
@@ -25,6 +27,26 @@ async function publishGlobal(payload: Payload, slug: GlobalSlug, de: Row, en: Ro
   if (!(await isEmptyGlobal(payload, slug))) {
     payload.logger.info(`Skipped ${slug}: it already has content.`)
     return
+  }
+  if (slug === 'home') {
+    const originals = await portfolioSamples(payload)
+    const films = await portfolioFilmSamples(payload)
+    const samples = [
+      ...originals.map((project) => ({
+        ...project,
+        video: project.title === 'Forma' ? films.formaVideo : null,
+      })),
+      ...films.projects,
+    ]
+    const projects = (locale: 'de' | 'en') =>
+      samples.map((sample) => ({
+        title: sample.title,
+        image: sample.image,
+        video: sample.video,
+        ...sample[locale],
+      }))
+    de = { ...de, projects: projects('de') }
+    en = { ...en, projects: projects('en') }
   }
   await payload.updateGlobal({ slug, locale: 'de', data: { ...de, _status: 'published' } as never })
   const saved = await payload.findGlobal({ slug, locale: 'de', depth: 0 })

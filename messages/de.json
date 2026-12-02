@@ -58,6 +58,92 @@
     "title": "Software, Websites und KI für Ihr Unternehmen",
     "body": "Hier entsteht unsere Website. Inhalte, Leistungen und Pakete werden im CMS gepflegt."
   },
+  "Portfolio": {
+    "heading": "Ausgewählte <em>Projekte</em>",
+    "instruction": "Öffnen Sie eine Blase, um das Projekt zu entdecken.",
+    "projects": "Projekte im Portfolio",
+    "videoLabel": "Projektvideo für {title}",
+    "videoUnavailable": "Das Projektvideo konnte nicht abgespielt werden.",
+    "open": "{title} entdecken",
+    "close": "Projekt schließen",
+    "visit": "Projektwebsite besuchen",
+    "pause": "Blasen anhalten",
+    "play": "Blasen weiterbewegen"
+  },
+  "MaintenanceBilling": {
+    "offerReview": "Wartungsangebot prüfen",
+    "replacementNote": "Aktivieren Sie dieses Angebot, sobald Ihr bisheriger Wartungsvertrag endet.",
+    "projectOptions": "Wartung für dieses Projekt",
+    "projectPlansLink": "Wartungspreise für meine Projekte ansehen",
+    "withdraw": "Automatischen Start zurückziehen",
+    "standaloneIntro": "Wählen Sie ein Paket oder aktivieren Sie ein Paket, das Ihrem Konto zugewiesen wurde.",
+    "monthlyTotal": "Monatssumme für laufende Verträge: {amount}",
+    "availablePlans": "Verfügbare Wartungspakete",
+    "choosePlan": "Dieses Paket wählen",
+    "subscribe": "Wartung abonnieren",
+    "noPlans": "Derzeit sind keine Wartungspakete verfügbar.",
+    "renewalInvoice": "Wartungsrechnung · {title}",
+    "renewalStatus": {
+      "paid": "Bezahlt",
+      "open": "Offen in Stripe",
+      "void": "Storniert",
+      "uncollectible": "Unbezahlt"
+    },
+    "heading": "Wartungsverträge",
+    "basic": "Wartung",
+    "plus": "Wartung Plus",
+    "monthly": "{amount} pro Monat",
+    "vat": "Inklusive {rate} % MwSt.",
+    "renews": "Nächste Abrechnung: {date}",
+    "ends": "Endet am {date}",
+    "manage": "Wartung verwalten",
+    "activate": "Weiter zu Stripe",
+    "cancel": "Kündigung bestätigen",
+    "portal": "Zahlungsmethoden und Rechnungen",
+    "working": "Bitte warten …",
+    "viewInvoice": "Letzte Stripe-Rechnung anzeigen",
+    "reviewCancellation": "Wartung kündigen",
+    "consent": "Ich stimme zu, dass bis zu meiner Kündigung monatlich automatisch {amount} abgebucht werden. Stripe zeigt mir die erste Zahlung vor der Bestätigung an.",
+    "billingTerms": "Die Wartung beginnt mit der Aktivierung. Die erste Zahlung gilt anteilig für den laufenden Monat. Danach rechnen wir jeweils am Monatsersten ab. Kündigen Sie mindestens 14 Kalendertage vor dem Monatsersten, um die nächste Abbuchung zu vermeiden. Es gilt Berliner Zeit.",
+    "cutoff": "Damit die nächste Abbuchung entfällt, kündigen Sie vor dem {date} um 00:00 Uhr (Berliner Zeit).",
+    "confirmEnd": "Wenn Sie jetzt kündigen, endet die Wartung am {date}. Ab diesem Datum endet die automatische Abrechnung.",
+    "returning": "Stripe bestätigt Ihre Aktivierung. Laden Sie die Seite in einem Moment neu, um den aktuellen Status zu sehen.",
+    "status": {
+      "replacementWaiting": "Wartet auf das Ende des bisherigen Vertrags",
+      "authorized": "Start zur Projektübergabe bestätigt",
+      "needs_setup": "Zahlungsmethode bestätigen",
+      "available": "Bereit zur Aktivierung",
+      "waiting": "Nach Lieferung und vollständiger Zahlung verfügbar",
+      "checkout": "Zahlungsvorgang gestartet",
+      "expired": "Zahlungsvorgang abgelaufen",
+      "active": "Aktiv",
+      "ending": "Kündigung vorgemerkt",
+      "canceled": "Beendet",
+      "incomplete": "Zahlung ausstehend",
+      "incomplete_expired": "Aktivierung abgelaufen",
+      "past_due": "Zahlung überfällig",
+      "unpaid": "Unbezahlt",
+      "paused": "Pausiert",
+      "trialing": "Testphase"
+    },
+    "invoice": {
+      "paid": "Letzte Rechnung bezahlt",
+      "failed": "Letzte Zahlung fehlgeschlagen",
+      "processing": "Letzte Zahlung in Bearbeitung",
+      "void": "Letzte Rechnung storniert",
+      "uncollectible": "Letzte Rechnung unbezahlt",
+      "refunded": "Letzte Zahlung erstattet",
+      "partially_refunded": "Letzte Zahlung teilweise erstattet",
+      "disputed": "Letzte Zahlung angefochten"
+    },
+    "errors": {
+      "previousPlanActive": "Ihr bisheriger Wartungsvertrag muss enden, bevor Sie dieses Angebot aktivieren können.",
+      "consent": "Bestätigen Sie die automatische monatliche Zahlung.",
+      "unavailable": "Die Wartungsabrechnung ist derzeit nicht verfügbar. Bitte versuchen Sie es erneut.",
+      "rateLimited": "Zu viele Versuche. Bitte warten Sie und versuchen Sie es erneut.",
+      "cancellationChanged": "Das Kündigungsdatum hat sich geändert. Laden Sie die Seite neu, um das aktuelle Enddatum zu prüfen."
+    }
+  },
   "Navigation": {
     "home": "Zur Startseite",
     "label": "Hauptnavigation",
@@ -124,6 +210,7 @@
     "home": "Zur Startseite"
   },
   "CustomerAuth": {
+    "projects": "Meine Projekte",
     "accessNavigation": "Kundenkonto",
     "businessDetails": "Geschäftsdaten",
     "accessDetails": "Zugangsdaten",
@@ -238,6 +325,9 @@
     "continueOrder": "Melden Sie sich an oder erstellen Sie ein Konto, um Ihre Bestellung abzuschließen. Ihre Auswahl ist gespeichert und Sie kommen direkt dorthin zurück."
   },
   "CustomerPortal": {
+    "projects": "Meine Projekte",
+    "projectsEmpty": "Ihre Projekte erscheinen hier, sobald eine Auftragszahlung bestätigt oder eine Anfrage als Projekt erfasst wurde.",
+    "projectOrderLink": "Bestelldetails ansehen",
     "title": "Mein Konto",
     "intro": "Verwalten Sie Ihr Profil und Ihre Anmeldeeinstellungen.",
     "verified": "E-Mail bestätigt",
@@ -348,6 +438,7 @@
     },
     "confirming": "Wir bestätigen Ihre Zahlung bei Stripe …",
     "confirmingSlow": "Das kann ein paar Minuten dauern. Wir schicken Ihnen eine E-Mail, sobald es erledigt ist.",
+    "paymentNotCompleted": "Diese Zahlung wurde nicht abgeschlossen. Prüfen Sie den Zahlungsstatus unten, bevor Sie es erneut versuchen.",
     "paymentReceived": "Zahlung erhalten. Vielen Dank!",
     "balanceIntro": "Der Restbetrag ist jetzt fällig. Sie bezahlen sicher über Stripe.",
     "payRemaining": "Restbetrag {amount} bezahlen",
@@ -443,6 +534,7 @@
     "maintenancePlusText": "Deckt alle Extras ab, mit bis zu {hours, plural, one {# Stunde} other {# Stunden}} Änderungen kostenlos pro Monat. Weitere Änderungen 80 € pro Stunde.",
     "maintenancePlusTextNoHours": "Deckt alle Extras ab. Weitere Änderungen 80 € pro Stunde.",
     "perMonth": "{price} / Monat",
+    "maintenanceAuthorization": "Die Wartung für {amount} pro Monat automatisch starten, sobald mein Projekt geliefert und vollständig bezahlt ist. Ich kann mit 14 Tagen Frist zum Monatswechsel kündigen.",
     "maintenanceSummary": "{plan} ab dem Start",
     "stepProject": "Ihr Projekt",
     "stepProjectIntro": "Ein paar Fragen, damit der Preis zu Ihrer Situation passt.",
@@ -454,6 +546,16 @@
     "afterLaunchNote": "Wird nach dem Start abgerechnet, nicht jetzt."
   },
   "QuoteRequests": {
+    "projects": "Projekte aus Anfragen",
+    "viewProjectRequest": "Anfrage und Zahlungen ansehen",
+    "projectWorkStatus": "Projektstatus · {status}",
+    "projectStatus": {
+      "planned": "Geplant",
+      "in_progress": "In Arbeit",
+      "delivered": "Geliefert",
+      "completed": "Abgeschlossen",
+      "cancelled": "Storniert"
+    },
     "title": "Ihre Anfragen",
     "intro": "Verfolgen Sie Ihre Angebotsanfragen und lesen Sie die Antworten von Rheino.",
     "emptyTitle": "Noch keine Anfragen",
@@ -483,8 +585,14 @@
     "openBill": "Ansehen"
   },
   "Bills": {
+    "orderBalance": "Restzahlung · {project}",
+    "viewOrderBalance": "Zur Auftragszahlung",
     "title": "Ihre Zahlungen",
     "intro": "Hier sehen und bezahlen Sie Ihre Zahlungsanforderungen.",
+    "emptyGroups": {
+      "open": "Keine offenen Zahlungen.",
+      "history": "Ihre Zahlungshistorie ist noch leer."
+    },
     "groups": {
       "open": "Offene Zahlungen",
       "history": "Zahlungsverlauf"

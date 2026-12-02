@@ -2,15 +2,20 @@ import { notFound, redirect } from 'next/navigation'
 
 import { accountLocale, accountMetadata } from '@/components/account/auth-page'
 import { PortalOrder } from '@/components/account/portal-order'
+import { ProjectMaintenance } from '@/components/account/project-maintenance'
 import { PortalShell } from '@/components/account/portal-shell'
 import { localizedPath } from '@/i18n/routing'
+import { startAuthorizedProjectMaintenance } from '@/lib/shop/automatic-project-maintenance'
+import { maintenanceCanStart } from '@/lib/shop/maintenance'
+import { maintenanceNeedsSync, reconcileMaintenance } from '@/lib/shop/maintenance-reconcile'
+import { reconcileCheckout } from '@/lib/shop/reconcile-checkout'
 import { getCustomerSession } from '@/lib/customer-auth/session'
 
 export const dynamic = 'force-dynamic'
 
 type Props = {
   params: Promise<{ locale: string; id: string }>
-  searchParams: Promise<{ checkout?: string }>
+  searchParams: Promise<{ checkout?: string; maintenance?: string }>
 }
 
 export function generateMetadata({ params }: Props) {
@@ -29,14 +34,28 @@ export default async function AccountOrderPage({ params, searchParams }: Props) 
     )
   const { payload, user } = session
   // Read as the customer: access control returns only their own orders.
-  const order = await payload
+  let order = await payload
     .findByID({ collection: 'orders', id: orderId, user, overrideAccess: false, depth: 0 })
     .catch(() => null)
   if (!order) notFound()
-  const { checkout } = await searchParams
+  if (await reconcileCheckout(payload, 'order', order)) {
+    order = await payload.findByID({ collection: 'orders', id: orderId, user, overrideAccess: false, depth: 0 })
+  }
+  if (order.maintenanceBilling?.status === 'authorized' && maintenanceCanStart(order)) {
+    const started = await startAuthorizedProjectMaintenance(payload, order.id).catch((error: unknown) => {
+      payload.logger.warn({ err: error, orderId }, 'Automatic maintenance is awaiting recovery')
+      return false
+    })
+    if (started) order = await payload.findByID({ collection: 'orders', id: orderId, user, overrideAccess: false, depth: 0 })
+  }
+  if (maintenanceNeedsSync(order.maintenanceBilling) &&
+      await reconcileMaintenance(payload, { kind: 'order', id: orderId }, user.id)) {
+    order = await payload.findByID({ collection: 'orders', id: orderId, user, overrideAccess: false, depth: 0 })
+  }
+  const { checkout, maintenance } = await searchParams
   return (
     <PortalShell section="orders" user={user} locale={locale}>
-      <PortalOrder order={order} locale={locale} returning={checkout === 'return'} />
+      <PortalOrder order={order} locale={locale} returning={checkout === 'return'} projectMaintenance={<ProjectMaintenance payload={payload} order={order} locale={locale} returning={maintenance === 'return'} />} />
     </PortalShell>
   )
 }

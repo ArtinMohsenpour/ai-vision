@@ -29,12 +29,17 @@ export function awaitingStripe(order: Order) {
   return latest?.status === 'open' || latest?.status === 'pending'
 }
 
-/** The owner requested the balance, something is due, and no balance payment is processing. */
-export function balancePayable(order: Order) {
+export function balanceIsOpen(order: Order) {
   return (
     order.paymentStatus === 'deposit_paid' &&
     order.balanceRequested === true &&
-    (order.balanceDue ?? 0) > 0 &&
+    (order.balanceDue ?? 0) > 0
+  )
+}
+
+export function balancePayable(order: Order) {
+  return (
+    balanceIsOpen(order) &&
     !order.payments?.some((payment) => payment.kind === 'balance' && payment.status === 'pending')
   )
 }

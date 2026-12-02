@@ -25,6 +25,8 @@ type Request =
       maintenance: MaintenancePlan
       answers: Answers
       termsAccepted: boolean
+      maintenanceAuthorized?: boolean
+      authorizedMonthly?: number
     }
   | { kind: 'balance'; orderId: number }
   | { kind: 'bill'; billId: number; termsAccepted: boolean }
@@ -84,6 +86,8 @@ export async function startCheckout(
       maintenance,
       answers,
       termsAccepted: form.get('terms') === 'accepted',
+      maintenanceAuthorized: form.get('maintenanceAuthorization') === 'yes',
+      authorizedMonthly: Number(form.get('maintenanceAmount')),
     },
     orderSelectionPath(slug, extraIds, maintenance, answers),
   )

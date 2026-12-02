@@ -58,6 +58,92 @@
     "title": "Software, websites and AI for your business",
     "body": "Our website is under construction. Content, services and packages will be managed in the CMS."
   },
+  "Portfolio": {
+    "heading": "Selected <em>work</em>",
+    "instruction": "Open a bubble to explore a project.",
+    "projects": "Portfolio projects",
+    "videoLabel": "{title} project video",
+    "videoUnavailable": "The project video could not be played.",
+    "open": "Explore {title}",
+    "close": "Close project",
+    "visit": "Visit project website",
+    "pause": "Pause bubbles",
+    "play": "Resume bubbles"
+  },
+  "MaintenanceBilling": {
+    "offerReview": "Review recurring maintenance offer",
+    "replacementNote": "Activate this offer after your previous maintenance subscription ends.",
+    "projectOptions": "Maintenance for this project",
+    "projectPlansLink": "View maintenance prices for my projects",
+    "withdraw": "Withdraw automatic activation",
+    "standaloneIntro": "Choose a package or activate one assigned to your account.",
+    "monthlyTotal": "Monthly total for current plans: {amount}",
+    "availablePlans": "Available maintenance packages",
+    "choosePlan": "Choose this package",
+    "subscribe": "Start subscription",
+    "noPlans": "No maintenance packages are currently available.",
+    "renewalInvoice": "Maintenance invoice · {title}",
+    "renewalStatus": {
+      "paid": "Paid",
+      "open": "Open in Stripe",
+      "void": "Voided",
+      "uncollectible": "Unpaid"
+    },
+    "heading": "Maintenance plans",
+    "basic": "Maintenance",
+    "plus": "Maintenance Plus",
+    "monthly": "{amount} per month",
+    "vat": "Includes {rate}% VAT",
+    "renews": "Next billing date: {date}",
+    "ends": "Ends on {date}",
+    "manage": "Manage maintenance",
+    "activate": "Continue to Stripe",
+    "cancel": "Confirm cancellation",
+    "portal": "Payment methods and invoices",
+    "working": "Please wait…",
+    "viewInvoice": "View latest Stripe invoice",
+    "reviewCancellation": "Cancel maintenance",
+    "consent": "I agree to pay {amount} automatically each month until I cancel. Stripe will show the first payment before I confirm.",
+    "billingTerms": "Your plan starts when you activate it. The first charge covers the rest of the current month. Renewals are billed on the first of each month. Cancel at least 14 calendar days before the first to avoid the next month’s charge. Billing uses Berlin calendar dates.",
+    "cutoff": "To skip the next monthly charge, cancel before {date} at midnight (Berlin time).",
+    "confirmEnd": "If you cancel now, maintenance ends on {date}. Automatic billing stops at that date.",
+    "returning": "Stripe is confirming your activation. Refresh this page in a moment to see the updated status.",
+    "status": {
+      "replacementWaiting": "Waiting for previous plan to end",
+      "authorized": "Authorized for launch",
+      "needs_setup": "Payment setup needed",
+      "available": "Ready to activate",
+      "waiting": "Available after delivery and full payment",
+      "checkout": "Checkout started",
+      "expired": "Checkout expired",
+      "active": "Active",
+      "ending": "Cancellation scheduled",
+      "canceled": "Ended",
+      "incomplete": "Payment pending",
+      "incomplete_expired": "Activation expired",
+      "past_due": "Payment overdue",
+      "unpaid": "Unpaid",
+      "paused": "Paused",
+      "trialing": "Trial"
+    },
+    "invoice": {
+      "paid": "Latest invoice paid",
+      "failed": "Latest payment failed",
+      "processing": "Latest payment processing",
+      "void": "Latest invoice voided",
+      "uncollectible": "Latest invoice unpaid",
+      "refunded": "Latest payment refunded",
+      "partially_refunded": "Latest payment partially refunded",
+      "disputed": "Latest payment disputed"
+    },
+    "errors": {
+      "previousPlanActive": "Your current maintenance plan must end before you can activate this offer.",
+      "consent": "Confirm automatic monthly payments to continue.",
+      "unavailable": "Maintenance billing is temporarily unavailable. Please try again.",
+      "rateLimited": "Too many attempts. Please wait and try again.",
+      "cancellationChanged": "The cancellation date changed. Refresh the page to review the current end date."
+    }
+  },
   "Navigation": {
     "home": "Go to the home page",
     "label": "Main navigation",
@@ -124,6 +210,7 @@
     "home": "Back to the home page"
   },
   "CustomerAuth": {
+    "projects": "My Projects",
     "accessNavigation": "Customer account access",
     "businessDetails": "Business details",
     "accessDetails": "Sign-in details",
@@ -238,6 +325,9 @@
     "continueOrder": "Sign in or create an account to finish your order. Your selection is saved and you'll come straight back to it."
   },
   "CustomerPortal": {
+    "projects": "My Projects",
+    "projectsEmpty": "Your projects will appear here when an order payment is confirmed or a quote moves into project tracking.",
+    "projectOrderLink": "View order details",
     "title": "My account",
     "intro": "Manage your profile and sign-in settings.",
     "verified": "Email verified",
@@ -348,6 +438,7 @@
     },
     "confirming": "We're confirming your payment with Stripe…",
     "confirmingSlow": "This can take a few minutes. We'll email you when it's done.",
+    "paymentNotCompleted": "This payment did not complete. Check the payment status below before trying again.",
     "paymentReceived": "Payment received. Thank you!",
     "balanceIntro": "The remaining balance is due now. You pay securely through Stripe.",
     "payRemaining": "Pay remaining {amount}",
@@ -443,6 +534,7 @@
     "maintenancePlusText": "Covers every extra, with up to {hours, plural, one {# hour} other {# hours}} of changes free every month. Further changes €80 per hour.",
     "maintenancePlusTextNoHours": "Covers every extra. Further changes €80 per hour.",
     "perMonth": "{price} / month",
+    "maintenanceAuthorization": "Start automatic maintenance at {amount} per month once my project is delivered and fully paid. I can cancel with 14 days’ notice before the next month.",
     "maintenanceSummary": "{plan} from launch",
     "stepProject": "Your project",
     "stepProjectIntro": "A few questions so the price fits your situation.",
@@ -454,6 +546,16 @@
     "afterLaunchNote": "Billed after launch, not charged now."
   },
   "QuoteRequests": {
+    "projects": "Projects from quotes",
+    "viewProjectRequest": "View request and payments",
+    "projectWorkStatus": "Work status · {status}",
+    "projectStatus": {
+      "planned": "Planned",
+      "in_progress": "In progress",
+      "delivered": "Delivered",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
     "title": "Your requests",
     "intro": "Track your quote requests and read replies from Rheino.",
     "emptyTitle": "No requests yet",
@@ -483,8 +585,14 @@
     "openBill": "View"
   },
   "Bills": {
+    "orderBalance": "Remaining balance · {project}",
+    "viewOrderBalance": "View order payment",
     "title": "Your payments",
     "intro": "View payment requests from Rheino and pay your outstanding balance.",
+    "emptyGroups": {
+      "open": "No open payments.",
+      "history": "No payments in your history yet."
+    },
     "groups": {
       "open": "Open payments",
       "history": "Payment history"

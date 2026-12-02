@@ -148,6 +148,7 @@ describe('paying a bill', () => {
       data: {
         customer: customer.id,
         status: 'answered',
+        projectStatus: 'quote_only',
         description: 'Two phases for the same project.',
       },
     })

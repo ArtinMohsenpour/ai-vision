@@ -3,6 +3,8 @@ import type { GlobalConfig, Tab } from 'payload'
 import { isAdmin, publishedOrAdmin } from '@/access'
 import { sectionsField } from '@/blocks/layouts'
 import { pageHeadingFields } from '@/fields/heading'
+import { validateExternalURL } from '@/fields/link'
+import { rowLabel } from '@/fields/row-label'
 import { seoFields } from '@/fields/seo'
 import { protectGlobalDrafts } from '@/hooks/protect-drafts'
 import { revalidateGlobal } from '@/hooks/revalidate'
@@ -38,6 +40,70 @@ const headingTab = (slug: WebsitePageSlug): Tab =>
       }
     : { label: 'Heading', fields: pageHeadingFields }
 
+const portfolioTab: Tab = {
+  label: 'Portfolio',
+  fields: [
+    {
+      name: 'projects',
+      type: 'array',
+      labels: { singular: 'Project', plural: 'Projects' },
+      admin: {
+        initCollapsed: true,
+        description:
+          'Each project becomes a bubble above the footer. Drag rows to change their order. An empty list hides the section.',
+        components: { RowLabel: rowLabel(['title'], 'Project') },
+      },
+      fields: [
+        {
+          name: 'title',
+          label: 'Project name',
+          type: 'text',
+          localized: true,
+          required: true,
+          maxLength: 70,
+        },
+        {
+          name: 'category',
+          type: 'text',
+          localized: true,
+          maxLength: 45,
+          admin: { placeholder: 'e.g. Web design' },
+        },
+        {
+          name: 'image',
+          label: 'Cover image',
+          type: 'upload',
+          relationTo: 'media',
+          filterOptions: imagesOnly,
+          admin: { description: 'Choose an image with a centered subject. It also serves as the poster when a video is attached.' },
+        },
+        {
+          name: 'video',
+          label: 'Project video',
+          type: 'upload',
+          relationTo: 'media',
+          filterOptions: { mimeType: { in: ['video/mp4', 'video/webm'] } },
+          admin: { description: 'Optional MP4 or WebM screen recording. The bubble shows a muted preview. Opening the project shows the full recording with playback controls.' },
+        },
+        {
+          name: 'description',
+          type: 'textarea',
+          localized: true,
+          maxLength: 1200,
+          admin: { description: 'Shown when a visitor opens the bubble.' },
+        },
+        {
+          name: 'url',
+          label: 'Project website',
+          type: 'text',
+          validate: validateExternalURL(false),
+          admin: { placeholder: 'https://', description: 'Optional link to the live project.' },
+        },
+      ],
+    },
+  ],
+}
+
 /**
  * One global per fixed website page (see src/lib/pages.ts), each with its own editor in the
  * "Pages" sidebar group. They share one model: heading (Hero on Home), page sections and SEO,
@@ -61,6 +127,7 @@ export const PageGlobals: GlobalConfig[] = websitePages.map(({ slug, path, en })
         tabs: [
           headingTab(slug),
           { label: 'Content', fields: [sectionsField()] },
+          ...(slug === 'home' ? [portfolioTab] : []),
           { label: 'SEO', fields: seoFields },
         ],
       },

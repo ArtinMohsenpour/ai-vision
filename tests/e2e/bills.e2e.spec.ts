@@ -366,7 +366,7 @@ test.describe('Bills', () => {
     const response = await page.goto(`/en/account/payments/${bill.id}`)
     expect(response?.status()).toBe(404)
     await page.goto('/en/account/payments')
-    await expect(page.getByRole('main')).toContainText('No payment requests yet')
+    await expect(page.getByRole('main')).toContainText('No open payments.')
     await expect(page.getByText(bill.number!)).toHaveCount(0)
   })
 
@@ -472,6 +472,7 @@ test.describe('Bills', () => {
       data: {
         customer: owner.customer.id,
         status: 'answered',
+        projectStatus: 'quote_only',
         serviceTitle: 'Website',
         serviceSlug: 'websites',
         locale: 'en',

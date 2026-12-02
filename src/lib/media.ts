@@ -14,12 +14,12 @@ export const MEDIA_MIME_TYPES = [
   'image/jpeg',
   'image/webp',
   'image/svg+xml',
-  // Short, muted clips for the order page's extra preview (stored as uploaded, never converted).
+  // Portfolio recordings and order previews are stored as uploaded.
   'video/mp4',
   'video/webm',
 ]
 
-/** Upload fields that render an <img> accept images only; videos are for the extra preview. */
+/** Upload fields that render an <img> accept images only. */
 export const imagesOnly = { mimeType: { contains: 'image/' } } as const
 
 export const isVideoMimeType = (mimeType: unknown) =>

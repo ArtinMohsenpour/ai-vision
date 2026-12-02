@@ -231,7 +231,7 @@ test.describe('Account orders', () => {
     await expect(later).toContainText('€150 / year')
   })
 
-  test('shows the balance button only after the balance is requested', async ({ page }) => {
+  test('shows the requested balance under Open payments until it is paid', async ({ page }) => {
     const { customer, password } = await seedCustomer(payload)
     customers.push(customer.id)
     const order = await seedOrder(payload, customer, {
@@ -242,10 +242,33 @@ test.describe('Account orders', () => {
     await page.goto(`/en/account/orders/${order.id}`)
     await expect(page.getByText('Deposit paid').first()).toBeVisible()
     await expect(page.getByRole('button', { name: /Pay remaining/ })).toHaveCount(0)
+    await page.goto('/en/account/payments')
+    const openPayments = page.getByRole('region', { name: 'Open payments' })
+    const balance = openPayments.getByRole('link', { name: /View order payment.*Website/ })
+    await expect(balance).toHaveCount(0)
 
-    await payload.update({ collection: 'orders', id: order.id, data: { balanceRequested: true } })
+    await payload.update({
+      collection: 'orders',
+      id: order.id,
+      data: { status: 'delivered', balanceRequested: true },
+    })
     await page.reload()
+    await expect(balance).toBeVisible()
+    await expect(openPayments.getByText('€458.15')).toBeVisible()
+    await balance.click()
     await expect(page.getByRole('button', { name: 'Pay remaining €458.15' })).toBeVisible()
+
+    await payload.update({
+      collection: 'orders',
+      id: order.id,
+      data: {
+        manualPayments: [
+          { amount: 45815, date: new Date().toISOString(), method: 'bank_transfer' },
+        ],
+      },
+    })
+    await page.goto('/en/account/payments')
+    await expect(balance).toHaveCount(0)
   })
 
   test('after a balance payment the return page still waits for Stripe', async ({ page }) => {

@@ -4,6 +4,7 @@ import type { CheckoutReference, PaymentKind } from './types'
 
 export type CheckoutSessionInput = {
   stripeCustomerId: string
+  saveForMaintenance?: boolean
   lines: { name: string; amount: number }[]
   reference: CheckoutReference
   /** `bill` for a bill; a payment kind for an order. */
@@ -52,7 +53,7 @@ let cached: { key: string; client: Stripe } | null = null
 let warned = false
 
 /** Test keys only until the business registration (PLAN.md §5). */
-function stripeClient(): Stripe | null {
+export function stripeClient(): Stripe | null {
   const key = process.env.STRIPE_SECRET_KEY
   if (!key?.startsWith('sk_test_')) {
     if (key && !warned) {
@@ -98,7 +99,7 @@ export function stripeGateway(): StripeGateway | null {
           })),
           client_reference_id: clientReferenceId,
           metadata,
-          payment_intent_data: { metadata },
+          payment_intent_data: { metadata, ...(input.saveForMaintenance ? { setup_future_usage: 'off_session' } : {}) },
           locale: input.locale,
           expires_at: input.expiresAt,
           success_url: input.successUrl,

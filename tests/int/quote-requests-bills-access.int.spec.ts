@@ -42,6 +42,7 @@ async function createRequest(customer: Customer) {
     data: {
       customer: customer.id,
       status: 'new',
+      projectStatus: 'quote_only',
       serviceTitle: 'Website',
       serviceSlug: 'websites',
       locale: 'de',
@@ -282,6 +283,7 @@ describe('quote requests and bills access', () => {
         data: {
           customer: customerA.id,
           status: 'new',
+          projectStatus: 'quote_only',
           description: 'A request written by the customer directly.',
         },
         ...denied,

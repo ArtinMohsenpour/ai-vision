@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
+import { login } from '../helpers/login'
+import { seedTestUser } from '../helpers/seedUser'
 import { openOrderPage, projectQuestions, shopFixture, websiteOrdering } from '../helpers/shop'
 
 type Fixture = Awaited<ReturnType<typeof shopFixture>>
@@ -49,7 +51,10 @@ test.describe('Quote requests', () => {
     const shop = await shopFixture(request)
     try {
       await shop.settings({ orderingEnabled: true })
-      const service = await shop.createService({ ...websiteOrdering(), questions: projectQuestions() })
+      const service = await shop.createService({
+        ...websiteOrdering(),
+        questions: projectQuestions(),
+      })
       const orderPath = `/en/services/${service.slug}/order`
       const quotePath = `/en/services/${service.slug}/quote`
       await openOrderPage(page, orderPath)
@@ -102,7 +107,10 @@ test.describe('Quote requests', () => {
     const { customer, password } = await createCustomer(shop)
     try {
       await shop.settings({ orderingEnabled: true })
-      const service = await shop.createService({ ...websiteOrdering(), questions: projectQuestions() })
+      const service = await shop.createService({
+        ...websiteOrdering(),
+        questions: projectQuestions(),
+      })
       await page.goto('/en/login')
       await fillLogin(page, customer.email, password)
       await expect(page).not.toHaveURL(/\/login/)
@@ -122,7 +130,9 @@ test.describe('Quote requests', () => {
       await expect(page.getByRole('heading', { name: 'Ihr Projekt', exact: true })).toBeVisible()
       await expect(page.getByRole('heading', { name: 'Beschreiben Sie Ihr Projekt' })).toBeVisible()
       await expect(
-        page.getByText('Keine Zahlung jetzt. Wir prüfen Ihre Anfrage und antworten in Ihrem Konto.'),
+        page.getByText(
+          'Keine Zahlung jetzt. Wir prüfen Ihre Anfrage und antworten in Ihrem Konto.',
+        ),
       ).toBeVisible()
       await expect(page.getByRole('button', { name: 'Anfrage senden' })).toBeEnabled()
 
@@ -164,7 +174,10 @@ test.describe('Quote requests', () => {
     const shop = await shopFixture(request)
     try {
       await shop.settings({ orderingEnabled: false })
-      const service = await shop.createService({ ...websiteOrdering(), questions: projectQuestions() })
+      const service = await shop.createService({
+        ...websiteOrdering(),
+        questions: projectQuestions(),
+      })
       const quotePath = `/en/services/${service.slug}/quote`
       // The site refreshes its cached settings right after the save; allow that moment.
       await expect
@@ -194,7 +207,10 @@ test.describe('Quote requests', () => {
     const { customer, password } = await createCustomer(shop)
     try {
       await shop.settings({ orderingEnabled: true })
-      const service = await shop.createService({ ...websiteOrdering(), questions: projectQuestions() })
+      const service = await shop.createService({
+        ...websiteOrdering(),
+        questions: projectQuestions(),
+      })
       const [design, hosting] = service.ordering!.questions!
       await openQuotePage(page, `/en/services/${service.slug}/quote`)
       await page.getByRole('radio', { name: 'Custom design' }).check()
@@ -243,7 +259,10 @@ test.describe('Quote requests', () => {
       await expect(main.locator('[data-request-description]')).toHaveText(description)
       // The saved draft was cleared when the request was sent.
       expect(
-        await page.evaluate((slug) => window.localStorage.getItem(`rheino-quote:${slug}`), service.slug),
+        await page.evaluate(
+          (slug) => window.localStorage.getItem(`rheino-quote:${slug}`),
+          service.slug,
+        ),
       ).toBeNull()
 
       await page.goto('/en/account/requests')
@@ -327,6 +346,82 @@ test.describe('Quote requests', () => {
         page.getByRole('main').getByRole('link', { name: 'Request a quote' }).first(),
       ).toHaveAttribute('href', quotePath)
     } finally {
+      await shop.cleanup()
+    }
+  })
+
+  test('tracks a quote as a project and shows its name in the maintenance quote picker', async ({
+    page,
+    request,
+    browser,
+    baseURL,
+  }) => {
+    const shop = await shopFixture(request)
+    const { customer, password } = await createCustomer(shop)
+    const admin = await seedTestUser(shop.payload)
+    const cms = await browser.newPage({ baseURL })
+    try {
+      const quote = await shop.payload.create({
+        collection: 'quote-requests',
+        data: {
+          customer: customer.id,
+          status: 'new',
+          projectStatus: 'quote_only',
+          serviceTitle: 'Website design',
+          description,
+        },
+      })
+      await page.goto('/en/login')
+      await fillLogin(page, customer.email, password)
+      await expect(page).toHaveURL(/\/en\/account$/)
+      await page.goto('/en/account/projects')
+      const projects = page.getByRole('region', { name: 'Projects from quotes' })
+      await expect(projects).toHaveCount(0)
+
+      await login({ page: cms, user: admin, serverURL: baseURL })
+      await cms.goto(`/admin/collections/quote-requests/${quote.id}`)
+      const chooseStatus = async (label: string) => {
+        await cms.locator('#field-projectStatus .rs__control').click()
+        await cms.locator('.rs__option', { hasText: label }).click()
+        const saving = cms.waitForResponse(
+          (response) =>
+            response.request().method() === 'PATCH' &&
+            new URL(response.url()).pathname === `/api/quote-requests/${quote.id}`,
+        )
+        await cms.getByRole('button', { name: 'Save', exact: true }).click()
+        expect((await saving).status()).toBe(200)
+      }
+      await cms.locator('#field-projectName').fill('Bakery website redesign')
+      await chooseStatus('In progress')
+      await page.reload()
+      await expect(projects.getByRole('heading', { name: 'Bakery website redesign' })).toBeVisible()
+      await expect(projects.getByText('In progress')).toBeVisible()
+      await chooseStatus('Delivered')
+      await page.reload()
+      await expect(projects.getByText('Delivered')).toBeVisible()
+      await projects.getByRole('link', { name: 'View request and payments' }).click()
+      await expect(page.getByText('Work status · Delivered')).toBeVisible()
+      await expect(page.getByText('Received', { exact: true })).toBeVisible()
+
+      await cms.goto('/admin/collections/maintenance-enrollments/create')
+      const picker = cms.locator('#field-quoteRequest')
+      await picker.locator('.rs__control').click()
+      await picker.locator('input').fill('Bakery website redesign')
+      const option = cms.locator('.rs__option', {
+        hasText: `${quote.number} · Bakery website redesign · Quote Tester`,
+      })
+      await expect(option).toBeVisible()
+      await option.click()
+      await expect(picker).toContainText('Bakery website redesign · Quote Tester')
+
+      await page.goto('/account/projects')
+      await expect(
+        page.getByRole('region', { name: 'Projekte aus Anfragen' }).getByText('Geliefert'),
+      ).toBeVisible()
+    } finally {
+      await cms.close()
+      await shop.payload.delete({ collection: 'users', id: admin.id })
+      await shop.payload.delete({ collection: 'customers', id: customer.id })
       await shop.cleanup()
     }
   })

@@ -15,7 +15,7 @@ export async function PortalShell({
   locale,
   children,
 }: {
-  section: 'profile' | 'security' | 'orders' | 'requests' | 'payments'
+  section: 'profile' | 'security' | 'orders' | 'requests' | 'payments' | 'projects'
   user: Customer
   locale: Locale
   children: ReactNode
@@ -23,6 +23,7 @@ export async function PortalShell({
   const t = await getTranslations('CustomerPortal')
   const links = [
     { key: 'profile', href: '/account' },
+    { key: 'projects', href: '/account/projects' },
     { key: 'orders', href: '/account/orders' },
     { key: 'requests', href: '/account/requests' },
     { key: 'payments', href: '/account/payments' },
