@@ -30,6 +30,7 @@ export type OrderPageQuestion = {
   id: string
   question: string
   help: string
+  isHosting?: boolean
   answers: {
     id: string
     label: string
@@ -88,6 +89,7 @@ export function orderPageData(
           id: question.id,
           question: question.question,
           help: row?.help ?? '',
+          ...(question.isHosting ? { isHosting: true } : {}),
           answers: question.answers.map((answer) => ({
             ...answer,
             description: row?.answers?.find((entry) => entry.id === answer.id)?.description ?? '',
@@ -144,6 +146,7 @@ export function displayConfig(data: OrderPageData): OrderingConfig {
       id: question.id,
       question: question.question,
       active: true,
+      ...(question.isHosting ? { isHosting: true } : {}),
       answers: question.answers.map(({ id, label, price, days, recurring }) => ({
         id,
         label,

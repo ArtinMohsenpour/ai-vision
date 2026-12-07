@@ -255,6 +255,25 @@ describe('website content access', () => {
       expect(visitor.totalDocs).toBe(1)
     })
 
+    it('can deactivate and reactivate a published service without removing its content', async () => {
+      const data = serviceData(`test-${stamp}-visibility`, 'published')
+      const created = await payload.create({ collection: 'services', data })
+      const options = { collection: 'services', id: created.id } as const
+      const publicRead = { ...options, overrideAccess: false } as const
+
+      await payload.update({ ...options, data: { active: false, _status: 'published' } })
+      await expect(payload.findByID(publicRead)).rejects.toThrow()
+      await expect(payload.findByID({ ...publicRead, user: asCustomer(customer) })).rejects.toThrow()
+      await expect(payload.findByID({ ...publicRead, user: asAdmin(admin) })).resolves.toMatchObject({
+        title: data.title,
+        active: false,
+        _status: 'published',
+      })
+
+      await payload.update({ ...options, data: { active: true, _status: 'published' } })
+      await expect(payload.findByID(publicRead)).resolves.toMatchObject({ title: data.title })
+    })
+
     it('limits hero features to eight in drafts and on publish and supports translated edits', async () => {
       const heroFeatures = Array.from({ length: 8 }, (_, index) => ({ label: `Merkmal ${index + 1}` }))
       const data = serviceData(`test-${stamp}-hero`, 'published')

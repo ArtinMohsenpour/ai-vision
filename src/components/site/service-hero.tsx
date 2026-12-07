@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 
 import { Link } from '@/i18n/navigation'
+import { E_INVOICE_SLUG, eInvoiceHighlights } from '@/lib/website/e-invoice-highlights'
 import { onlineShopHighlights } from '@/lib/website/online-shop-highlights'
 import type { Service } from '@/payload-types'
 import { AnimatedServiceHighlight } from './animated-service-highlight'
@@ -39,6 +40,7 @@ const animatedHighlightStills = new Map([
       'rheino-highlight-grows-with-you.webp',
     ]),
   ],
+  [E_INVOICE_SLUG, new Set(eInvoiceHighlights.map(({ filename }) => filename))],
   ['online-shop', new Set(onlineShopHighlights.map(({ filename }) => filename))],
   [
     'software-und-apps',

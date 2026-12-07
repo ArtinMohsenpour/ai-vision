@@ -104,7 +104,7 @@ function Dropdown({
     return () => document.removeEventListener('pointerdown', outside)
   }, [open, variant])
 
-  const children = item.children?.map((child) => {
+  const children = item.children?.filter((child) => resolveLink(child.link)).map((child) => {
     const childActive = isActive(child.link, pathname)
     return (
       <li key={child.id}>

@@ -4,6 +4,8 @@
  * legal texts are invented: those must come from the company and are marked as placeholders.
  */
 import { aboutData } from './about'
+import { E_INVOICE_SLUG, eInvoiceContent, eInvoiceOrdering, eInvoiceSeed, eInvoiceSeo } from './e-invoice'
+import { catalogExtras } from './service-extras'
 import { faqData } from './faq'
 import { howItWorksData } from './how-it-works'
 import { serviceContent } from './service-content'
@@ -85,6 +87,7 @@ export const serviceSeeds = [
   {
     slug: 'seo-und-ki-suche',
     sortOrder: 40,
+    active: false,
     de: {
       title: 'SEO und KI-Suche',
       summary:
@@ -97,6 +100,7 @@ export const serviceSeeds = [
       points: ['Technical review of your website', 'Content that answers real questions', 'Local visibility'],
     },
   },
+  eInvoiceSeed,
   {
     slug: 'software-und-apps',
     sortOrder: 50,
@@ -149,13 +153,17 @@ export function serviceData(
   }
   const t = pick(locale)
   const copy = seed[locale]
-  const content = serviceContent[seed.slug]
+  const content = seed.slug === E_INVOICE_SLUG ? eInvoiceContent : serviceContent[seed.slug]
   const tr = ([de, en]: [string, string]) => t(de, en)
   const base = {
     slug: seed.slug,
     sortOrder: seed.sortOrder,
     title: copy.title,
     summary: copy.summary,
+    ...('active' in seed ? { active: seed.active } : {}),
+    ...(seed.slug === E_INVOICE_SLUG
+      ? { ordering: eInvoiceOrdering(locale), seo: eInvoiceSeo[locale] }
+      : { ordering: { extras: Object.values(catalogExtras(seed.slug, locale)) } }),
   }
   if (!content) {
     return {

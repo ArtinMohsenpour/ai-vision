@@ -782,7 +782,7 @@ export interface Media {
   };
 }
 /**
- * Each service has its own page at /services/<slug> and appears in service cards. Save a draft while editing, then publish. Switch the language at the top.
+ * Active, published services appear on the website. Publish changes to make them live. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "services".
@@ -793,6 +793,10 @@ export interface Service {
    * Shared by both languages: /services/<slug> and /en/services/<slug>. Avoid changing it after publishing.
    */
   slug: string;
+  /**
+   * Turn off and publish to hide this service in both languages and pause new orders and quote requests.
+   */
+  active?: boolean | null;
   /**
    * Lower numbers appear first.
    */
@@ -879,6 +883,10 @@ export interface Service {
            */
           question: string;
           active?: boolean | null;
+          /**
+           * Monthly answers use automatic billing after launch. Annual answers are billed manually. Enter prices on the answers below.
+           */
+          isHosting?: boolean | null;
           /**
            * Optional line under the question.
            */
@@ -1416,6 +1424,14 @@ export interface Order {
         }[]
       | null;
     /**
+     * Included in the project’s automatic monthly subscription.
+     */
+    hostingMonthly?: number | null;
+    /**
+     * Create a manual payment request under Shop → Bills for each year of service.
+     */
+    hostingYearly?: number | null;
+    /**
      * Basic monthly price with the selected extras.
      */
     maintenanceBasicOffer?: number | null;
@@ -1726,6 +1742,7 @@ export interface PayloadMigration {
  */
 export interface ServicesSelect<T extends boolean = true> {
   slug?: T;
+  active?: T;
   sortOrder?: T;
   title?: T;
   heroFeatures?:
@@ -1767,6 +1784,7 @@ export interface ServicesSelect<T extends boolean = true> {
           | {
               question?: T;
               active?: T;
+              isHosting?: T;
               help?: T;
               answers?:
                 | T
@@ -1971,6 +1989,8 @@ export interface OrdersSelect<T extends boolean = true> {
               recurringInterval?: T;
               id?: T;
             };
+        hostingMonthly?: T;
+        hostingYearly?: T;
         maintenanceBasicOffer?: T;
         maintenancePlusOffer?: T;
         maintenancePlan?: T;

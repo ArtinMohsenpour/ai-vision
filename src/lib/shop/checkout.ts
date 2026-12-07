@@ -6,7 +6,7 @@ import type { Customer, Order } from '@/payload-types'
 import type { CheckoutError } from './checkout-state'
 import { orderingConfig, readShopSettings, vatRateOf } from './config'
 import { chargeLabels } from './labels'
-import { chargeFor, quoteMaintenance, quoteOrder, unansweredQuestions } from './pricing'
+import { chargeFor, hostingPrices, quoteMaintenance, quoteOrder, unansweredQuestions, vatFor } from './pricing'
 import type { StripeGateway } from './stripe'
 import {
   OfferChangedError,
@@ -159,6 +159,8 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
   if (!service) return { error: 'offerChanged' } as const
   let quote: OrderQuote
   let maintenance: MaintenanceQuote | null
+  let hosting: ReturnType<typeof hostingPrices>
+  let monthlyNet: number
   let basicOffer: number | null
   let plusOffer: number | null
   try {
@@ -170,11 +172,13 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
       throw new OfferChangedError('Order questions are unanswered')
     // A plan the service no longer offers counts as a changed offer, like a removed extra.
     maintenance = quoteMaintenance(config, input.extraIds, input.maintenance ?? 'none')
+    hosting = hostingPrices(quote.answers)
+    monthlyNet = (maintenance?.monthly ?? 0) + hosting.monthly
     basicOffer = config.maintenance.basic === null ? null : quoteMaintenance(config, input.extraIds, 'basic')?.monthly ?? null
     plusOffer = config.maintenance.plus === null ? null : quoteMaintenance(config, input.extraIds, 'plus')?.monthly ?? null
-    if (input.maintenanceAuthorized && (!maintenance ||
-        input.authorizedMonthly !== maintenance.monthly + Math.round(maintenance.monthly * settings.vatRate / 100)))
-      throw new OfferChangedError('The maintenance price changed')
+    if (input.maintenanceAuthorized && (!monthlyNet ||
+        input.authorizedMonthly !== monthlyNet + vatFor(monthlyNet, settings.vatRate)))
+      throw new OfferChangedError('The monthly price changed')
   } catch (error) {
     if (error instanceof OfferChangedError) return { error: 'offerChanged' } as const
     throw error
@@ -190,8 +194,8 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
       locale: input.locale,
       status: 'awaiting_payment',
       termsAcceptedAt: now.toISOString(),
-      ...(input.maintenanceAuthorized && maintenance ? { maintenanceBilling: {
-        plan: maintenance.plan, monthlyNet: maintenance.monthly, authorizedAt: now.toISOString(), status: 'authorized',
+      ...(input.maintenanceAuthorized ? { maintenanceBilling: {
+        plan: maintenance?.plan ?? null, monthlyNet, authorizedAt: now.toISOString(), status: 'authorized',
       } } : {}),
       snapshot: {
         serviceId: service.id,
@@ -227,6 +231,8 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
           recurringInterval: answer.recurring?.interval ?? null,
         })),
         // Saved for billing after launch; never part of this payment.
+        hostingMonthly: hosting.monthly || null,
+        hostingYearly: hosting.yearly || null,
         maintenanceBasicOffer: basicOffer,
         maintenancePlusOffer: plusOffer,
         maintenancePlan: maintenance?.plan ?? 'none',

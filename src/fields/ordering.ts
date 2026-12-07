@@ -141,6 +141,13 @@ function questionsField(): Field {
             admin: { description: 'For example "Domain and hosting".' },
           },
           { name: 'active', type: 'checkbox', defaultValue: true },
+          {
+            name: 'isHosting',
+            label: 'Hosting and domain billing',
+            type: 'checkbox',
+            defaultValue: false,
+            admin: { description: 'Monthly answers use automatic billing after launch. Annual answers are billed manually. Enter prices on the answers below.' },
+          },
         ],
       },
       {

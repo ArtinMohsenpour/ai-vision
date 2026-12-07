@@ -40,6 +40,7 @@ function questionsConfig(service: Pick<Service, 'ordering'>): QuestionConfig[] {
             id: row.id,
             question: row.question,
             active: row.active !== false,
+            ...(row.isHosting ? { isHosting: true } : {}),
             answers: (row.answers ?? []).flatMap((answer) => {
               if (!answer.id || !answer.label) return []
               const recurring = cents(answer.recurringPrice)

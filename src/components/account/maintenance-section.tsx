@@ -14,6 +14,8 @@ import { formatEuros } from '@/lib/shop/money'
 import type { MaintenanceEnrollment, MaintenancePlan, Order } from '@/payload-types'
 import { MaintenanceForm } from './maintenance-form'
 import { MaintenanceCard, PortalMaintenance } from './portal-maintenance'
+import { PortalIcon } from './portal-icons'
+import styles from './portal-records.module.css'
 
 export async function MaintenanceSection({
   orders,
@@ -70,29 +72,16 @@ export async function MaintenanceSection({
     const offer = standaloneOffer(plan.monthlyNet, vatRate)
     return offer && !currentPlans.has(plan.id) ? [{ plan, offer }] : []
   })
-
-  return (
-    <section className="space-y-4" aria-labelledby="maintenance-heading">
-      <div>
-        <h3 id="maintenance-heading" className="text-xl font-semibold">
-          {t('heading')}
-        </h3>
-        <p className="mt-1 text-sm text-muted">{t('standaloneIntro')}</p>
-        <Link
-          href="/account/projects"
-          className="mt-2 inline-block text-sm text-primary underline underline-offset-4"
-        >
-          {t('projectPlansLink')}
-        </Link>
-        {monthly > 0 && (
-          <p className="mt-2 text-sm font-medium">
-            {t('monthlyTotal', { amount: euros(monthly) })}
-          </p>
-        )}
-      </div>
-      {enrolled.map(({ record, offer, replacementWaiting }) => (
+  const subscriptionsToShow = [
+    ...projectPlans.map((order) => ({
+      ongoing: maintenanceIsOpen(order.maintenanceBilling?.status),
+      card: <PortalMaintenance key={`project-${order.id}`} order={order} locale={locale} summary />,
+    })),
+    ...enrolled.map(({ record, offer, replacementWaiting }) => ({
+      ongoing: maintenanceIsOpen(record.maintenanceBilling?.status),
+      card: (
         <MaintenanceCard
-          key={record.id}
+          key={`enrollment-${record.id}`}
           reference={{ kind: 'enrollment', id: record.id }}
           title={record.title || t('basic')}
           description={record.description}
@@ -103,14 +92,47 @@ export async function MaintenanceSection({
           locale={locale}
           returning={returning === String(record.id)}
         />
-      ))}
-      {projectPlans.map((order) => (
-        <PortalMaintenance key={order.id} order={order} locale={locale} summary />
-      ))}
+      ),
+    })),
+  ].sort((a, b) => Number(b.ongoing) - Number(a.ongoing))
+
+  return (
+    <section className="space-y-4" aria-labelledby="maintenance-heading">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 id="maintenance-heading" className="text-xl font-semibold">
+            {t('heading')}
+          </h3>
+          <Link
+            href="/account/projects"
+            className="mt-2 inline-block text-sm text-primary underline underline-offset-4"
+          >
+            {t('projectPlansLink')}
+          </Link>
+        </div>
+        {monthly > 0 && (
+          <p className="rounded-lg border border-border bg-tint px-3 py-2 text-sm font-medium">
+            {t('monthlyTotal', { amount: euros(monthly) })}
+          </p>
+        )}
+      </header>
+      {subscriptionsToShow.length > 0 && (
+        <section className="space-y-3" aria-labelledby="current-subscriptions-heading">
+          <h4 id="current-subscriptions-heading" className="font-semibold">
+            {t('yourSubscriptions')}
+          </h4>
+          <div className="grid gap-3">{subscriptionsToShow.map(({ card }) => card)}</div>
+        </section>
+      )}
       {available.length > 0 && (
-        <div className="space-y-3">
-          <h4 className="text-base font-semibold">{t('availablePlans')}</h4>
-          <div className="grid gap-3 md:grid-cols-2">
+        <details className={styles.listPanel} open={monthly === 0}>
+          <summary className={styles.disclosureHeading}>
+            <h4>
+              {t('availablePlans')}
+              <PortalIcon name="chevronDown" />
+            </h4>
+          </summary>
+          <div className="grid gap-3 p-4 md:grid-cols-2">
             {available.map(({ plan, offer }) => (
               <article key={plan.id} className="rounded-2xl border border-border bg-tint p-5">
                 <h5 className="text-lg font-semibold">{plan.title}</h5>
@@ -132,7 +154,7 @@ export async function MaintenanceSection({
               </article>
             ))}
           </div>
-        </div>
+        </details>
       )}
       {!enrolled.length && !projectPlans.length && !available.length && (
         <p className="text-sm text-muted">{t('noPlans')}</p>

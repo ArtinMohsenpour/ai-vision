@@ -10,8 +10,25 @@ import {
   whoWeHelp,
 } from './builders'
 import type { WebsiteLocale } from '../../src/lib/pages'
+import { E_INVOICE_SLUG } from './e-invoice'
 
 type ServiceRef = { id: number; slug: string }
+
+export const invoiceUseCase = (locale: WebsiteLocale, id: number | undefined) => {
+  const t = (de: string, en: string) => (locale === 'de' ? de : en)
+  return [
+    t('Teams mit Rechnungseingang', 'Teams that receive invoices'),
+    t('Lieferanten schicken XML-Dateien, ZUGFeRD-PDFs und Scans. Ihr Team braucht eine lesbare Ansicht und klare Prüfergebnisse.', 'Suppliers send XML files, ZUGFeRD PDFs and scans. Your team needs a readable view and clear validation results.'),
+    t('Eine E-Rechnungsanwendung zeigt die Rechnungsdaten, bündelt Prüfergebnisse und hält die Originaldatei zum Abgleich bereit.', 'An e-invoicing app displays invoice data, collects validation results and keeps the original file available for review.'),
+    'briefcase',
+    id,
+  ] satisfies Parameters<typeof whoWeHelp>[0][number]
+}
+
+export const servicesOverviewDescription = {
+  de: 'Websites, individuelle Software, KI-Assistenten und E-Rechnungen für kleine Unternehmen. Leistungen vergleichen oder ein Angebot bei Rheino anfragen.',
+  en: 'Compare websites, custom software, AI assistants, automation and e-invoicing for small businesses. See package prices or request a quote from Rheino in Cologne.',
+}
 
 export function servicesOverviewData(locale: WebsiteLocale, services: ServiceRef[]) {
   const t = (de: string, en: string) => (locale === 'de' ? de : en)
@@ -33,10 +50,7 @@ export function servicesOverviewData(locale: WebsiteLocale, services: ServiceRef
         'Websites, Software & KI für kleine Unternehmen in Köln | Rheino',
         'Web Design, Software & AI for Small Businesses in Cologne | Rheino',
       ),
-      description: t(
-        'Websites, individuelle Software, KI-Assistenten und SEO für kleine Unternehmen. Leistungen und Festpreise vergleichen oder ein Angebot bei Rheino anfragen.',
-        'Compare websites, custom software, AI assistants, automation and SEO for small businesses. See package prices or request a custom quote from Rheino in Cologne.',
-      ),
+      description: servicesOverviewDescription[locale],
     },
     sections: [
       fullWidth(
@@ -89,19 +103,7 @@ export function servicesOverviewData(locale: WebsiteLocale, services: ServiceRef
               'restaurant',
               serviceId('websites'),
             ],
-            [
-              t('Läden vor Ort', 'Local shops'),
-              t(
-                'Wer in der Nähe nach Ihren Produkten sucht, soll Standort und Sortiment finden können.',
-                'People searching nearby should be able to find your location and what you sell.',
-              ),
-              t(
-                'Ein SEO-Check zeigt, welche Angaben auf Ihrer Website und in Ihrem Google-Unternehmensprofil fehlen oder voneinander abweichen.',
-                'An SEO check identifies missing or inconsistent information on your website and Google Business Profile.',
-              ),
-              'shop',
-              serviceId('seo-und-ki-suche'),
-            ],
+            invoiceUseCase(locale, serviceId(E_INVOICE_SLUG)),
             [
               t('Selbstständige und kleine Teams', 'Freelancers and small teams'),
               t(

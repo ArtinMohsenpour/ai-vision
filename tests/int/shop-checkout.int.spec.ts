@@ -4,6 +4,7 @@ import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { createCheckout } from '@/lib/shop/checkout'
+import { orderTarget } from '@/lib/shop/maintenance'
 import { stripeGateway, type CheckoutSessionInput, type StripeGateway } from '@/lib/shop/stripe'
 import config from '@/payload.config'
 import type { Customer, Order, Service, ShopSetting } from '@/payload-types'
@@ -105,6 +106,7 @@ describe('checkout', () => {
           baseName: 'Simple website',
           basePrice: 20000,
           baseDays: 7,
+          maintenancePrice: 5000,
           questions: [
             {
               question: 'Design',
@@ -115,6 +117,7 @@ describe('checkout', () => {
             },
             {
               question: 'Domain and hosting',
+              isHosting: true,
               answers: [
                 { label: "I'll take care of it" },
                 { label: 'Hosting monthly', recurringPrice: 1500, interval: 'month' },
@@ -172,11 +175,16 @@ describe('checkout', () => {
         simple: design.answers![0].id!,
         custom: design.answers![1].id!,
         hosting: hosting.id!,
+        monthly: hosting.answers![1].id!,
         yearly: hosting.answers![2].id!,
         cms: questioned.ordering!.extras![0].id!,
       }
     }
-    const startQuestioned = (stripe: StripeGateway, answers: Record<string, string>) =>
+    const startQuestioned = (
+      stripe: StripeGateway,
+      answers: Record<string, string>,
+      billing: { maintenance?: 'basic'; maintenanceAuthorized?: boolean; authorizedMonthly?: number } = {},
+    ) =>
       createCheckout(
         { payload, stripe },
         {
@@ -188,6 +196,7 @@ describe('checkout', () => {
           extraIds: [ids().cms],
           answers,
           termsAccepted: true,
+          ...billing,
         },
       )
 
@@ -205,6 +214,9 @@ describe('checkout', () => {
       ])
       const saved = await order(sessions[0].input.reference.id)
       expect(saved.snapshot).toMatchObject({ total: 172550, deliveryDays: 7 + 5 + 5 })
+      expect(saved.snapshot).toMatchObject({ hostingYearly: 15000, hostingMonthly: null })
+      expect(sessions[0].input.saveForMaintenance).toBe(false)
+      expect(orderTarget(saved).offer).toBeNull()
       expect(saved.snapshot.extras?.map((extra) => extra.extraId)).toEqual([cms])
       expect(
         saved.snapshot.answers?.map(({ id: _id, ...answer }) => answer),
@@ -233,6 +245,32 @@ describe('checkout', () => {
       const cancel = new URL(sessions[0].input.cancelUrl)
       expect(cancel.searchParams.get('extras')).toBe(cms)
       expect(cancel.searchParams.get('answers')).toBe(`${design}:${custom},${hosting}:${yearly}`)
+    })
+
+    it('authorizes hosting alone or combined with maintenance at the frozen gross monthly total', async () => {
+      const { design, simple, hosting, monthly } = ids()
+      const answers = { [design]: simple, [hosting]: monthly }
+      const { gateway, sessions } = fakeStripe()
+      expect(await startQuestioned(gateway, answers, {
+        maintenance: 'basic', maintenanceAuthorized: true, authorizedMonthly: 5950,
+      })).toEqual({ error: 'offerChanged' })
+      expect(sessions).toHaveLength(0)
+      await startQuestioned(gateway, answers, { maintenanceAuthorized: true, authorizedMonthly: 1785 })
+      await startQuestioned(gateway, answers, {
+        maintenance: 'basic', maintenanceAuthorized: true, authorizedMonthly: 7735,
+      })
+      const [standalone, combined] = await Promise.all(sessions.map(({ input }) => order(input.reference.id)))
+      for (const { input } of sessions) {
+        expect(input.saveForMaintenance).toBe(true)
+        expect(input.lines.reduce((sum, line) => sum + line.amount, 0)).toBe(65450)
+      }
+      expect(standalone.snapshot).toMatchObject({ hostingMonthly: 1500, hostingYearly: null })
+      expect(standalone.maintenanceBilling).toMatchObject({ status: 'authorized', monthlyNet: 1500 })
+      expect(orderTarget(standalone).offer).toMatchObject({ plan: 'hosting', net: 1500, total: 1785 })
+      expect(combined.snapshot).toMatchObject({ hostingMonthly: 1500, maintenanceMonthly: 5000 })
+      expect(combined.maintenanceBilling).toMatchObject({ status: 'authorized', plan: 'basic', monthlyNet: 6500 })
+      expect(orderTarget(combined).offer).toMatchObject({ plan: 'basic', net: 6500, total: 7735 })
+      expect(orderTarget(combined).canStart).toBe(false)
     })
 
     it('reports a changed offer when a question is unanswered or an answer no longer exists', async () => {

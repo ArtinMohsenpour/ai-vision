@@ -29,6 +29,10 @@ import * as migration_20261201_170252_project_maintenance_and_checkout from './2
 import * as migration_20261201_193843_maintenance_offers from './20261201_193843_maintenance_offers';
 import * as migration_20261201_200715_order_project_labels from './20261201_200715_order_project_labels';
 import * as migration_20261201_225716_quote_projects from './20261201_225716_quote_projects';
+import * as migration_20261202_112028_service_visibility from './20261202_112028_service_visibility';
+import * as migration_20261202_120000_e_invoice_pricing from './20261202_120000_e_invoice_pricing';
+import * as migration_20261202_130000_service_language_and_theme_extras from './20261202_130000_service_language_and_theme_extras';
+import * as migration_20261202_140000_project_hosting_billing from './20261202_140000_project_hosting_billing';
 
 export const migrations = [
   {
@@ -184,6 +188,26 @@ export const migrations = [
   {
     up: migration_20261201_225716_quote_projects.up,
     down: migration_20261201_225716_quote_projects.down,
-    name: '20261201_225716_quote_projects'
+    name: '20261201_225716_quote_projects',
+  },
+  {
+    up: migration_20261202_112028_service_visibility.up,
+    down: migration_20261202_112028_service_visibility.down,
+    name: '20261202_112028_service_visibility',
+  },
+  {
+    up: migration_20261202_120000_e_invoice_pricing.up,
+    down: migration_20261202_120000_e_invoice_pricing.down,
+    name: '20261202_120000_e_invoice_pricing',
+  },
+  {
+    up: migration_20261202_130000_service_language_and_theme_extras.up,
+    down: migration_20261202_130000_service_language_and_theme_extras.down,
+    name: '20261202_130000_service_language_and_theme_extras',
+  },
+  {
+    up: migration_20261202_140000_project_hosting_billing.up,
+    down: migration_20261202_140000_project_hosting_billing.down,
+    name: '20261202_140000_project_hosting_billing',
   },
 ];

@@ -19,6 +19,7 @@ import {
   twoColumns,
   whoWeHelp,
 } from './builders'
+import { catalogExtras } from './service-extras'
 
 type Locale = 'de' | 'en'
 type Pair = [de: string, en: string]
@@ -79,7 +80,7 @@ const seo: Record<Locale, { title: string; description: string }> = {
 }
 
 type Answer = { label: Pair; description: Pair; price?: number; days?: number; recurring?: number; interval?: 'month' | 'year' }
-type Question = { question: Pair; help: Pair; answers: Answer[] }
+type Question = { question: Pair; help: Pair; answers: Answer[]; isHosting?: boolean }
 
 const questions: Question[] = [
   {
@@ -137,6 +138,7 @@ const questions: Question[] = [
   },
   {
     question: ['Domain und Hosting', 'Domain and hosting'],
+    isHosting: true,
     help: [
       'Die Einrichtung ist kostenlos, die Domain im ersten Jahr auch.',
       'Set-up is free, and so is the domain in the first year.',
@@ -545,6 +547,7 @@ function ordering(locale: Locale) {
       question: tr(entry.question),
       help: tr(entry.help),
       active: true,
+      isHosting: entry.isHosting ?? false,
       answers: entry.answers.map((answer) => ({
         label: tr(answer.label),
         description: tr(answer.description),
@@ -554,17 +557,20 @@ function ordering(locale: Locale) {
         interval: answer.interval ?? 'month',
       })),
     })),
-    extras: extras.map((extra) => ({
-      title: tr(extra.title),
-      summary: tr(extra.summary),
-      description: tr(extra.description),
-      includes: extra.includes.map((item) => ({ text: tr(item) })),
-      icon: extra.icon,
-      price: extra.price,
-      days: extra.days,
-      maintenanceSurcharge: extra.maintenance ?? null,
-      active: true,
-    })),
+    extras: [
+      ...extras.map((extra) => ({
+        title: tr(extra.title),
+        summary: tr(extra.summary),
+        description: tr(extra.description),
+        includes: extra.includes.map((item) => ({ text: tr(item) })),
+        icon: extra.icon,
+        price: extra.price,
+        days: extra.days,
+        maintenanceSurcharge: extra.maintenance ?? null,
+        active: true,
+      })),
+      catalogExtras(ONLINE_SHOP_SLUG, locale).theme,
+    ],
   }
 }
 
@@ -1163,8 +1169,8 @@ Changes and new features cost **€120 per hour**, billed per started half hour.
             [
               ['Werde ich bei Google gefunden?', 'Will people find my shop on Google?'],
               [
-                `Jeder Shop bekommt die SEO-Grundlagen: Produktdaten für Google, saubere Adressen, Sitemap, schnelle Ladezeiten und die Anmeldung in der Search Console. Eine bestimmte Platzierung kann niemand seriös versprechen. Mit den Extras **Google Shopping** und **Produkttexte für Google** werden Sie gezielt sichtbarer, und für mehr hilft unser Angebot [SEO und KI-Suche](/services/seo-und-ki-suche).`,
-                `Every shop gets the SEO basics: product data for Google, clean addresses, a sitemap, fast loading and Search Console registration. No one can honestly promise a particular ranking. The **Google Shopping** and **product copy** extras make you more visible, and for more, see our [SEO and AI search](/services/seo-und-ki-suche) service.`,
+                'Jeder Shop bekommt die SEO-Grundlagen: Produktdaten für Google, saubere Adressen, Sitemap, schnelle Ladezeiten und die Anmeldung in der Search Console. Mit den Extras **Google Shopping** und **Produkttexte für Google** können Sie die Sichtbarkeit Ihrer Produkte verbessern.',
+                'Every shop gets the SEO basics: product data for Google, clean addresses, a sitemap, fast loading and Search Console registration. The **Google Shopping** and **product copy** extras can improve your products’ visibility.',
               ],
             ],
             [

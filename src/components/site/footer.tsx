@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 
-import { externalHref } from '@/lib/links'
+import { externalHref, resolveLink } from '@/lib/links'
 import type { WebsiteLocale } from '@/lib/pages'
 import { socialLabel } from '@/lib/social'
 import { loadFooter } from '@/lib/website/load'
@@ -71,7 +71,7 @@ export async function Footer() {
               <nav key={column.id} aria-label={column.title} className="min-w-0 wrap-anywhere">
                 <p className="mb-3 text-sm font-semibold">{column.title}</p>
                 <ul className="space-y-2">
-                  {column.links?.map((item) => (
+                  {column.links?.filter((item) => resolveLink(item.link)).map((item) => (
                     <li key={item.id}>
                       <CmsLink link={item.link} newTabLabel={t('newTab')} className={linkClass}>
                         {item.label}

@@ -47,6 +47,8 @@ To add a fixed page: add it to `websitePages` in `src/lib/pages.ts`, add a route
 
 An unpublished page returns 404, except Home, which shows a short placeholder from `messages/*.json` until it is published.
 
+In **Pages → Service pages**, change **Active on website** and publish to show or hide a service in both languages. Inactive services stay editable in the CMS. Their public pages, listings, and links are hidden, and the site pauses new orders and quote requests for them. Existing orders and requests remain available in customer accounts.
+
 ## Editing a page
 
 1. Choose the language with the locale selector. German is the default; English falls back to German.

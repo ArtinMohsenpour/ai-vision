@@ -4,6 +4,7 @@ import { localizedPath } from '@/i18n/routing'
 import { accountOrigin } from '@/lib/customer-auth/email'
 import type { Order } from '@/payload-types'
 import { readShopSettings } from './config'
+import { maintenanceOffer, projectBillingName } from './maintenance'
 import { formatEuros } from './money'
 
 export const escapeHtml = (value: string) =>
@@ -87,19 +88,19 @@ function answersBlock(order: Order, locale: 'de' | 'en') {
 
 /** The maintenance plan chosen with the order (billed after launch), or '' when none. */
 function maintenanceLine(order: Order, locale: 'de' | 'en') {
-  const { maintenancePlan: plan, maintenanceMonthly: monthly } = order.snapshot
-  if ((plan !== 'basic' && plan !== 'plus') || !monthly) return ''
+  const offer = maintenanceOffer(order)
+  if (!offer) return ''
   const de = locale === 'de'
-  const name = plan === 'plus' ? (de ? 'Wartung Plus' : 'Maintenance Plus') : de ? 'Wartung' : 'Maintenance'
-  const price = formatEuros(monthly, locale)
+  const name = projectBillingName(offer, locale)
+  const price = formatEuros(offer.total, locale)
   if (order.maintenanceBilling?.authorizedAt && order.maintenanceBilling.status === 'authorized') {
     return de
-      ? `Wartung ab Projektübergabe: ${name}, ${price} netto / Monat. Die automatische Abrechnung beginnt nach Projektübergabe und vollständiger Zahlung.`
-      : `Maintenance at launch: ${name}, ${price} net / month. Automatic billing starts once the project is delivered and paid in full.`
+      ? `${name} für ${price} pro Monat. Die automatische Abrechnung beginnt nach Projektübergabe und vollständiger Zahlung.`
+      : `${name} at ${price} per month. Automatic billing starts once the project is delivered and paid in full.`
   }
   return de
-    ? `Wartung ab dem Start: ${name}, ${price} / Monat. Sie können die automatische Zahlung nach Lieferung und vollständiger Zahlung in Ihrem Konto aktivieren.`
-    : `Maintenance from launch: ${name}, ${price} / month. You can activate automatic payments in your account once the project is delivered and paid in full.`
+    ? `${name} für ${price} pro Monat. Sie können die automatische Zahlung nach Lieferung und vollständiger Zahlung in Ihrem Konto aktivieren.`
+    : `${name} at ${price} per month. You can activate automatic payments in your account once the project is delivered and paid in full.`
 }
 
 /** "Payment received" to the customer and a short note to the owner. */

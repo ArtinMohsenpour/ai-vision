@@ -23,7 +23,13 @@ export default async function AccountPaymentsPage({
   params,
   searchParams,
 }: AuthPageProps & {
-  searchParams: Promise<{ maintenance?: string; subscription?: string; offer?: string }>
+  searchParams: Promise<{
+    maintenance?: string
+    subscription?: string
+    offer?: string
+    year?: string | string[]
+    month?: string | string[]
+  }>
 }) {
   const locale = await accountLocale(params)
   const [session, query] = await Promise.all([getCustomerSession(), searchParams])
@@ -41,44 +47,25 @@ export default async function AccountPaymentsPage({
     payload.find({
       ...own,
       collection: 'orders',
-      where: {
-        or: [
-          { 'snapshot.maintenancePlan': { in: ['basic', 'plus'] } },
-          { 'maintenanceBilling.plan': { in: ['basic', 'plus'] } },
-        ],
-      },
       sort: '-createdAt',
     })
   const readSubscriptions = () =>
     payload.find({ ...own, collection: 'maintenance-enrollments', sort: '-createdAt' })
-  const readBalances = () =>
+  const [initialBills, initialOrders, initialSubscriptions, plans, settings] = await Promise.all([
+    readBills(),
+    readOrders(),
+    readSubscriptions(),
     payload.find({
-      ...own,
-      collection: 'orders',
-      where: {
-        balanceRequested: { equals: true },
-        balanceDue: { greater_than: 0 },
-        paymentStatus: { equals: 'deposit_paid' },
-      },
-      sort: '-balanceRequestedAt',
-    })
-  const [initialBills, initialOrders, initialSubscriptions, initialBalances, plans, settings] =
-    await Promise.all([
-      readBills(),
-      readOrders(),
-      readSubscriptions(),
-      readBalances(),
-      payload.find({
-        collection: 'maintenance-plans',
-        where: { availableOnline: { equals: true } },
-        locale,
-        sort: 'monthlyNet',
-        pagination: false,
-        depth: 0,
-        overrideAccess: true,
-      }),
-      readShopSettings(payload),
-    ])
+      collection: 'maintenance-plans',
+      where: { availableOnline: { equals: true } },
+      locale,
+      sort: 'monthlyNet',
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+    }),
+    readShopSettings(payload),
+  ])
   const reconcile = async (
     records: { id: number; maintenanceBilling?: Parameters<typeof maintenanceNeedsSync>[0] }[],
     kind: 'order' | 'enrollment',
@@ -92,16 +79,15 @@ export default async function AccountPaymentsPage({
       )
     ).some(Boolean)
   }
-  const [billsUpdated, balancesUpdated, ordersUpdated, subscriptionsUpdated] = await Promise.all([
+  const [billsUpdated, paymentsUpdated, ordersUpdated, subscriptionsUpdated] = await Promise.all([
     reconcileCheckoutList(payload, 'bill', initialBills.docs),
-    reconcileCheckoutList(payload, 'order', initialBalances.docs),
+    reconcileCheckoutList(payload, 'order', initialOrders.docs),
     reconcile(initialOrders.docs, 'order'),
     reconcile(initialSubscriptions.docs, 'enrollment'),
   ])
-  const [bills, balances, orders, subscriptions] = await Promise.all([
+  const [bills, orders, subscriptions] = await Promise.all([
     billsUpdated ? readBills() : initialBills,
-    balancesUpdated ? readBalances() : initialBalances,
-    ordersUpdated || balancesUpdated ? readOrders() : initialOrders,
+    ordersUpdated || paymentsUpdated ? readOrders() : initialOrders,
     subscriptionsUpdated ? readSubscriptions() : initialSubscriptions,
   ])
   const maintenanceOffers = subscriptions.docs.filter(
@@ -115,7 +101,9 @@ export default async function AccountPaymentsPage({
     <PortalShell section="payments" user={user} locale={locale}>
       <PortalBills
         bills={bills.docs}
-        balances={balances.docs.filter(balanceIsOpen)}
+        balances={orders.docs.filter(balanceIsOpen)}
+        orders={orders.docs}
+        historyFilter={query}
         renewals={renewals}
         maintenanceOffers={maintenanceOffers}
         locale={locale}

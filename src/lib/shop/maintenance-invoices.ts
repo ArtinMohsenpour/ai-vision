@@ -7,7 +7,8 @@ export type MaintenanceInvoice = {
   id: string
   reference: string | null
   title: string
-  created: number
+  includesHosting: boolean
+  date: number
   status: 'paid' | 'open' | 'void' | 'uncollectible'
   amount: number
   url: string
@@ -33,18 +34,17 @@ export async function listMaintenanceInvoices(
 
   // Only surface invoices for the maintenance records the caller could read as this customer.
   const enrollmentTitles = new Map(subscriptions.map((plan) => [String(plan.id), plan.title]))
-  const orderTitles = new Map(
-    orders.map((order) => [String(order.id), order.snapshot.serviceTitle]),
-  )
+  const orderTitles = new Map(orders.map((order) => [String(order.id), order.snapshot]))
+  const invoices: MaintenanceInvoice[] = []
   try {
-    const { data } = await stripe.invoices.list({ customer: stripeCustomerId, limit: 50 })
-    return data.flatMap((invoice) => {
+    for await (const invoice of stripe.invoices.list({ customer: stripeCustomerId, limit: 100 })) {
       const metadata = invoice.parent?.subscription_details?.metadata
+      const snapshot = metadata?.maintenanceOrder
+        ? orderTitles.get(metadata.maintenanceOrder)
+        : null
       const title = metadata?.maintenanceEnrollment
         ? enrollmentTitles.get(metadata.maintenanceEnrollment)
-        : metadata?.maintenanceOrder
-          ? orderTitles.get(metadata.maintenanceOrder)
-          : null
+        : snapshot?.serviceTitle
       const url = invoice.hosted_invoice_url
       const status = (['paid', 'open', 'void', 'uncollectible'] as const).find(
         (state) => state === invoice.status,
@@ -55,21 +55,20 @@ export async function listMaintenanceInvoices(
         invoice.currency !== 'eur' ||
         !status
       )
-        return []
-      return [
-        {
-          id: invoice.id,
-          reference: invoice.number,
-          title,
-          created: invoice.created * 1000,
-          status,
-          amount: invoice.total,
-          url,
-        },
-      ]
-    })
+        continue
+      invoices.push({
+        id: invoice.id,
+        reference: invoice.number,
+        title,
+        includesHosting: Boolean(snapshot?.hostingMonthly),
+        date: (invoice.status_transitions?.paid_at ?? invoice.created) * 1000,
+        status,
+        amount: invoice.total,
+        url,
+      })
+    }
   } catch (error) {
     payload.logger.warn({ err: error, customer }, 'Stripe maintenance invoice list is unavailable')
-    return []
   }
+  return invoices
 }

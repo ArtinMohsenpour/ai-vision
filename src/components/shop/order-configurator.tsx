@@ -21,6 +21,7 @@ import { formatEuros } from '@/lib/shop/money'
 import { displayConfig, type OrderPageData, type OrderPageQuestion } from '@/lib/shop/order-page'
 import {
   answersParam,
+  hostingPrices,
   parseAnswers,
   parseExtraIds,
   parseMaintenancePlan,
@@ -166,6 +167,12 @@ function Configurator({
     .join(',')
   // Display only: the server prices the plan again from the published service.
   const maintenanceQuote = quoteMaintenance(config, selected, plan)
+  const hosting = hostingPrices(quote.answers)
+  const monthlyNet = (maintenanceQuote?.monthly ?? 0) + hosting.monthly
+  const monthlyGross = monthlyNet + vatFor(monthlyNet, data.vatRate)
+  const authorization = hosting.monthly
+    ? maintenanceQuote ? 'combinedAuthorization' : 'hostingAuthorization'
+    : 'maintenanceAuthorization'
   const basicMonthly =
     data.maintenance.basic === null ? null : quoteMaintenance(config, selected, 'basic')!.monthly
   const addOns = data.extras.filter(
@@ -484,11 +491,20 @@ function Configurator({
                       </dd>
                     </div>
                   )}
+                  {hosting.monthly > 0 && (
+                    <div className="flex justify-between gap-4 border-t border-border pt-1.5">
+                      <dt>{t(data.vatRate ? 'monthlySubscriptionWithVat' : 'monthlySubscription')}</dt>
+                      <dd className="shrink-0 font-semibold tabular-nums">
+                        {t('perMonth', { price: euros(monthlyGross) })}
+                      </dd>
+                    </div>
+                  )}
                 </dl>
                 <p className="mt-1.5 text-xs text-muted">
                   {t('afterLaunchNote')}
                   {quote.vatRate > 0 && ` ${t('vatPlus', { rate: quote.vatRate })}`}
                 </p>
+                {hosting.yearly > 0 && <p className="mt-1 text-xs text-muted">{t('annualHostingNote')}</p>}
               </div>
             )}
             {data.priceNote && <p className="mt-2 text-xs text-muted">{data.priceNote}</p>}
@@ -539,16 +555,19 @@ function Configurator({
                     })}
                   </span>
                 </label>
-                {maintenanceQuote && (() => {
-                  const monthly = maintenanceQuote.monthly + Math.round(maintenanceQuote.monthly * data.vatRate / 100)
-                  return (
-                    <label className="mt-4 flex cursor-pointer gap-2.5 rounded-xl border border-border p-3 text-sm">
-                      <input type="hidden" name="maintenanceAmount" value={monthly} />
-                      <input key={`${plan}-${monthly}`} type="checkbox" name="maintenanceAuthorization" value="yes" className="mt-0.5 size-4 shrink-0 accent-primary" />
-                      <span>{t('maintenanceAuthorization', { amount: euros(monthly) })}</span>
-                    </label>
-                  )
-                })()}
+                {monthlyGross > 0 && (
+                  <label className="mt-4 flex cursor-pointer gap-2.5 rounded-xl border border-border p-3 text-sm">
+                    <input type="hidden" name="maintenanceAmount" value={monthlyGross} />
+                    <input
+                      key={`${plan}-${hosting.monthly}-${monthlyGross}`}
+                      type="checkbox"
+                      name="maintenanceAuthorization"
+                      value="yes"
+                      className="mt-0.5 size-4 shrink-0 accent-primary"
+                    />
+                    <span>{t(authorization, { amount: euros(monthlyGross) })}</span>
+                  </label>
+                )}
                 {missing.length > 0 && (
                   <p role="alert" className="mt-3 text-sm text-[var(--error-text)]">
                     {t('answerQuestionsFirst')}

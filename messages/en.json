@@ -76,20 +76,21 @@
     "projectOptions": "Maintenance for this project",
     "projectPlansLink": "View maintenance prices for my projects",
     "withdraw": "Withdraw automatic activation",
-    "standaloneIntro": "Choose a package or activate one assigned to your account.",
+    "yourSubscriptions": "Your subscriptions",
     "monthlyTotal": "Monthly total for current plans: {amount}",
     "availablePlans": "Available maintenance packages",
     "choosePlan": "Choose this package",
     "subscribe": "Start subscription",
     "noPlans": "No maintenance packages are currently available.",
     "renewalInvoice": "Maintenance invoice · {title}",
+    "renewalProjectInvoice": "Project subscription invoice · {title}",
     "renewalStatus": {
       "paid": "Paid",
       "open": "Open in Stripe",
       "void": "Voided",
       "uncollectible": "Unpaid"
     },
-    "heading": "Maintenance plans",
+    "heading": "Maintenance and hosting subscriptions",
     "basic": "Maintenance",
     "plus": "Maintenance Plus",
     "monthly": "{amount} per month",
@@ -97,16 +98,18 @@
     "renews": "Next billing date: {date}",
     "ends": "Ends on {date}",
     "manage": "Manage maintenance",
+    "manageSubscription": "Manage subscription",
     "activate": "Continue to Stripe",
     "cancel": "Confirm cancellation",
     "portal": "Payment methods and invoices",
     "working": "Please wait…",
     "viewInvoice": "View latest Stripe invoice",
     "reviewCancellation": "Cancel maintenance",
+    "cancelSubscription": "Cancel subscription",
     "consent": "I agree to pay {amount} automatically each month until I cancel. Stripe will show the first payment before I confirm.",
     "billingTerms": "Your plan starts when you activate it. The first charge covers the rest of the current month. Renewals are billed on the first of each month. Cancel at least 14 calendar days before the first to avoid the next month’s charge. Billing uses Berlin calendar dates.",
     "cutoff": "To skip the next monthly charge, cancel before {date} at midnight (Berlin time).",
-    "confirmEnd": "If you cancel now, maintenance ends on {date}. Automatic billing stops at that date.",
+    "confirmEnd": "If you cancel now, your subscription ends on {date}. Automatic billing stops at that date.",
     "returning": "Stripe is confirming your activation. Refresh this page in a moment to see the updated status.",
     "status": {
       "replacementWaiting": "Waiting for previous plan to end",
@@ -454,7 +457,8 @@
     "answers": "Your answers",
     "perMonthPrice": "{price} / month",
     "perYearPrice": "{price} / year",
-    "recurringBilled": "Billed after launch, not part of this order."
+    "recurringBilled": "Billed after launch, not part of this order.",
+    "annualHostingBilled": "We send a separate invoice for hosting each year."
   },
   "Shop": {
     "pricingNavigation": "Pricing page sections",
@@ -535,6 +539,11 @@
     "maintenancePlusTextNoHours": "Covers every extra. Further changes €80 per hour.",
     "perMonth": "{price} / month",
     "maintenanceAuthorization": "Start automatic maintenance at {amount} per month once my project is delivered and fully paid. I can cancel with 14 days’ notice before the next month.",
+    "hostingAuthorization": "Start automatic hosting payments at {amount} per month once my project is delivered and fully paid. The first charge is prorated. I can cancel with 14 days’ notice before the next month.",
+    "combinedAuthorization": "Start one automatic payment of {amount} per month for maintenance and hosting once my project is delivered and fully paid. The first charge is prorated. I can cancel with 14 days’ notice before the next month.",
+    "monthlySubscription": "Total monthly subscription",
+    "monthlySubscriptionWithVat": "Total monthly subscription (incl. VAT)",
+    "annualHostingNote": "We send a separate invoice for hosting each year.",
     "maintenanceSummary": "{plan} from launch",
     "stepProject": "Your project",
     "stepProjectIntro": "A few questions so the price fits your situation.",
@@ -586,9 +595,10 @@
   },
   "Bills": {
     "orderBalance": "Remaining balance · {project}",
+    "orderPayment": "{kind} · {project}",
     "viewOrderBalance": "View order payment",
     "title": "Your payments",
-    "intro": "View payment requests from Rheino and pay your outstanding balance.",
+    "intro": "Review your payment history and pay outstanding balances.",
     "emptyGroups": {
       "open": "No open payments.",
       "history": "No payments in your history yet."
@@ -596,6 +606,15 @@
     "groups": {
       "open": "Open payments",
       "history": "Payment history"
+    },
+    "historyFilters": {
+      "year": "Year",
+      "month": "Month",
+      "allYears": "All years",
+      "allMonths": "All months",
+      "apply": "Apply filters",
+      "clear": "Clear filters",
+      "empty": "No payments match this period."
     },
     "emptyTitle": "No payment requests yet",
     "emptyBody": "When we send you a payment request, for example after a quote, you will find it here.",

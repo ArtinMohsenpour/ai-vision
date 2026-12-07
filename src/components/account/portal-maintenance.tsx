@@ -7,6 +7,7 @@ import {
   maintenanceCanStart,
   maintenanceIsOpen,
   maintenanceOffer,
+  projectBillingName,
   type Billing,
   type MaintenanceReference,
   type MaintenanceTarget,
@@ -53,11 +54,10 @@ export async function PortalMaintenance({
 }) {
   const offer = maintenanceOffer(order)
   if (!offer) return null
-  const t = await getTranslations('MaintenanceBilling')
   return (
     <MaintenanceCard
       reference={{ kind: 'order', id: order.id }}
-      title={t(offer.plan)}
+      title={projectBillingName(offer, locale)}
       description={`${order.snapshot.serviceTitle} · ${order.number ?? order.id}`}
       offer={offer}
       billing={order.maintenanceBilling}
@@ -65,6 +65,7 @@ export async function PortalMaintenance({
       locale={locale}
       returning={returning}
       summary={summary}
+      includesHosting={offer.includesHosting}
     />
   )
 }
@@ -80,8 +81,10 @@ export async function MaintenanceCard({
   summary = false,
   returning = false,
   replacementWaiting = false,
+  includesHosting = false,
 }: {
   replacementWaiting?: boolean
+  includesHosting?: boolean
   reference: MaintenanceReference
   title: string
   description?: string | null
@@ -141,7 +144,7 @@ export async function MaintenanceCard({
           href={path}
           className="mt-4 inline-block text-sm font-medium text-primary underline underline-offset-4"
         >
-          {t('manage')}
+          {t(includesHosting ? 'manageSubscription' : 'manage')}
         </Link>
       ) : (
         <div className="mt-4 space-y-4">
@@ -205,7 +208,7 @@ export async function MaintenanceCard({
             )}
           {open && !scheduled && cancellation && (
             <details className="rounded-xl border border-border p-3 text-sm">
-              <summary className="cursor-pointer font-medium">{t('reviewCancellation')}</summary>
+              <summary className="cursor-pointer font-medium">{t(includesHosting ? 'cancelSubscription' : 'reviewCancellation')}</summary>
               <p className="my-3 text-muted">
                 {t('cutoff', { date: date(cancellation.cutoff, 'UTC') })}
               </p>

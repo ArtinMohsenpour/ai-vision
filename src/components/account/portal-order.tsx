@@ -181,6 +181,9 @@ export async function PortalOrder({
             ))}
           </dl>
           <p className="mt-1 text-xs text-muted">{t('recurringBilled')}</p>
+          {Boolean(snapshot.hostingYearly) && (
+            <p className="mt-1 text-xs text-muted">{t('annualHostingBilled')}</p>
+          )}
         </div>
       )}
       {payments.length > 0 && (

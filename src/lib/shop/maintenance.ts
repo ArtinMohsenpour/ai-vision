@@ -9,13 +9,22 @@ import { maintenanceCancellation } from './maintenance-calendar'
 export type Billing = NonNullable<Order['maintenanceBilling']>
 
 export function maintenanceOffer(order: Order) {
-  const { vatRate } = order.snapshot
-  const maintenancePlan = order.maintenanceBilling?.plan ?? order.snapshot.maintenancePlan
-  const maintenanceMonthly =
-    order.maintenanceBilling?.monthlyNet ?? order.snapshot.maintenanceMonthly
-  if (maintenancePlan !== 'basic' && maintenancePlan !== 'plus') return null
-  const offer = standaloneOffer(maintenanceMonthly, vatRate)
-  return offer ? { plan: maintenancePlan, ...offer } : null
+  const { vatRate, hostingMonthly, maintenanceMonthly, maintenancePlan } = order.snapshot
+  const selected = order.maintenanceBilling?.plan ?? maintenancePlan
+  const plan = selected === 'basic' || selected === 'plus' ? selected : 'hosting'
+  if (plan === 'hosting' && !hostingMonthly) return null
+  const amount = order.maintenanceBilling?.monthlyNet ??
+    (plan === 'hosting' ? 0 : (maintenanceMonthly ?? 0)) + (hostingMonthly ?? 0)
+  const offer = standaloneOffer(amount, vatRate)
+  return offer ? { plan, includesHosting: Boolean(hostingMonthly), ...offer } : null
+}
+
+export function projectBillingName(offer: NonNullable<ReturnType<typeof maintenanceOffer>>, locale: 'de' | 'en') {
+  const de = locale === 'de'
+  const hosting = de ? 'Hosting und Domain' : 'Hosting and domain'
+  if (offer.plan === 'hosting') return hosting
+  const maintenance = (de ? 'Wartung' : 'Maintenance') + (offer.plan === 'plus' ? ' Plus' : '')
+  return offer.includesHosting ? `${maintenance} + ${hosting}` : maintenance
 }
 
 export function maintenanceCanStart(order: Order) {
@@ -96,12 +105,12 @@ export function enrollmentTarget(record: MaintenanceEnrollment): MaintenanceTarg
 export function orderTarget(order: Order): MaintenanceTarget {
   const offer = maintenanceOffer(order)
   const locale = order.locale ?? 'de'
-  const name = locale === 'de' ? 'Wartung' : 'Maintenance'
+  const name = offer ? projectBillingName(offer, locale) : (locale === 'de' ? 'Wartung' : 'Maintenance')
   return {
     ref: { kind: 'order', id: order.id },
     customerId: typeof order.customer === 'object' ? order.customer.id : order.customer,
     billing: order.maintenanceBilling,
-    name: `${name}${offer?.plan === 'plus' ? ' Plus' : ''} · ${order.number ?? order.id}`,
+    name: `${name} · ${order.number ?? order.id}`,
     locale,
     offer,
     canStart: maintenanceCanStart(order) && order.maintenanceBilling?.status !== 'canceled',

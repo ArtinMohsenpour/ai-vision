@@ -1,6 +1,6 @@
 import { ValidationError, type CollectionConfig } from 'payload'
 
-import { isAdmin, publishedOrAdmin } from '@/access'
+import { isAdmin } from '@/access'
 import { sectionsField } from '@/blocks/layouts'
 import { orderingTab } from '@/fields/ordering'
 import { rowLabel } from '@/fields/row-label'
@@ -24,12 +24,13 @@ export const Services: CollectionConfig = {
   admin: {
     group: ADMIN_GROUPS.pages,
     useAsTitle: 'title',
-    defaultColumns: ['title', 'slug', '_status', 'sortOrder'],
+    defaultColumns: ['title', 'slug', 'active', '_status', 'sortOrder'],
     description:
-      'Each service has its own page at /services/<slug> and appears in service cards. Save a draft while editing, then publish. Switch the language at the top.',
+      'Active, published services appear on the website. Publish changes to make them live. Switch the language at the top.',
   },
   access: {
-    read: publishedOrAdmin,
+    read: ({ req: { user } }) =>
+      user?.collection === 'users' || { _status: { equals: 'published' }, active: { equals: true } },
     create: isAdmin,
     update: isAdmin,
     delete: isAdmin,
@@ -45,6 +46,16 @@ export const Services: CollectionConfig = {
     slugField(
       'Shared by both languages: /services/<slug> and /en/services/<slug>. Avoid changing it after publishing.',
     ),
+    {
+      name: 'active',
+      label: 'Active on website',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: {
+        position: 'sidebar',
+        description: 'Turn off and publish to hide this service in both languages and pause new orders and quote requests.',
+      },
+    },
     {
       name: 'sortOrder',
       type: 'number',

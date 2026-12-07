@@ -340,8 +340,8 @@ const topics: Topic[] = [
       [
         ['Ist SEO bei einer neuen Website schon dabei?', 'Is SEO included in a new website?'],
         [
-          'Die Grundlagen ja: klare Struktur, Seitentitel, Beschreibungen und schnelle Ladezeiten. Wer gezielt sichtbarer werden möchte, etwa vor Ort oder in KI-Suchen, nutzt unser Angebot [SEO und KI-Suche](/services/seo-und-ki-suche).',
-          'The basics, yes: a clear structure, page titles, descriptions and fast loading. If you want to become more visible on purpose, for example locally or in AI search, see our [SEO and AI search](/services/seo-und-ki-suche) service.',
+          'Ja. Eine neue Website bekommt eine klare Struktur, Seitentitel, Beschreibungen und schnelle Ladezeiten.',
+          'Yes. A new website comes with a clear structure, page titles, descriptions and fast loading.',
         ],
       ],
       [

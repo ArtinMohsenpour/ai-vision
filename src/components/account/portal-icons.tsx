@@ -3,6 +3,7 @@ const iconPaths = {
   security: 'M12 22s7-3 7-10V6l-7-3-7 3v6c0 7 7 10 7 10Zm-3-10 2 2 4-4',
   verified: 'm6 12 4 4 8-8',
   arrow: 'm9 6 6 6-6 6',
+  chevronDown: 'm6 9 6 6 6-6',
   back: 'm11 5-7 7 7 7m-7-7h16',
   clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2',
   lock: 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 14v3',

@@ -76,20 +76,21 @@
     "projectOptions": "Wartung für dieses Projekt",
     "projectPlansLink": "Wartungspreise für meine Projekte ansehen",
     "withdraw": "Automatischen Start zurückziehen",
-    "standaloneIntro": "Wählen Sie ein Paket oder aktivieren Sie ein Paket, das Ihrem Konto zugewiesen wurde.",
+    "yourSubscriptions": "Ihre Abos",
     "monthlyTotal": "Monatssumme für laufende Verträge: {amount}",
     "availablePlans": "Verfügbare Wartungspakete",
     "choosePlan": "Dieses Paket wählen",
     "subscribe": "Wartung abonnieren",
     "noPlans": "Derzeit sind keine Wartungspakete verfügbar.",
     "renewalInvoice": "Wartungsrechnung · {title}",
+    "renewalProjectInvoice": "Abo-Rechnung · {title}",
     "renewalStatus": {
       "paid": "Bezahlt",
       "open": "Offen in Stripe",
       "void": "Storniert",
       "uncollectible": "Unbezahlt"
     },
-    "heading": "Wartungsverträge",
+    "heading": "Wartungs- und Hosting-Abos",
     "basic": "Wartung",
     "plus": "Wartung Plus",
     "monthly": "{amount} pro Monat",
@@ -97,16 +98,18 @@
     "renews": "Nächste Abrechnung: {date}",
     "ends": "Endet am {date}",
     "manage": "Wartung verwalten",
+    "manageSubscription": "Abo verwalten",
     "activate": "Weiter zu Stripe",
     "cancel": "Kündigung bestätigen",
     "portal": "Zahlungsmethoden und Rechnungen",
     "working": "Bitte warten …",
     "viewInvoice": "Letzte Stripe-Rechnung anzeigen",
     "reviewCancellation": "Wartung kündigen",
+    "cancelSubscription": "Abo kündigen",
     "consent": "Ich stimme zu, dass bis zu meiner Kündigung monatlich automatisch {amount} abgebucht werden. Stripe zeigt mir die erste Zahlung vor der Bestätigung an.",
     "billingTerms": "Die Wartung beginnt mit der Aktivierung. Die erste Zahlung gilt anteilig für den laufenden Monat. Danach rechnen wir jeweils am Monatsersten ab. Kündigen Sie mindestens 14 Kalendertage vor dem Monatsersten, um die nächste Abbuchung zu vermeiden. Es gilt Berliner Zeit.",
     "cutoff": "Damit die nächste Abbuchung entfällt, kündigen Sie vor dem {date} um 00:00 Uhr (Berliner Zeit).",
-    "confirmEnd": "Wenn Sie jetzt kündigen, endet die Wartung am {date}. Ab diesem Datum endet die automatische Abrechnung.",
+    "confirmEnd": "Wenn Sie jetzt kündigen, endet Ihr Abo am {date}. Ab diesem Datum endet die automatische Abrechnung.",
     "returning": "Stripe bestätigt Ihre Aktivierung. Laden Sie die Seite in einem Moment neu, um den aktuellen Status zu sehen.",
     "status": {
       "replacementWaiting": "Wartet auf das Ende des bisherigen Vertrags",
@@ -454,7 +457,8 @@
     "answers": "Ihre Angaben",
     "perMonthPrice": "{price} / Monat",
     "perYearPrice": "{price} / Jahr",
-    "recurringBilled": "Wird nach dem Start abgerechnet, nicht mit dieser Bestellung."
+    "recurringBilled": "Wird nach dem Start abgerechnet, nicht mit dieser Bestellung.",
+    "annualHostingBilled": "Für das Hosting erhalten Sie jedes Jahr eine separate Rechnung."
   },
   "Shop": {
     "pricingNavigation": "Abschnitte der Preisseite",
@@ -535,6 +539,11 @@
     "maintenancePlusTextNoHours": "Deckt alle Extras ab. Weitere Änderungen 80 € pro Stunde.",
     "perMonth": "{price} / Monat",
     "maintenanceAuthorization": "Die Wartung für {amount} pro Monat automatisch starten, sobald mein Projekt geliefert und vollständig bezahlt ist. Ich kann mit 14 Tagen Frist zum Monatswechsel kündigen.",
+    "hostingAuthorization": "Die automatische Zahlung für Hosting und Domain für {amount} pro Monat starten, sobald mein Projekt geliefert und vollständig bezahlt ist. Die erste Abbuchung erfolgt anteilig. Ich kann mit 14 Tagen Frist zum Monatswechsel kündigen.",
+    "combinedAuthorization": "Wartung und Hosting zusammen für {amount} pro Monat automatisch abbuchen, sobald mein Projekt geliefert und vollständig bezahlt ist. Die erste Abbuchung erfolgt anteilig. Ich kann mit 14 Tagen Frist zum Monatswechsel kündigen.",
+    "monthlySubscription": "Monatlicher Gesamtbetrag",
+    "monthlySubscriptionWithVat": "Monatlicher Gesamtbetrag (inkl. MwSt.)",
+    "annualHostingNote": "Für das Hosting erhalten Sie jedes Jahr eine separate Rechnung.",
     "maintenanceSummary": "{plan} ab dem Start",
     "stepProject": "Ihr Projekt",
     "stepProjectIntro": "Ein paar Fragen, damit der Preis zu Ihrer Situation passt.",
@@ -586,9 +595,10 @@
   },
   "Bills": {
     "orderBalance": "Restzahlung · {project}",
+    "orderPayment": "{kind} · {project}",
     "viewOrderBalance": "Zur Auftragszahlung",
     "title": "Ihre Zahlungen",
-    "intro": "Hier sehen und bezahlen Sie Ihre Zahlungsanforderungen.",
+    "intro": "Sehen Sie Ihre bisherigen Zahlungen ein und begleichen Sie offene Beträge.",
     "emptyGroups": {
       "open": "Keine offenen Zahlungen.",
       "history": "Ihre Zahlungshistorie ist noch leer."
@@ -596,6 +606,15 @@
     "groups": {
       "open": "Offene Zahlungen",
       "history": "Zahlungsverlauf"
+    },
+    "historyFilters": {
+      "year": "Jahr",
+      "month": "Monat",
+      "allYears": "Alle Jahre",
+      "allMonths": "Alle Monate",
+      "apply": "Filter anwenden",
+      "clear": "Filter zurücksetzen",
+      "empty": "Für diesen Zeitraum liegen keine Zahlungen vor."
     },
     "emptyTitle": "Noch keine Zahlungsanforderungen",
     "emptyBody": "Wenn wir Ihnen eine Zahlungsanforderung senden, zum Beispiel nach einem Angebot, finden Sie sie hier.",

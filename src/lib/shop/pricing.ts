@@ -89,10 +89,23 @@ export function chooseAnswers(config: OrderingConfig, answers: Answers): ChosenA
             price: answer.price,
             days: answer.days,
             recurring: answer.recurring,
+            ...(question.isHosting ? { isHosting: true } : {}),
           },
         ]
       : []
   })
+}
+
+/** Only explicitly configured hosting prices belong in the project subscription or annual bill. */
+export function hostingPrices(answers: OrderQuote['answers']) {
+  let monthly = 0
+  let yearly = 0
+  for (const { isHosting, recurring } of answers) {
+    if (!isHosting || !recurring) continue
+    if (recurring.interval === 'month') monthly += recurring.amount
+    else yearly += recurring.amount
+  }
+  return { monthly, yearly }
 }
 
 /** The maintenance plan from a URL or form value; anything unknown means none. */

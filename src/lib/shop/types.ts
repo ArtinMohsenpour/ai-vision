@@ -47,6 +47,7 @@ export type QuestionConfig = {
   id: string
   question: string
   active: boolean
+  isHosting?: boolean
   answers: AnswerConfig[]
 }
 
@@ -84,6 +85,7 @@ export type ChosenAnswer = {
   days: number
   /** Billed after launch; never part of the order total. */
   recurring: RecurringPrice | null
+  isHosting?: boolean
 }
 
 export type OrderQuote = {

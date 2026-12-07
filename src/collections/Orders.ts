@@ -428,6 +428,23 @@ export const Orders: CollectionConfig = {
               ],
             },
             {
+              type: 'row',
+              fields: [
+                {
+                  name: 'hostingMonthly',
+                  label: 'Monthly hosting and domain (net)',
+                  type: 'number',
+                  admin: { ...storedEuroAmount, description: 'Included in the project’s automatic monthly subscription.' },
+                },
+                {
+                  name: 'hostingYearly',
+                  label: 'Annual hosting and domain (net)',
+                  type: 'number',
+                  admin: { ...storedEuroAmount, description: 'Create a manual payment request under Shop → Bills for each year of service.' },
+                },
+              ],
+            },
+            {
               name: 'maintenanceBasicOffer',
               type: 'number',
               admin: {

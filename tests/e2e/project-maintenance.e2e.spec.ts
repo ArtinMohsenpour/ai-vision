@@ -5,7 +5,7 @@ import Stripe from 'stripe'
 import { linkFromMail } from '../helpers/mail'
 import { openOrderPage, shopFixture, websiteOrdering } from '../helpers/shop'
 
-test('checkout authorizes €70 CMS maintenance and starts it only once the paid project is delivered', async ({
+test('checkout starts one €85 hosting and CMS maintenance subscription only once the project is paid and delivered', async ({
   page,
   request,
 }) => {
@@ -41,6 +41,15 @@ test('checkout authorizes €70 CMS maintenance and starts it only once the paid
       ...fixture,
       maintenancePrice: 5000,
       maintenancePlusPrice: 20000,
+      questions: [{
+        question: 'Domain and hosting',
+        isHosting: true,
+        answers: [
+          { label: 'Use my own hosting' },
+          { label: 'Monthly hosting', recurringPrice: 1500, interval: 'month' },
+          { label: 'Yearly hosting', recurringPrice: 15000, interval: 'year' },
+        ],
+      }],
       extras: fixture.extras?.map((extra, index) => ({
         ...extra,
         maintenanceSurcharge: index ? 1000 : 2000,
@@ -55,8 +64,9 @@ test('checkout authorizes €70 CMS maintenance and starts it only once the paid
       page,
       `/en/services/${service.slug}/order?extras=${service.ordering!.extras![0].id}&maintenance=basic`,
     )
+    await page.getByRole('radio', { name: /Monthly hosting/ }).check()
     await page.getByRole('checkbox', { name: /I order as a business/ }).check()
-    await page.getByRole('checkbox', { name: /Start automatic maintenance at €70/ }).check()
+    await page.getByRole('checkbox', { name: /Start one automatic payment of €85/ }).check()
     await page.getByRole('button', { name: 'Continue to payment' }).click()
     await page.waitForURL(/^https:\/\/checkout\.stripe\.com\//, { timeout: 30_000 })
 
@@ -65,6 +75,7 @@ test('checkout authorizes €70 CMS maintenance and starts it only once the paid
     const [order] = (await orders()).docs
     expect(order.maintenanceBilling?.status).toBe('authorized')
     expect(order.snapshot.maintenanceBasicOffer).toBe(7000)
+    expect(order.snapshot.hostingMonthly).toBe(1500)
     const checkout = await stripe.checkout.sessions.retrieve(order.payments![0].checkoutSessionId!)
     stripeCustomer = checkout.customer as string
     expect(checkout.amount_total).toBe(55000)
@@ -130,12 +141,13 @@ test('checkout authorizes €70 CMS maintenance and starts it only once the paid
       )
       .toMatch(/^sub_/)
     const subscription = await stripe.subscriptions.retrieve(stripeSubscription!)
-    expect(subscription.items.data[0].price.unit_amount).toBe(7000)
+    expect(subscription.items.data).toHaveLength(1)
+    expect(subscription.items.data[0].price.unit_amount).toBe(8500)
     expect(subscription.status).toBe('active')
     await page.getByRole('link', { name: 'My Projects' }).click()
     await expect(page).toHaveURL(/\/account\/projects$/)
-    await expect(page.getByRole('region', { name: 'Maintenance', exact: true })).toContainText(
-      '€70 per month',
+    await expect(page.getByRole('region', { name: 'Maintenance + Hosting and domain', exact: true })).toContainText(
+      '€85 per month',
     )
 
     const later = await payload.create({
@@ -181,6 +193,35 @@ test('checkout authorizes €70 CMS maintenance and starts it only once the paid
     )
     expect(lateCheckout.metadata?.maintenanceOrder).toBe(String(later.id))
     await stripe.checkout.sessions.expire(lateCheckout.id)
+
+    const hostingOnly = await payload.create({
+      collection: 'orders',
+      context: { shopSystem: true },
+      data: {
+        customer: customer.id,
+        locale: 'en',
+        status: 'delivered',
+        manualPayments: [{ amount: 20000, date: new Date().toISOString(), method: 'bank_transfer' }],
+        snapshot: { serviceTitle: 'Hosting-only project', total: 20000, vatRate: 0, hostingMonthly: 1500 },
+      },
+    })
+    await page.goto('/en/account/payments')
+    const hosting = page.getByRole('region', { name: 'Hosting and domain', exact: true })
+    await expect(hosting).toContainText('€15 per month')
+    await hosting.getByRole('link', { name: 'Manage subscription' }).click()
+    await hosting.getByRole('checkbox').check()
+    await hosting.getByRole('button', { name: 'Continue to Stripe' }).click()
+    await page.waitForURL(/^https:\/\/checkout\.stripe\.com\//)
+    const hostingOrder = await payload.findByID({ collection: 'orders', id: hostingOnly.id, depth: 0 })
+    const hostingCheckout = await stripe.checkout.sessions.retrieve(hostingOrder.maintenanceBilling!.sessionId!, {
+      expand: ['line_items'],
+    })
+    expect(hostingCheckout.mode).toBe('subscription')
+    expect(hostingCheckout.line_items?.data[0]?.price).toMatchObject({
+      unit_amount: 1500,
+      recurring: { interval: 'month' },
+    })
+    await stripe.checkout.sessions.expire(hostingCheckout.id)
   } finally {
     if (stripeSubscription) await stripe.subscriptions.cancel(stripeSubscription)
     if (stripeCustomer) await stripe.customers.del(stripeCustomer)
