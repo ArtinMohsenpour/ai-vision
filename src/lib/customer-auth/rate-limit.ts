@@ -13,6 +13,7 @@ export async function allowAuthRequest(
     | 'account-security'
     | 'account-profile'
     | 'checkout'
+    | 'discount-code'
     | 'quote-request'
     | 'contact',
   headers: Headers,
@@ -31,6 +32,7 @@ export async function allowAuthRequest(
     'account-security': [10, 900],
     'account-profile': [20, 300],
     checkout: [10, 900],
+    'discount-code': [20, 900],
     'quote-request': [5, 3600],
     contact: [4, 900],
   } as const

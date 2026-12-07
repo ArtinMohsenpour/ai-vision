@@ -458,7 +458,8 @@
     "perMonthPrice": "{price} / Monat",
     "perYearPrice": "{price} / Jahr",
     "recurringBilled": "Wird nach dem Start abgerechnet, nicht mit dieser Bestellung.",
-    "annualHostingBilled": "Für das Hosting erhalten Sie jedes Jahr eine separate Rechnung."
+    "annualHostingBilled": "Für das Hosting erhalten Sie jedes Jahr eine separate Rechnung.",
+    "discount": "Rabatt {code} (−{percent} %)"
   },
   "Shop": {
     "pricingNavigation": "Abschnitte der Preisseite",
@@ -502,7 +503,11 @@
       "rateLimited": "Zu viele Versuche. Versuchen Sie es in ein paar Minuten erneut.",
       "unavailable": "Die Zahlung ist gerade nicht verfügbar. Versuchen Sie es später erneut oder kontaktieren Sie uns.",
       "notFound": "Diese Bestellung wurde nicht gefunden.",
-      "nothingDue": "Für diese Bestellung ist gerade nichts fällig."
+      "nothingDue": "Für diese Bestellung ist gerade nichts fällig.",
+      "discountInvalid": "Diesen Rabattcode gibt es nicht oder er ist nicht mehr aktiv.",
+      "discountNotStarted": "Dieser Rabattcode gilt noch nicht.",
+      "discountExpired": "Dieser Rabattcode ist abgelaufen.",
+      "discountUsed": "Dieser Rabattcode wurde bereits verwendet."
     },
     "signInTitle": "Zum Bestellen anmelden",
     "signInBody": "Ihre Auswahl ist gespeichert. Melden Sie sich an oder erstellen Sie ein kostenloses Geschäftskonto – danach geht es direkt hierher zurück zur Zahlung.",
@@ -552,7 +557,15 @@
     "answerQuestionsFirst": "Bitte beantworten Sie zuerst die Fragen in Schritt 1.",
     "questionMissing": "Bitte wählen Sie eine Antwort.",
     "afterLaunch": "Nach dem Start",
-    "afterLaunchNote": "Wird nach dem Start abgerechnet, nicht jetzt."
+    "afterLaunchNote": "Wird nach dem Start abgerechnet, nicht jetzt.",
+    "discountTitle": "Rabattcode",
+    "discountPlaceholder": "z. B. SOMMER10",
+    "discountApply": "Einlösen",
+    "discountChecking": "Wird geprüft …",
+    "discountRemove": "Entfernen",
+    "discountLine": "Rabatt {code} (−{percent} %)",
+    "discountNote": "{percent} % auf den einmaligen Preis. Wartung und Hosting sind ausgenommen.",
+    "discountCapNote": "{percent} % auf den einmaligen Preis, höchstens {amount}. Wartung und Hosting sind ausgenommen."
   },
   "QuoteRequests": {
     "projects": "Projekte aus Anfragen",
@@ -669,7 +682,8 @@
     "errors": {
       "notFound": "Diese Zahlungsanforderung wurde nicht gefunden.",
       "nothingDue": "Für diese Zahlungsanforderung ist gerade nichts fällig."
-    }
+    },
+    "discount": "Rabatt {code} (−{percent} %)"
   },
   "Quote": {
     "title": "Angebot anfragen",

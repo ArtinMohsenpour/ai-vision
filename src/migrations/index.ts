@@ -33,6 +33,7 @@ import * as migration_20261202_112028_service_visibility from './20261202_112028
 import * as migration_20261202_120000_e_invoice_pricing from './20261202_120000_e_invoice_pricing';
 import * as migration_20261202_130000_service_language_and_theme_extras from './20261202_130000_service_language_and_theme_extras';
 import * as migration_20261202_140000_project_hosting_billing from './20261202_140000_project_hosting_billing';
+import * as migration_20261207_155518_discount_codes from './20261207_155518_discount_codes';
 
 export const migrations = [
   {
@@ -209,5 +210,10 @@ export const migrations = [
     up: migration_20261202_140000_project_hosting_billing.up,
     down: migration_20261202_140000_project_hosting_billing.down,
     name: '20261202_140000_project_hosting_billing',
+  },
+  {
+    up: migration_20261207_155518_discount_codes.up,
+    down: migration_20261207_155518_discount_codes.down,
+    name: '20261207_155518_discount_codes'
   },
 ];

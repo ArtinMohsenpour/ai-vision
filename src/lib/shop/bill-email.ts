@@ -3,7 +3,7 @@ import type { Payload } from 'payload'
 import { localizedPath } from '@/i18n/routing'
 import { accountOrigin } from '@/lib/customer-auth/email'
 import type { Bill, Customer, QuoteRequest } from '@/payload-types'
-import { billCharge } from './bill-pricing'
+import { billCharge, billDiscount } from './bill-pricing'
 import { readShopSettings, vatRateOf } from './config'
 import { customerAddress, escapeHtml } from './email'
 import { billLabels } from './labels'
@@ -35,7 +35,8 @@ const localeOf = (bill: Bill): 'de' | 'en' => (bill.locale === 'en' ? 'en' : 'de
 function billItems(bill: Bill, locale: 'de' | 'en') {
   const euros = (cents: number) => formatEuros(cents, locale)
   const vatRate = vatRateOf(String(bill.vatRate ?? 0))
-  const rows = billCharge(
+  const labels = billLabels(locale, vatRate)
+  const charged = billCharge(
     {
       number: bill.number ?? `#${bill.id}`,
       lines: bill.lines.map((line) => ({ ...line, lineTotal: line.lineTotal ?? 0 })),
@@ -46,8 +47,10 @@ function billItems(bill: Bill, locale: 'de' | 'en') {
       amountPaid: 0,
       balanceDue: bill.total ?? 0,
     },
-    billLabels(locale, vatRate),
+    labels,
   )
+  const discount = billDiscount({ amountPaid: 0, discount: bill.discount }, labels)
+  const rows = discount ? [...charged, { name: discount.name, amount: -discount.amount }] : charged
   const total = `${locale === 'de' ? 'Gesamt' : 'Total'}: ${euros(bill.total ?? 0)}`
   const list = rows.map(({ name, amount }) => `<li>${escapeHtml(name)}: ${euros(amount)}</li>`)
   return {

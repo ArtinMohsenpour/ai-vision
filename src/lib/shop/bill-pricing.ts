@@ -1,7 +1,8 @@
 import type { Bill } from '@/payload-types'
+import { discountAmount, type DiscountTerms } from './discount'
 import type { BillLabels } from './labels'
 import { vatFor } from './pricing'
-import type { VatRate } from './types'
+import type { AppliedDiscount, ChargeDiscount, VatRate } from './types'
 
 const MAX_HOURS = 1000
 
@@ -41,15 +42,30 @@ export function lineTotal(line: BillLineInput): number {
   return Math.round(hours * hourlyRate)
 }
 
-/** Line totals, subtotal, VAT (summed per line, half up) and total of a bill. */
+/**
+ * Line totals, subtotal, discount, VAT (summed per line, half up; the discount counts as one
+ * negative line) and total of a bill. A discount code comes off the net subtotal.
+ */
 export function billTotals(
   lines: BillLineInput[],
   vatRate: VatRate,
-): { lineTotals: number[]; subtotal: number; vat: number; total: number } {
+  discountTerms: DiscountTerms | null = null,
+): {
+  lineTotals: number[]
+  subtotal: number
+  discount: AppliedDiscount | null
+  vat: number
+  total: number
+} {
   const lineTotals = lines.map(lineTotal)
   const subtotal = lineTotals.reduce((sum, value) => sum + value, 0)
-  const vat = lineTotals.reduce((sum, value) => sum + vatFor(value, vatRate), 0)
-  return { lineTotals, subtotal, vat, total: subtotal + vat }
+  const discount = discountTerms
+    ? { ...discountTerms, amount: discountAmount(subtotal, discountTerms) }
+    : null
+  const off = discount?.amount ?? 0
+  const vat =
+    lineTotals.reduce((sum, value) => sum + vatFor(value, vatRate), 0) - vatFor(off, vatRate)
+  return { lineTotals, subtotal, discount, vat, total: subtotal - off + vat }
 }
 
 /** Reverse charge bills carry no VAT. */
@@ -82,4 +98,17 @@ export function billCharge(
   }))
   if (bill.vat > 0) charge.push({ name: labels.vatLabel, amount: bill.vat })
   return charge
+}
+
+/**
+ * The discount Stripe takes off a bill's lines (a one-time coupon), only while nothing is paid:
+ * once partly paid, the one "Remaining amount" line already includes it.
+ */
+export function billDiscount(
+  bill: { amountPaid: number; discount?: { code?: string | null; amount?: number | null } | null },
+  labels: BillLabels,
+): ChargeDiscount | null {
+  const amount = bill.discount?.amount ?? 0
+  if (bill.amountPaid > 0 || amount <= 0) return null
+  return { name: `${labels.discountLabel} ${bill.discount?.code ?? ''}`.trim(), amount }
 }

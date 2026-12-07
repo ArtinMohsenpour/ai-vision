@@ -27,6 +27,7 @@ const names = {
   vatLabel: 'VAT 19%',
   depositLabel: 'Deposit',
   balanceLabel: 'Remaining balance',
+  discountLabel: 'Discount code',
 }
 
 const config: OrderingConfig = {
@@ -231,6 +232,7 @@ describe('shop pricing', () => {
     expect(chargeFor(quote, 'balance', names, 45815)).toEqual({
       label: 'balance',
       lines: [{ name: 'Remaining balance · R-2026-0001', amount: 45815 }],
+      discount: null,
       total: 45815,
     })
   })

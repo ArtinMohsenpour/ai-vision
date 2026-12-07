@@ -6,6 +6,7 @@ import {
   type CollectionBeforeDeleteHook,
   type CollectionBeforeValidateHook,
   type Payload,
+  type PayloadRequest,
 } from 'payload'
 
 import type { Bill } from '@/payload-types'
@@ -13,6 +14,15 @@ import { lockBill } from './bill-lock'
 import { BillLineError, billTotals, billVatRate, lineTotal } from './bill-pricing'
 import { billHasPaymentActivity, STRIPE_MINIMUM } from './bill-visibility'
 import { readShopSettings } from './config'
+import type { DiscountTerms } from './discount'
+import {
+  billProblemMessage,
+  dateProblem,
+  lockDiscountCode,
+  termsOf,
+  usedBy,
+  type DiscountProblem,
+} from './discount-codes'
 import { deferAfterCommit } from './defer'
 import { documentNumber } from './numbering'
 import { paymentState } from './payment-state'
@@ -58,6 +68,8 @@ const CONTENT_FIELDS = [
   'title',
   'description',
   'lines',
+  'discountCode',
+  'discount',
   'vatMode',
   'subtotal',
   'vatRate',
@@ -93,11 +105,47 @@ function validLineTotal(line: Line): number | null {
  * Totals of a draft. Payload validates fields after this hook, so an incomplete line gets no line
  * total and is left out of the sums here; field validation reports it to the admin.
  */
-function draftTotals(lines: readonly Line[], vatRate: VatRate) {
+function draftTotals(lines: readonly Line[], vatRate: VatRate, terms: DiscountTerms | null) {
   const lineTotals = lines.map(validLineTotal)
   const valid = lines.filter((_, index) => lineTotals[index] !== null)
-  const { subtotal, vat, total } = billTotals(valid, vatRate)
-  return { lineTotals, subtotal, vat, total }
+  const { subtotal, discount, vat, total } = billTotals(valid, vatRate, terms)
+  return { lineTotals, subtotal, discount, vat, total }
+}
+
+/**
+ * The terms of the discount code chosen on a draft, checked now: switched off, ended or (single
+ * use) held by an order or another sent bill refuses the save. A code that starts later may wait
+ * on a draft, not on a sent bill. Sending holds the code's lock, so two bills never both take it.
+ */
+async function draftDiscount(
+  req: PayloadRequest,
+  codeId: number | null,
+  billId: number | undefined,
+  sending: boolean,
+): Promise<DiscountTerms | null> {
+  if (codeId === null) return null
+  if (sending) await lockDiscountCode(req, codeId)
+  const code = await req.payload.findByID({
+    collection: 'discount-codes',
+    id: codeId,
+    depth: 0,
+    overrideAccess: true,
+    disableErrors: true,
+    req,
+  })
+  const now = new Date()
+  let problem: DiscountProblem | null = dateProblem(code, now)
+  if (problem === 'notStarted' && !sending) problem = null
+  if (!problem && code?.usage === 'single') {
+    const holders = await usedBy(req.payload, code.id, now, { billId }, req)
+    if (holders.orders.length || holders.bills.length) problem = 'used'
+  }
+  if (problem || !code)
+    throw refuse(
+      'discountCode',
+      billProblemMessage(problem ?? 'invalid', code?.code ?? `#${codeId}`),
+    )
+  return termsOf(code)
 }
 
 function assertSendable(lines: readonly Line[], total: number) {
@@ -195,9 +243,22 @@ export const billBeforeChange: CollectionBeforeChangeHook<Bill> = async ({
     const { vatRate: shopRate } = await readShopSettings(req.payload)
     const vatRate = billVatRate(data.vatMode ?? 'shop', shopRate)
     const lines = data.lines ?? []
-    const { lineTotals, subtotal, vat, total } = draftTotals(lines, vatRate)
+    const codeId = relationId(
+      data.discountCode === undefined ? stored?.discountCode : data.discountCode,
+    )
+    const terms = await draftDiscount(req, codeId, stored?.id, to === 'sent')
+    const { lineTotals, subtotal, discount, vat, total } = draftTotals(lines, vatRate, terms)
     data.lines = lines.map((line, index) => ({ ...line, lineTotal: lineTotals[index] }))
     Object.assign(data, { subtotal, vatRate, vat, total })
+    data.discountCode = codeId
+    data.discount = discount
+      ? {
+          code: discount.code,
+          percent: discount.percent,
+          maxAmount: discount.maxAmount,
+          amount: discount.amount,
+        }
+      : { code: null, percent: null, maxAmount: null, amount: 0 }
     if (to === 'sent') {
       // Reverse charge replaces the 19 % the shop would charge; a small business charges none.
       if (data.vatMode === 'reverse_charge' && shopRate === 0)

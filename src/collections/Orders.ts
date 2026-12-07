@@ -39,6 +39,7 @@ const SYSTEM_FIELDS = [
   'termsAcceptedAt',
   'maintenanceBilling',
   'projectLabel',
+  'discountCode',
 ] as const
 
 const keepSystemFieldsAndDerivePayments: CollectionBeforeChangeHook = async ({
@@ -388,6 +389,37 @@ export const Orders: CollectionConfig = {
                 },
               ],
             },
+            {
+              name: 'discount',
+              label: 'Discount code',
+              type: 'group',
+              admin: {
+                condition: (_, siblingData) => Boolean(siblingData?.discount?.code),
+                description:
+                  'Taken off the net subtotal before VAT and the deposit. Maintenance and hosting are never discounted.',
+              },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'code', type: 'text' },
+                    { name: 'percent', label: 'Discount (%)', type: 'number' },
+                    {
+                      name: 'maxAmount',
+                      label: 'Limit (net)',
+                      type: 'number',
+                      admin: storedEuroAmount,
+                    },
+                    {
+                      name: 'amount',
+                      label: 'Discount (net)',
+                      type: 'number',
+                      admin: storedEuroAmount,
+                    },
+                  ],
+                },
+              ],
+            },
             { name: 'deliveryDays', label: 'Total delivery (days)', type: 'number' },
             {
               name: 'answers',
@@ -487,6 +519,18 @@ export const Orders: CollectionConfig = {
               ],
             },
           ],
+        },
+        {
+          name: 'discountCode',
+          label: 'Discount code used',
+          type: 'relationship',
+          relationTo: 'discount-codes',
+          index: true,
+          access: { read: isAdminField },
+          admin: {
+            ...readOnly,
+            condition: (data) => Boolean(data?.discountCode),
+          },
         },
       ],
     },

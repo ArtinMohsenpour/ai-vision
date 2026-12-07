@@ -3,7 +3,7 @@ import { authTransaction } from '@/lib/customer-auth/transaction'
 import { lockBill } from './bill-lock'
 import { localizedPath } from '@/i18n/routing'
 import type { Bill, Customer } from '@/payload-types'
-import { billCharge } from './bill-pricing'
+import { billCharge, billDiscount } from './bill-pricing'
 import { billPayable } from './bill-visibility'
 import {
   SESSION_SECONDS,
@@ -93,6 +93,7 @@ async function checkoutLockedBill(
   if (reusable?.checkoutUrl) return { url: reusable.checkoutUrl }
 
   const vatRate = vatRateOf(String(bill.vatRate ?? 0))
+  const labels = billLabels(input.locale, vatRate)
   const lines = billCharge(
     {
       number: bill.number ?? `#${bill.id}`,
@@ -103,9 +104,13 @@ async function checkoutLockedBill(
       amountPaid: bill.amountPaid ?? 0,
       balanceDue,
     },
-    billLabels(input.locale, vatRate),
+    labels,
   )
-  const amount = lines.reduce((sum, line) => sum + line.amount, 0)
+  const discount = billDiscount(
+    { amountPaid: bill.amountPaid ?? 0, discount: bill.discount },
+    labels,
+  )
+  const amount = lines.reduce((sum, line) => sum + line.amount, 0) - (discount?.amount ?? 0)
   if (amount !== balanceDue)
     throw new Error(`Bill ${bill.id}: Stripe lines sum to ${amount}, balance due is ${balanceDue}`)
 
@@ -119,6 +124,7 @@ async function checkoutLockedBill(
     {
       stripeCustomerId,
       lines,
+      discount,
       reference: { type: 'bill', id: bill.id },
       kind: 'bill',
       locale: input.locale,

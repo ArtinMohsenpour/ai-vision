@@ -596,6 +596,7 @@ export interface Config {
     orders: Order;
     'quote-requests': QuoteRequest;
     bills: Bill;
+    'discount-codes': DiscountCode;
     'maintenance-plans': MaintenancePlan;
     'maintenance-enrollments': MaintenanceEnrollment;
     'form-submissions': FormSubmission;
@@ -615,6 +616,10 @@ export interface Config {
       bills: 'bills';
       maintenanceOffers: 'maintenance-enrollments';
     };
+    'discount-codes': {
+      orders: 'orders';
+      bills: 'bills';
+    };
   };
   collectionsSelect: {
     services: ServicesSelect<false> | ServicesSelect<true>;
@@ -623,6 +628,7 @@ export interface Config {
     orders: OrdersSelect<false> | OrdersSelect<true>;
     'quote-requests': QuoteRequestsSelect<false> | QuoteRequestsSelect<true>;
     bills: BillsSelect<false> | BillsSelect<true>;
+    'discount-codes': DiscountCodesSelect<false> | DiscountCodesSelect<true>;
     'maintenance-plans': MaintenancePlansSelect<false> | MaintenancePlansSelect<true>;
     'maintenance-enrollments': MaintenanceEnrollmentsSelect<false> | MaintenanceEnrollmentsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -1269,6 +1275,16 @@ export interface Bill {
     id?: string | null;
   }[];
   /**
+   * Optional. Takes the code’s percentage off the net total, up to its limit. Checked again when you save and when you send the bill.
+   */
+  discountCode?: (number | null) | DiscountCode;
+  discount?: {
+    code?: string | null;
+    percent?: number | null;
+    maxAmount?: number | null;
+    amount?: number | null;
+  };
+  /**
    * Applies to every line on this bill. Sending fixes the rate and amounts.
    */
   vatMode: 'shop' | 'standard' | 'zero' | 'reverse_charge';
@@ -1344,6 +1360,63 @@ export interface Bill {
   createdAt: string;
 }
 /**
+ * Percentage discounts (at most 50 %) for online orders and bills. Customers enter a code on the order page; you choose one on a bill. Maintenance plans are never discounted.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "discount-codes".
+ */
+export interface DiscountCode {
+  id: number;
+  /**
+   * What the customer types. Saved in capitals; customers may type any case.
+   */
+  code: string;
+  /**
+   * 1–50 % of the net price.
+   */
+  percent: number;
+  /**
+   * Optional. For example 50 % but at most 300 €. Empty means no limit.
+   */
+  maxDiscount?: number | null;
+  /**
+   * One use: the first paid order or sent bill uses it up. An order holds the code while its payment page is open.
+   */
+  usage: 'single' | 'unlimited';
+  /**
+   * From the start of this day (Berlin time).
+   */
+  startsAt: string;
+  /**
+   * Until the end of this day (Berlin time).
+   */
+  endsAt: string;
+  /**
+   * Who the code is for or where it was published. Only you see it.
+   */
+  note?: string | null;
+  /**
+   * Switch off to stop the code before its end date.
+   */
+  active?: boolean | null;
+  /**
+   * Off, Scheduled, Running, Ended or Used.
+   */
+  status?: string | null;
+  orders?: {
+    docs?: (number | Order)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  bills?: {
+    docs?: (number | Bill)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Created when a customer starts checkout. Payments are confirmed by Stripe. Edit the work status, request the remaining balance, record bank transfers and keep notes.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1406,6 +1479,15 @@ export interface Order {
     total: number;
     depositPercent?: number | null;
     depositNet?: number | null;
+    /**
+     * Taken off the net subtotal before VAT and the deposit. Maintenance and hosting are never discounted.
+     */
+    discount?: {
+      code?: string | null;
+      percent?: number | null;
+      maxAmount?: number | null;
+      amount?: number | null;
+    };
     deliveryDays?: number | null;
     /**
      * Answers to the order questions. One-off prices are part of this order; recurring prices are billed after launch.
@@ -1446,6 +1528,7 @@ export interface Order {
     maintenanceMonthly?: number | null;
     maintenancePlusHours?: number | null;
   };
+  discountCode?: (number | null) | DiscountCode;
   /**
    * Subscription and latest renewal status synchronized from Stripe.
    */
@@ -1663,6 +1746,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'bills';
         value: number | Bill;
+      } | null)
+    | ({
+        relationTo: 'discount-codes';
+        value: number | DiscountCode;
       } | null)
     | ({
         relationTo: 'maintenance-plans';
@@ -1975,6 +2062,14 @@ export interface OrdersSelect<T extends boolean = true> {
         total?: T;
         depositPercent?: T;
         depositNet?: T;
+        discount?:
+          | T
+          | {
+              code?: T;
+              percent?: T;
+              maxAmount?: T;
+              amount?: T;
+            };
         deliveryDays?: T;
         answers?:
           | T
@@ -1997,6 +2092,7 @@ export interface OrdersSelect<T extends boolean = true> {
         maintenanceMonthly?: T;
         maintenancePlusHours?: T;
       };
+  discountCode?: T;
   maintenanceBilling?:
     | T
     | {
@@ -2102,6 +2198,15 @@ export interface BillsSelect<T extends boolean = true> {
         lineTotal?: T;
         id?: T;
       };
+  discountCode?: T;
+  discount?:
+    | T
+    | {
+        code?: T;
+        percent?: T;
+        maxAmount?: T;
+        amount?: T;
+      };
   vatMode?: T;
   subtotal?: T;
   vatRate?: T;
@@ -2152,6 +2257,25 @@ export interface BillsSelect<T extends boolean = true> {
   adminNotes?: T;
   status?: T;
   paymentStatus?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "discount-codes_select".
+ */
+export interface DiscountCodesSelect<T extends boolean = true> {
+  code?: T;
+  percent?: T;
+  maxDiscount?: T;
+  usage?: T;
+  startsAt?: T;
+  endsAt?: T;
+  note?: T;
+  active?: T;
+  status?: T;
+  orders?: T;
+  bills?: T;
   updatedAt?: T;
   createdAt?: T;
 }

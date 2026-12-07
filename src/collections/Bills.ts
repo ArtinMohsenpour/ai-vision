@@ -237,6 +237,31 @@ export const Bills: CollectionConfig = {
           ],
         },
         {
+          name: 'discountCode',
+          label: 'Discount code',
+          type: 'relationship',
+          relationTo: 'discount-codes',
+          index: true,
+          access: { ...lockedOnceSent, read: isAdminField },
+          hooks: onDuplicate(() => null),
+          filterOptions: { active: { equals: true } },
+          admin: {
+            description:
+              'Optional. Takes the code’s percentage off the net total, up to its limit. Checked again when you save and when you send the bill.',
+          },
+        },
+        {
+          name: 'discount',
+          type: 'group',
+          admin: { hidden: true },
+          fields: [
+            { name: 'code', type: 'text' },
+            { name: 'percent', type: 'number' },
+            { name: 'maxAmount', type: 'number' },
+            { name: 'amount', type: 'number', defaultValue: 0 },
+          ],
+        },
+        {
           name: 'vatMode',
           label: 'VAT',
           type: 'select',

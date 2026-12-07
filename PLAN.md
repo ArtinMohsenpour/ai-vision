@@ -80,6 +80,7 @@ Page sections are blocks (full width, two columns, three columns) stored as JSON
 | `bills`            | Number (`Z-<year>-<id>`), customer, optional quote request, title, description, lines (hourly: hours × rate, or fixed amount), VAT mode (shop or reverse charge), totals in cents, status (`draft` · `sent` locked · `cancelled`), invoice number from the invoicing tool, payments (Stripe and manual), payment status, admin notes*. Website name: Zahlungsanforderung / Payment request. Customers read their own once sent; versions on |
 | `subscriptions`    | Customer, Stripe subscription ID, items, status, current period end. Updated only by webhooks                                                                                                                                                                                        |
 | `grants`           | Customer, granted package or add-on or credit, reason, valid until, created by                                                                                                                                                                                                       |
+| `discount-codes`   | Code (unique, capitals), percent (1–50, enforced by field validation, a server hook and a database CHECK), optional maximum discount (net cents), usage (`single`: one order or bill in total · `unlimited`), valid from/until (Berlin days), active. Admin only. Applied to orders (customer enters it on the order page) and bills (admin chooses it on a draft); never to maintenance or recurring prices. See `docs/shop.md` |
 | `stripe-events`    | Event ID (unique), type, processed at. Hidden from the admin menu                                                                                                                                                                                                                    |
 | `users` (auth)     | Email, password, first name, last name. Admin only                                                                                                                                                                                                                                                    |
 
@@ -119,6 +120,7 @@ Rules:
 
 - The redirect back from Stripe never marks anything paid.
 - Price changes never alter existing orders.
+- Discount codes come off the net subtotal before VAT and the deposit, are checked and priced only on the server, and reach Stripe as a one-time coupon. Orders and bills keep a snapshot of the code's terms.
 - Stripe stays in test mode until launch.
 
 ## 6. Customer account pages (website)

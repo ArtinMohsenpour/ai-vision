@@ -115,6 +115,17 @@ export async function PortalOrder({
             <dd className="tabular-nums">{euros(extra.price)}</dd>
           </div>
         ))}
+        {(snapshot.discount?.amount ?? 0) > 0 && (
+          <div data-order-discount="" className="flex justify-between gap-4 text-primary">
+            <dt>
+              {t('discount', {
+                code: snapshot.discount?.code ?? '',
+                percent: snapshot.discount?.percent ?? 0,
+              })}
+            </dt>
+            <dd className="tabular-nums">−{euros(snapshot.discount?.amount)}</dd>
+          </div>
+        )}
         {(snapshot.vat ?? 0) > 0 && (
           <div className="flex justify-between gap-4 text-muted">
             <dt>{t('vat', { rate: snapshot.vatRate ?? 0 })}</dt>

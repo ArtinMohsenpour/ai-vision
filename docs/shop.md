@@ -82,6 +82,29 @@ Paying: `/account/payments/<id>` shows **Pay €X** with the AGB checkbox while 
 
 The note under the totals follows the bill's own VAT, which is frozen when it is sent: the **Price note** from Shop settings while the shop still charges that rate, otherwise a fixed text for the bill's rate ("No VAT charged (small business, § 19 UStG)." or "All prices net plus 19% VAT."); reverse charge bills keep the reverse-charge note. A cancelled bill says it is cancelled; if money arrived on it anyway, the page and the "Payment received" email tell the customer it will be refunded.
 
+## Discount codes
+
+**Shop → Discount codes** holds percentage discounts for online orders and bills. Maintenance plans, hosting and other recurring prices are never discounted.
+
+| Field | Rule |
+| --- | --- |
+| Code | 3–24 letters, digits, `-` or `_`; saved in capitals, customers may type any case. Unique. |
+| Discount (%) | A whole number from 1 to 50. More is refused by the admin form, by the server on every write (also scripts and the API) and by a database CHECK constraint. |
+| Maximum discount (net) | Optional cap in euros, e.g. 50 % but at most 300 €. |
+| Usage | **One use in total** or **Unlimited until the end date**. |
+| Valid from / until | Required. From the start of the first day to the end of the last day, Berlin time. |
+| Active | Switch off to stop a code early. |
+
+The sidebar **Status** shows Off, Scheduled, Running, Ended or Used; **Orders with this code** and **Bills with this code** list where it went. A code linked to an order or bill can't be deleted (switch it off instead).
+
+How a discount is calculated: the percentage of the **net subtotal** (base, one-off answers and extras, or a bill's lines), rounded to whole cents and capped at the maximum. VAT is charged on the discounted amount (rounded per line; the discount counts as one negative line) and a deposit is taken from the discounted amount. Stripe shows the lines at list price, the VAT line, and the discount as a one-time coupon named "Rabattcode CODE" / "Discount code CODE", so it charges exactly our total. Deposit and balance payments already contain the discount and carry no coupon.
+
+- **Order page.** The order summary has a **Discount code** field. **Apply** checks the code on the server (rate-limited) and shows the discount line; the code stays in the URL (`?code=`) through sign-in and Stripe's back button. Checkout checks the code again, prices it on the server and saves it on the order (`discountCode` and `snapshot.discount`: code, percent, limit, amount). The customer's order page and the payment emails list it.
+- **Bills.** Choose a code under **Line items and totals → Discount code** on a draft. Saving checks it (a code that starts later may wait on a draft); sending checks it again, and from then on code and amounts are locked with the rest of the bill. The bill totals box previews the discount. Duplicating a bill drops the code.
+- **One use in total.** An order holds the code from checkout until its Stripe page expires unpaid (then it is free again); a paid, pending or bank-transfer order keeps it for good, even if refunded. A sent bill holds it, a cancelled unpaid bill frees it. Checkouts and bill sends take a database lock on the code, so two can never both get it. A customer who comes back from Stripe and checks out again with the same code may: their earlier payment page is closed first.
+
+Code: `src/collections/DiscountCodes.ts`, `src/lib/shop/discount.ts` (rules and amounts, shared with the order page), `src/lib/shop/discount-codes.ts` (lookups, use, lock), `checkout.ts`, `bill-lifecycle.ts`, `src/components/shop/order-configurator.tsx`, `src/components/admin/bill-summary-view.tsx`. Tests: `tests/int/discount-codes.int.spec.ts`.
+
 ## What customers see
 
 - `/pricing`: the **Pricing table** content item (`docs/cms.md`): every service with ordering open (and quote services) with its "from" price, delivery time, deposit, included points and extras. A single orderable service is shown as one wide featured card. "Included in every order" starts collapsed on every card and slides open on click (`Collapsible` in `src/components/site/collapsible.tsx`, the same animation as the FAQ). Editor cards (maintenance, custom project) follow, then a row of guarantees. The VAT wording ("no VAT added (§19 UStG)" or "plus 19% VAT") follows **Shop settings → VAT**. If the page has no Pricing table item, the table appears under the heading, so prices are never missing. Code: `src/components/shop/pricing-table.tsx`.

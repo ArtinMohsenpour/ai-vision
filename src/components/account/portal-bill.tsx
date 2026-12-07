@@ -125,6 +125,17 @@ export async function PortalBill({
               <dt>{t('subtotal')}</dt>
               <dd>{euros(bill.subtotal)}</dd>
             </div>
+            {(bill.discount?.amount ?? 0) > 0 && (
+              <div data-bill-discount="">
+                <dt>
+                  {t('discount', {
+                    code: bill.discount?.code ?? '',
+                    percent: bill.discount?.percent ?? 0,
+                  })}
+                </dt>
+                <dd>−{euros(bill.discount?.amount)}</dd>
+              </div>
+            )}
             {(bill.vat ?? 0) > 0 && (
               <div>
                 <dt>{t('vat', { rate: bill.vatRate ?? 0 })}</dt>

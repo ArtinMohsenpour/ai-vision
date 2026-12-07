@@ -1,11 +1,13 @@
 import Stripe from 'stripe'
 
-import type { CheckoutReference, PaymentKind } from './types'
+import type { ChargeDiscount, CheckoutReference, PaymentKind } from './types'
 
 export type CheckoutSessionInput = {
   stripeCustomerId: string
   saveForMaintenance?: boolean
   lines: { name: string; amount: number }[]
+  /** Taken off the lines as a one-time coupon, so Stripe shows the discount and charges our total. */
+  discount?: ChargeDiscount | null
   reference: CheckoutReference
   /** `bill` for a bill; a payment kind for an order. */
   kind: PaymentKind | 'bill'
@@ -81,6 +83,21 @@ export function stripeGateway(): StripeGateway | null {
     },
     async createCheckoutSession(input, idempotencyKey) {
       const { clientReferenceId, metadata } = sessionReference(input)
+      // One coupon per session: the exact net discount, usable once. The same idempotency key
+      // returns the same coupon when a failed session is retried.
+      const coupon = input.discount?.amount
+        ? await stripe.coupons.create(
+            {
+              amount_off: input.discount.amount,
+              currency: 'eur',
+              duration: 'once',
+              max_redemptions: 1,
+              name: input.discount.name.slice(0, 40),
+              metadata,
+            },
+            { idempotencyKey: `${idempotencyKey}-discount` },
+          )
+        : null
       const session = await stripe.checkout.sessions.create(
         {
           mode: 'payment',
@@ -97,6 +114,7 @@ export function stripeGateway(): StripeGateway | null {
               product_data: { name: line.name },
             },
           })),
+          ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
           client_reference_id: clientReferenceId,
           metadata,
           payment_intent_data: { metadata, ...(input.saveForMaintenance ? { setup_future_usage: 'off_session' } : {}) },

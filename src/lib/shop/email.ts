@@ -49,6 +49,15 @@ function lineItems(order: Order) {
     ...(order.snapshot.extras ?? []).map(
       (extra) => [`+ ${extra.title ?? ''}`, extra.price] as const,
     ),
+    // The discount code comes off the net subtotal (negative amount).
+    ...((order.snapshot.discount?.amount ?? 0) > 0
+      ? [
+          [
+            `${locale === 'de' ? 'Rabatt' : 'Discount'} ${order.snapshot.discount?.code ?? ''} (−${order.snapshot.discount?.percent ?? 0} %)`,
+            -(order.snapshot.discount?.amount ?? 0),
+          ] as const,
+        ]
+      : []),
   ] as const
   const list = rows
     .map(([name, price]) => `<li>${escapeHtml(String(name))}: ${euros(price as number)}</li>`)

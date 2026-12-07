@@ -458,7 +458,8 @@
     "perMonthPrice": "{price} / month",
     "perYearPrice": "{price} / year",
     "recurringBilled": "Billed after launch, not part of this order.",
-    "annualHostingBilled": "We send a separate invoice for hosting each year."
+    "annualHostingBilled": "We send a separate invoice for hosting each year.",
+    "discount": "Discount {code} (−{percent}%)"
   },
   "Shop": {
     "pricingNavigation": "Pricing page sections",
@@ -502,7 +503,11 @@
       "rateLimited": "Too many attempts. Try again in a few minutes.",
       "unavailable": "Payment isn't available right now. Try again later or contact us.",
       "notFound": "We couldn't find this order.",
-      "nothingDue": "Nothing is due on this order right now."
+      "nothingDue": "Nothing is due on this order right now.",
+      "discountInvalid": "This discount code doesn't exist or is no longer active.",
+      "discountNotStarted": "This discount code isn't valid yet.",
+      "discountExpired": "This discount code has expired.",
+      "discountUsed": "This discount code has already been used."
     },
     "signInTitle": "Sign in to order",
     "signInBody": "Your selection is saved. Sign in or create a free business account, and you'll come straight back here to pay.",
@@ -552,7 +557,15 @@
     "answerQuestionsFirst": "Please answer the questions in step 1 first.",
     "questionMissing": "Please choose an answer.",
     "afterLaunch": "After launch",
-    "afterLaunchNote": "Billed after launch, not charged now."
+    "afterLaunchNote": "Billed after launch, not charged now.",
+    "discountTitle": "Discount code",
+    "discountPlaceholder": "e.g. SUMMER10",
+    "discountApply": "Apply",
+    "discountChecking": "Checking …",
+    "discountRemove": "Remove",
+    "discountLine": "Discount {code} (−{percent}%)",
+    "discountNote": "{percent}% off the one-off price. Maintenance and hosting are not included.",
+    "discountCapNote": "{percent}% off the one-off price, up to {amount}. Maintenance and hosting are not included."
   },
   "QuoteRequests": {
     "projects": "Projects from quotes",
@@ -669,7 +682,8 @@
     "errors": {
       "notFound": "We couldn't find this payment request.",
       "nothingDue": "Nothing is due on this payment request right now."
-    }
+    },
+    "discount": "Discount {code} (−{percent}%)"
   },
   "Quote": {
     "title": "Request a quote",
