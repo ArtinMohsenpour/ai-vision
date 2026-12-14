@@ -27,6 +27,8 @@ const customerData = (label: string) => ({
   firstName: 'Test',
   lastName: 'Customer',
   businessConfirmedAt: new Date().toISOString(),
+  // Business customers in another EU country need a VAT ID for reverse-charge bills.
+  vatId: 'ATU12345678',
   _verified: true,
 })
 

@@ -5,7 +5,7 @@ import { PortalIcon } from './portal-icons'
 import styles from './portal-records.module.css'
 import portalStyles from './portal.module.css'
 
-type RecordKind = 'payments' | 'requests'
+type RecordKind = 'payments' | 'requests' | 'invoices'
 
 export function PortalRecordHeading({
   kind,

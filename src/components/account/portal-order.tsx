@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { getFormatter, getTranslations } from 'next-intl/server'
 
 import { Link } from '@/i18n/navigation'
+import { paymentKeyFor } from '@/lib/invoices/issue'
 import { payBalance } from '@/lib/shop/actions'
 import { formatEuros } from '@/lib/shop/money'
 import { awaitingStripe, balancePayable } from '@/lib/shop/order-visibility'
@@ -9,6 +10,7 @@ import type { Order } from '@/payload-types'
 import { CheckoutReturn } from './checkout-return'
 import { PaymentBadge } from './order-status'
 import { PayBalance } from './pay-balance'
+import { invoicePdfHref } from './portal-invoices'
 import styles from './portal.module.css'
 
 export async function PortalOrder({
@@ -16,11 +18,14 @@ export async function PortalOrder({
   locale,
   returning,
   projectMaintenance,
+  invoices = {},
 }: {
   order: Order
   locale: 'de' | 'en'
   returning: boolean
   projectMaintenance?: ReactNode
+  /** The order's invoices by payment key (`paymentKeyFor`). */
+  invoices?: Record<string, { id: number; number: string }>
 }) {
   const t = await getTranslations('CustomerPortal')
   const format = await getFormatter()
@@ -43,6 +48,7 @@ export async function PortalOrder({
         status: t(`entryStatus.${payment.status}`),
         amount: payment.amount,
         date: date(payment.paidAt),
+        invoice: invoices[paymentKeyFor({ type: 'order', doc: order }, payment, false)] ?? null,
       })),
     ...(order.manualPayments ?? []).map((payment) => ({
       key: payment.id ?? payment.date,
@@ -50,6 +56,7 @@ export async function PortalOrder({
       status: t('entryStatus.paid'),
       amount: payment.amount,
       date: date(payment.date),
+      invoice: invoices[paymentKeyFor({ type: 'order', doc: order }, payment, true)] ?? null,
     })),
   ]
   const billing = order.billing
@@ -210,6 +217,16 @@ export async function PortalOrder({
                   {payment.date && <span className="text-muted"> · {payment.date}</span>}
                 </span>
                 <span className="tabular-nums">{euros(payment.amount)}</span>
+                {payment.invoice && (
+                  <a
+                    href={invoicePdfHref(payment.invoice.id)}
+                    download
+                    data-invoice-download=""
+                    className="basis-full font-medium text-primary underline underline-offset-2 hover:text-foreground"
+                  >
+                    {t('downloadInvoice', { number: payment.invoice.number })}
+                  </a>
+                )}
               </li>
             ))}
           </ul>

@@ -331,7 +331,7 @@ for (const flow of ['project', 'assigned', 'catalog'] as const) {
         await page.reload()
       } else {
         await plan.getByText('Cancel maintenance', { exact: true }).click()
-        await expect(plan.getByText(/If you cancel now, maintenance ends on/)).toBeVisible()
+        await expect(plan.getByText(/If you cancel now, your subscription ends on/)).toBeVisible()
         await plan.getByRole('button', { name: 'Confirm cancellation' }).click()
       }
       await expect(plan).toContainText('Cancellation scheduled')

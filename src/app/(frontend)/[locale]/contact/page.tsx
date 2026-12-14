@@ -8,6 +8,7 @@ import { JsonLd } from '@/components/site/json-ld'
 import { PageBand } from '@/components/site/page-band'
 import { Sections } from '@/components/site/sections'
 import { websitePageMetadata, type PageProps } from '@/components/site/website-page'
+import { ClientMessages } from '@/i18n/client-messages'
 import type { WebsiteLocale } from '@/lib/pages'
 import {
   loadFooter,
@@ -87,7 +88,9 @@ export default async function ContactPage({ params }: PageProps) {
       </header>
       <div className="grid items-start gap-5 sm:gap-6 lg:grid-cols-[minmax(0,0.83fr)_minmax(0,1.5fr)]">
         <ContactDetails contact={footer?.contact} />
-        <ContactForm />
+        <ClientMessages namespaces={['Contact']}>
+          <ContactForm />
+        </ClientMessages>
       </div>
       <Sections sections={sections} locale={locale} services={services} />
       <JsonLd data={faqJsonLd(sections)} />

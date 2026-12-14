@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 
+import { afterPageLoad, prefersLessData } from './after-page-load'
 import styles from './service-hero.module.css'
 
 const hoverMotion = '(any-hover: hover) and (prefers-reduced-motion: no-preference)'
@@ -37,7 +38,8 @@ export function AnimatedServiceHighlight({
 
   useEffect(() => {
     const video = videoRef.current
-    if (preload === 'none' || !video || !('IntersectionObserver' in window)) return
+    if (preload === 'none' || !video || !('IntersectionObserver' in window) || prefersLessData())
+      return
 
     const preference = window.matchMedia(hoverMotion)
     const observer = new IntersectionObserver(
@@ -53,9 +55,13 @@ export function AnimatedServiceHighlight({
       if (preference.matches && !video.hasAttribute('src')) observer.observe(video)
       else observer.unobserve(video)
     }
-    update()
-    preference.addEventListener('change', update)
+    // Warm up only after the page has loaded; a hover before then loads the clip itself (start).
+    const cancel = afterPageLoad(() => {
+      update()
+      preference.addEventListener('change', update)
+    })
     return () => {
+      cancel()
       observer.disconnect()
       preference.removeEventListener('change', update)
     }

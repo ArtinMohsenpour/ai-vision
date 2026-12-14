@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 
 import { OrderConfigurator } from '@/components/shop/order-configurator'
 import { isSlug } from '@/fields/slug'
+import { ClientMessages } from '@/i18n/client-messages'
 import { localizedPath } from '@/i18n/routing'
 import { orderPath, quotePath, type WebsiteLocale } from '@/lib/pages'
 import { startCheckout } from '@/lib/shop/actions'
@@ -48,5 +49,9 @@ export default async function OrderPage({ params }: Props) {
   setRequestLocale(locale)
   if (!data && quote) redirect(localizedPath(locale, quotePath(quote.slug)))
   if (!data) notFound()
-  return <OrderConfigurator data={data} action={startCheckout.bind(null, locale, data.slug)} />
+  return (
+    <ClientMessages namespaces={['Services', 'Shop']}>
+      <OrderConfigurator data={data} action={startCheckout.bind(null, locale, data.slug)} />
+    </ClientMessages>
+  )
 }

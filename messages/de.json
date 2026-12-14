@@ -325,7 +325,8 @@
     "ordersTitle": "Ihre Bestellungen",
     "requestsTitle": "Ihre Anfragen",
     "paymentsTitle": "Ihre Zahlungen",
-    "continueOrder": "Melden Sie sich an oder erstellen Sie ein Konto, um Ihre Bestellung abzuschließen. Ihre Auswahl ist gespeichert und Sie kommen direkt dorthin zurück."
+    "continueOrder": "Melden Sie sich an oder erstellen Sie ein Konto, um Ihre Bestellung abzuschließen. Ihre Auswahl ist gespeichert und Sie kommen direkt dorthin zurück.",
+    "invoicesTitle": "Ihre Rechnungen"
   },
   "CustomerPortal": {
     "projects": "Meine Projekte",
@@ -459,7 +460,9 @@
     "perYearPrice": "{price} / Jahr",
     "recurringBilled": "Wird nach dem Start abgerechnet, nicht mit dieser Bestellung.",
     "annualHostingBilled": "Für das Hosting erhalten Sie jedes Jahr eine separate Rechnung.",
-    "discount": "Rabatt {code} (−{percent} %)"
+    "discount": "Rabatt {code} (−{percent} %)",
+    "invoices": "Rechnungen",
+    "downloadInvoice": "Rechnung {number} herunterladen"
   },
   "Shop": {
     "pricingNavigation": "Abschnitte der Preisseite",
@@ -683,7 +686,9 @@
       "notFound": "Diese Zahlungsanforderung wurde nicht gefunden.",
       "nothingDue": "Für diese Zahlungsanforderung ist gerade nichts fällig."
     },
-    "discount": "Rabatt {code} (−{percent} %)"
+    "discount": "Rabatt {code} (−{percent} %)",
+    "invoicesTitle": "Rechnungen",
+    "downloadInvoice": "Rechnung {number} herunterladen"
   },
   "Quote": {
     "title": "Angebot anfragen",
@@ -718,5 +723,22 @@
     "stepYourPart": "Ihr Teil",
     "stepOurPart": "Unser Teil",
     "stepResult": "Sie erhalten"
+  },
+  "Invoices": {
+    "title": "Rechnungen",
+    "intro": "Für jede Zahlung erhalten Sie eine Rechnung. Hier können Sie alle als PDF herunterladen.",
+    "emptyTitle": "Noch keine Rechnungen",
+    "emptyBody": "Sobald Sie eine Bestellung oder Zahlungsanforderung bezahlt haben, finden Sie die Rechnung hier.",
+    "kind": {
+      "invoice": "Rechnung",
+      "deposit": "Anzahlungsrechnung",
+      "final": "Schlussrechnung"
+    },
+    "issuedOn": "vom {date}",
+    "forOrder": "Bestellung {number}",
+    "forBill": "Zahlungsanforderung {number}",
+    "download": "Rechnung {number} herunterladen",
+    "downloadPdf": "PDF herunterladen",
+    "test": "Test"
   }
 }

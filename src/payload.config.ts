@@ -10,6 +10,7 @@ import { Bills } from './collections/Bills'
 import { Customers } from './collections/Customers'
 import { DiscountCodes } from './collections/DiscountCodes'
 import { FormSubmissions } from './collections/FormSubmissions'
+import { Invoices } from './collections/Invoices'
 import { MaintenanceEnrollments } from './collections/MaintenanceEnrollments'
 import { MaintenancePlans } from './collections/MaintenancePlans'
 import { Media } from './collections/Media'
@@ -37,7 +38,7 @@ export default buildConfig({
     },
   },
   // The order sets the order of the sidebar groups (see ADMIN_GROUPS in src/lib/cms.ts).
-  collections: [Services, Media, Customers, Orders, QuoteRequests, Bills, DiscountCodes, MaintenancePlans, MaintenanceEnrollments, FormSubmissions, Users, StripeEvents],
+  collections: [Services, Media, Customers, Orders, QuoteRequests, Bills, DiscountCodes, Invoices, MaintenancePlans, MaintenanceEnrollments, FormSubmissions, Users, StripeEvents],
   globals: [...PageGlobals, Navbar, Footer, ShopSettings],
   // Section layouts shared by every page (referenced through `blockReferences`).
   blocks: sectionLayouts,

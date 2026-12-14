@@ -597,6 +597,7 @@ export interface Config {
     'quote-requests': QuoteRequest;
     bills: Bill;
     'discount-codes': DiscountCode;
+    invoices: Invoice;
     'maintenance-plans': MaintenancePlan;
     'maintenance-enrollments': MaintenanceEnrollment;
     'form-submissions': FormSubmission;
@@ -612,9 +613,15 @@ export interface Config {
       maintenanceSubscriptions: 'maintenance-enrollments';
       directBills: 'bills';
     };
+    orders: {
+      invoices: 'invoices';
+    };
     'quote-requests': {
       bills: 'bills';
       maintenanceOffers: 'maintenance-enrollments';
+    };
+    bills: {
+      invoices: 'invoices';
     };
     'discount-codes': {
       orders: 'orders';
@@ -629,6 +636,7 @@ export interface Config {
     'quote-requests': QuoteRequestsSelect<false> | QuoteRequestsSelect<true>;
     bills: BillsSelect<false> | BillsSelect<true>;
     'discount-codes': DiscountCodesSelect<false> | DiscountCodesSelect<true>;
+    invoices: InvoicesSelect<false> | InvoicesSelect<true>;
     'maintenance-plans': MaintenancePlansSelect<false> | MaintenancePlansSelect<true>;
     'maintenance-enrollments': MaintenanceEnrollmentsSelect<false> | MaintenanceEnrollmentsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -1261,6 +1269,13 @@ export interface Bill {
    */
   description?: string | null;
   /**
+   * Printed on the invoice. Leave empty to use the dates of the lines; without dates the invoice date is the service date.
+   */
+  servicePeriod?: {
+    from?: string | null;
+    until?: string | null;
+  };
+  /**
    * Add a fixed price or hours and an hourly rate. Enter prices in euros before VAT.
    */
   lines: {
@@ -1307,10 +1322,21 @@ export interface Bill {
         amount?: number | null;
         method: 'bank_transfer' | 'other';
         date: string;
+        /**
+         * Tick and save when the amount and date are right. The invoice is final; the row is then locked.
+         */
+        issueInvoice?: boolean | null;
+        invoice?: (number | null) | Invoice;
+        testMode?: boolean | null;
         note?: string | null;
         id?: string | null;
       }[]
     | null;
+  invoices?: {
+    docs?: (number | Invoice)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   /**
    * Expand an attempt to see its status, amount and Stripe references.
    */
@@ -1450,6 +1476,12 @@ export interface Order {
         amount?: number | null;
         method: 'bank_transfer' | 'other';
         date: string;
+        /**
+         * Tick and save when the amount and date are right. The invoice is final; the row is then locked.
+         */
+        issueInvoice?: boolean | null;
+        invoice?: (number | null) | Invoice;
+        testMode?: boolean | null;
         note?: string | null;
         id?: string | null;
       }[]
@@ -1546,6 +1578,11 @@ export interface Order {
     invoiceStatus?: string | null;
     invoiceUrl?: string | null;
   };
+  invoices?: {
+    docs?: (number | Invoice)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   /**
    * Expand an attempt to see its status, amount and Stripe references.
    */
@@ -1583,6 +1620,56 @@ export interface Order {
    */
   adminNotes?: string | null;
   number?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Created automatically for every payment. Issued invoices are kept unchanged for 8 years and cannot be edited or deleted.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoices".
+ */
+export interface Invoice {
+  id: number;
+  number: string;
+  kind: 'invoice' | 'deposit' | 'final';
+  /**
+   * This payment.
+   */
+  amount: number;
+  issuedAt: string;
+  paidAt: string;
+  paymentMethod: 'stripe' | 'bank_transfer' | 'other';
+  customer: number | Customer;
+  order?: (number | null) | Order;
+  bill?: (number | null) | Bill;
+  /**
+   * The payment this invoice is for.
+   */
+  paymentKey: string;
+  locale: 'de' | 'en';
+  /**
+   * Issued while Stripe ran in test mode. Not valid.
+   */
+  testMode?: boolean | null;
+  /**
+   * Everything printed on the invoice, as issued.
+   */
+  data:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  pdf?: {
+    fileName?: string | null;
+    sha256?: string | null;
+    size?: number | null;
+    renderedAt?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -1750,6 +1837,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'discount-codes';
         value: number | DiscountCode;
+      } | null)
+    | ({
+        relationTo: 'invoices';
+        value: number | Invoice;
       } | null)
     | ({
         relationTo: 'maintenance-plans';
@@ -2035,6 +2126,9 @@ export interface OrdersSelect<T extends boolean = true> {
         amount?: T;
         method?: T;
         date?: T;
+        issueInvoice?: T;
+        invoice?: T;
+        testMode?: T;
         note?: T;
         id?: T;
       };
@@ -2109,6 +2203,7 @@ export interface OrdersSelect<T extends boolean = true> {
         invoiceStatus?: T;
         invoiceUrl?: T;
       };
+  invoices?: T;
   payments?:
     | T
     | {
@@ -2185,6 +2280,12 @@ export interface BillsSelect<T extends boolean = true> {
   number?: T;
   title?: T;
   description?: T;
+  servicePeriod?:
+    | T
+    | {
+        from?: T;
+        until?: T;
+      };
   lines?:
     | T
     | {
@@ -2222,9 +2323,13 @@ export interface BillsSelect<T extends boolean = true> {
         amount?: T;
         method?: T;
         date?: T;
+        issueInvoice?: T;
+        invoice?: T;
+        testMode?: T;
         note?: T;
         id?: T;
       };
+  invoices?: T;
   payments?:
     | T
     | {
@@ -2276,6 +2381,35 @@ export interface DiscountCodesSelect<T extends boolean = true> {
   status?: T;
   orders?: T;
   bills?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoices_select".
+ */
+export interface InvoicesSelect<T extends boolean = true> {
+  number?: T;
+  kind?: T;
+  amount?: T;
+  issuedAt?: T;
+  paidAt?: T;
+  paymentMethod?: T;
+  customer?: T;
+  order?: T;
+  bill?: T;
+  paymentKey?: T;
+  locale?: T;
+  testMode?: T;
+  data?: T;
+  pdf?:
+    | T
+    | {
+        fileName?: T;
+        sha256?: T;
+        size?: T;
+        renderedAt?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3250,6 +3384,47 @@ export interface ShopSetting {
    * Where new paid orders are announced.
    */
   orderNotificationEmail?: string | null;
+  /**
+   * Printed on every invoice. Invoices are created only when the required details are filled in. Never shown on the website.
+   */
+  invoice?: {
+    /**
+     * For example "Rheino – Inhaber Max Mustermann".
+     */
+    legalName?: string | null;
+    street?: string | null;
+    postalCode?: string | null;
+    city?: string | null;
+    country?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    website?: string | null;
+    taxNumber?: string | null;
+    vatId?: string | null;
+    /**
+     * On: invoices say that no VAT is charged. An invoice whose VAT does not match this setting is not created.
+     */
+    smallBusiness?: boolean | null;
+    bankName?: string | null;
+    iban?: string | null;
+    bic?: string | null;
+    /**
+     * Invoice numbers look like RE-2026-0001.
+     */
+    numberPrefix?: string | null;
+    /**
+     * Only for the very first real invoice, e.g. to continue from your previous tool. Later years start at 1.
+     */
+    firstNumber?: number | null;
+    /**
+     * Optional, e.g. "Vielen Dank für Ihr Vertrauen."
+     */
+    footerNote?: string | null;
+    /**
+     * Set when the required details were first complete. Older payments are never invoiced afterwards.
+     */
+    invoicingSince?: string | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -3761,6 +3936,28 @@ export interface ShopSettingsSelect<T extends boolean = true> {
   vatRate?: T;
   priceNote?: T;
   orderNotificationEmail?: T;
+  invoice?:
+    | T
+    | {
+        legalName?: T;
+        street?: T;
+        postalCode?: T;
+        city?: T;
+        country?: T;
+        email?: T;
+        phone?: T;
+        website?: T;
+        taxNumber?: T;
+        vatId?: T;
+        smallBusiness?: T;
+        bankName?: T;
+        iban?: T;
+        bic?: T;
+        numberPrefix?: T;
+        firstNumber?: T;
+        footerNote?: T;
+        invoicingSince?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

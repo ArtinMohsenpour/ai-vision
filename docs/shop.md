@@ -105,6 +105,32 @@ How a discount is calculated: the percentage of the **net subtotal** (base, one-
 
 Code: `src/collections/DiscountCodes.ts`, `src/lib/shop/discount.ts` (rules and amounts, shared with the order page), `src/lib/shop/discount-codes.ts` (lookups, use, lock), `checkout.ts`, `bill-lifecycle.ts`, `src/components/shop/order-configurator.tsx`, `src/components/admin/bill-summary-view.tsx`. Tests: `tests/int/discount-codes.int.spec.ts`.
 
+## Invoices
+
+Every payment of an order or a bill gets an official, numbered invoice (PDF), created by the website. Design: `docs/superpowers/specs/2026-12-07-invoices-design.md`. Maintenance plans keep Stripe's own invoices.
+
+**Before the first invoice:** fill in **Shop → Shop settings → Invoice details**: legal name, street, postal code, city, country, email, IBAN, and the tax number (Steuernummer) or VAT ID. Optional: phone, website, bank, BIC, footer note. **Small business under § 19 UStG** (on by default) decides the tax note. The **number prefix** (`RE`) and **first number** (only for the very first real invoice, for example to continue from a previous tool) set the numbering. Without the required details no invoice is created; the payment still goes through and the order or bill shows why. **Invoicing started** is set automatically when the details are first complete.
+
+**When invoices are created**
+
+- A Stripe payment that is confirmed (webhook or the check when a customer opens their account) gets its invoice in the same database transaction.
+- A bank transfer under **Payments outside Stripe** gets its invoice only when you tick **Issue invoice** and save. Until then you can correct or remove the row; once it has an invoice the row is locked (also when restoring an older version). The customer's profile needs a full address first (name or company, street, postal code, city).
+- Kinds: one payment for everything → **Rechnung / Invoice**; a part (deposit, partial payment) → **Anzahlungsrechnung / Advance invoice**; the payment that completes it → **Schlussrechnung / Final invoice**, listing everything and deducting the earlier invoices by number.
+- No invoice (shown in **Invoices for these payments** on the order or bill, and in your payment email): money on a cancelled order or bill or more than owed (refund it), seller details missing, or VAT that does not match the § 19 setting (a 0 % document while not § 19, or 19 % while § 19). After fixing details or the § 19 setting, save Shop settings or press **Create missing invoices**: payments since **Invoicing started** get their invoices; older ones never.
+- A reverse-charge bill can only be sent when the customer has a VAT ID.
+
+**Numbers:** `RE-<year>-0001`, gapless and in issue order (a counter row per year, taken inside the invoice's transaction). While Stripe runs with test keys every invoice is a test invoice: range `TEST-RE-<year>-…`, a "TEST" watermark, marked "Test" in the account. Test invoices are removed together with their order or bill; real invoices block deleting it.
+
+**What is printed:** Rheino logo, seller, the customer's address in the window position (DIN 5008), number, invoice date, customer number (`K-0042`), order or payment request number, service date (bills: **Service period** on the bill, else the dates of its lines, else the invoice date; orders: "paid in advance, service expected by …" or, on the final invoice, the invoice date), lines with hours × rate, discount, net, VAT or the § 19 / reverse-charge note, "Paid on … by …", recurring prices billed separately, and the seller's contact, tax and bank details. The language is the one the customer paid in.
+
+**Unchanged for 8 years:** the invoice record keeps a snapshot of everything printed (`data`) and cannot be edited or deleted. The PDF is drawn once from it (`@react-pdf/renderer`, Inter font) and stored in the private folder `INVOICE_DIR` (default `./private/invoices`, never in `media`) as `<year>/<number>.pdf` with its SHA-256. A download checks the checksum; a missing or changed file is an error, never a silently new document. **Back up `INVOICE_DIR` together with the database.**
+
+**Downloads:** customers under **Account → Invoices** (`/account/invoices`, below Payments), next to each paid payment on the order page, and on the bill page; the admin in **Shop → Invoices** and on each order and bill. Route: `GET /api/invoice-pdf/<id>`, only for the owning customer or the admin (404 otherwise).
+
+**Not built yet:** cancellation invoices (Stornorechnung) for refunds (needed before launch), sending the PDF by email, e-invoice formats (XRechnung/ZUGFeRD). Before launch the tax advisor checks a sample: the service-date wording for prepaid orders, the advance/final layout, the § 19 note, English invoices for German customers and the numbering.
+
+Code: `src/lib/invoices/` (`compose.ts` rules, `issue.ts` issuing and status, `number.ts`, `seller.ts`, `storage.ts`, `download.ts`, `pdf/`), `src/collections/Invoices.ts`, `src/globals/ShopSettings.ts`, `src/app/(frontend)/api/invoice-pdf/[id]/route.ts`, `src/components/account/portal-invoices.tsx`, `src/components/admin/invoice-*.tsx`. Tests: `tests/int/invoice*.int.spec.ts`, `tests/e2e/invoices.e2e.spec.ts`.
+
 ## What customers see
 
 - `/pricing`: the **Pricing table** content item (`docs/cms.md`): every service with ordering open (and quote services) with its "from" price, delivery time, deposit, included points and extras. A single orderable service is shown as one wide featured card. "Included in every order" starts collapsed on every card and slides open on click (`Collapsible` in `src/components/site/collapsible.tsx`, the same animation as the FAQ). Editor cards (maintenance, custom project) follow, then a row of guarantees. The VAT wording ("no VAT added (§19 UStG)" or "plus 19% VAT") follows **Shop settings → VAT**. If the page has no Pricing table item, the table appears under the heading, so prices are never missing. Code: `src/components/shop/pricing-table.tsx`.

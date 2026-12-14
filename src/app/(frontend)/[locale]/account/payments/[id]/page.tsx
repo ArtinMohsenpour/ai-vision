@@ -40,7 +40,7 @@ export default async function AccountPaymentPage({ params, searchParams }: Props
   }
   const requestId =
     typeof bill.quoteRequest === 'object' ? bill.quoteRequest?.id : bill.quoteRequest
-  const [request, settings] = await Promise.all([
+  const [request, settings, invoices] = await Promise.all([
     requestId
       ? payload
           .findByID({
@@ -54,6 +54,18 @@ export default async function AccountPaymentPage({ params, searchParams }: Props
           .catch(() => null)
       : null,
     loadShopSettings(locale),
+    // Read as the customer: only their own invoices.
+    payload
+      .find({
+        collection: 'invoices',
+        where: { bill: { equals: bill.id } },
+        user,
+        overrideAccess: false,
+        depth: 0,
+        pagination: false,
+        sort: 'issuedAt',
+      })
+      .then(({ docs }) => docs),
   ])
   const { checkout } = await searchParams
   return (
@@ -64,6 +76,7 @@ export default async function AccountPaymentPage({ params, searchParams }: Props
         settings={settings}
         locale={locale}
         returning={checkout === 'return'}
+        invoices={invoices.map((invoice) => ({ id: invoice.id, number: invoice.number }))}
       />
     </PortalShell>
   )

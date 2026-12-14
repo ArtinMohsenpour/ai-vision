@@ -29,6 +29,8 @@ async function seedCustomer(payload: Payload, label: string) {
       firstName: 'Bill',
       lastName: label === 'other' ? 'Other' : 'Tester',
       businessConfirmedAt: new Date().toISOString(),
+      // Reverse-charge bills need the customer's VAT ID.
+      vatId: 'ATU12345678',
       _verified: true,
     },
     disableVerificationEmail: true,
@@ -237,17 +239,20 @@ test.describe('Bills', () => {
     )
     await expect(page.getByRole('button', { name: 'Pay €347.48' })).toBeVisible()
 
-    // German: a payment request ("Zahlungsanforderung"), never an invoice ("Rechnung").
+    // German: a payment request ("Zahlungsanforderung"), never an invoice ("Rechnung"). The
+    // account menu's own "Rechnungen" item (the real invoices) is not part of the bill.
     await page.goto(`/account/payments/${bill.id}`)
     const portal = page.getByRole('main')
     await expect(portal.getByText(`Zahlungsanforderung ${number}`)).toBeVisible()
     await expect(portal).toContainText(/3,5 h × 80,00\s€/)
     await expect(portal).toContainText('Festpreis')
-    await expect(portal).not.toContainText('Rechnung')
+    await expect(page.locator('[data-bill-detail]')).not.toContainText('Rechnung')
     await expect(page.getByRole('button', { name: /347,48\s€ bezahlen/ })).toBeVisible()
     await page.goto('/account/payments')
     await expect(portal.locator('[data-bill-row]', { hasText: number })).toContainText('Offen')
-    await expect(portal).not.toContainText('Rechnung')
+    await expect(page.locator('section[aria-labelledby="bills-heading"]')).not.toContainText(
+      'Rechnung',
+    )
 
     // The number of the real invoice is the only "Rechnung" on the page.
     await payload.update({
@@ -255,12 +260,13 @@ test.describe('Bills', () => {
       id: bill.id,
       data: { invoiceNumber: 'RE-2026-0042' },
     })
+    const detail = page.locator('[data-bill-detail]')
     await page.goto(`/account/payments/${bill.id}`)
-    await expect(portal).toContainText('Rechnung Nr. RE-2026-0042')
-    expect((await portal.innerText()).match(/Rechnung/g)).toHaveLength(1)
+    await expect(detail).toContainText('Rechnung Nr. RE-2026-0042')
+    expect((await detail.innerText()).match(/Rechnung/g)).toHaveLength(1)
     await page.goto(`/en/account/payments/${bill.id}`)
-    await expect(portal).toContainText('Invoice no. RE-2026-0042')
-    expect((await portal.innerText()).match(/invoice/gi)).toHaveLength(1)
+    await expect(detail).toContainText('Invoice no. RE-2026-0042')
+    expect((await detail.innerText()).match(/invoice/gi)).toHaveLength(1)
   })
 
   test('the payments pages fit a phone in German and English', async ({ page }) => {

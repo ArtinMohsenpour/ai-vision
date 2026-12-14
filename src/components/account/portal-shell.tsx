@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 
+import { ClientMessages } from '@/i18n/client-messages'
 import { Link } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
 import { signOutCustomer } from '@/lib/customer-auth/actions'
@@ -15,7 +16,7 @@ export async function PortalShell({
   locale,
   children,
 }: {
-  section: 'profile' | 'security' | 'orders' | 'requests' | 'payments' | 'projects'
+  section: 'profile' | 'security' | 'orders' | 'requests' | 'payments' | 'invoices' | 'projects'
   user: Customer
   locale: Locale
   children: ReactNode
@@ -27,6 +28,7 @@ export async function PortalShell({
     { key: 'orders', href: '/account/orders' },
     { key: 'requests', href: '/account/requests' },
     { key: 'payments', href: '/account/payments' },
+    { key: 'invoices', href: '/account/invoices' },
     { key: 'security', href: '/account/security' },
   ] as const
   const initials = `${Array.from(user.firstName)[0] ?? ''}${Array.from(user.lastName)[0] ?? ''}`
@@ -76,7 +78,11 @@ export async function PortalShell({
             </button>
           </form>
         </aside>
-        <div className={styles.content}>{children}</div>
+        <div className={styles.content}>
+          <ClientMessages namespaces={['CustomerAuth', 'CustomerPortal', 'Bills', 'Shop']}>
+            {children}
+          </ClientMessages>
+        </div>
       </div>
     </div>
   )

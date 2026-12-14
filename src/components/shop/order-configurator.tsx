@@ -374,7 +374,8 @@ function Configurator({
       <OrderSwitch slug={data.slug} current="order" />
       <p className="mt-3 max-w-2xl text-lg text-muted">{t('intro')}</p>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      {/* grid-cols-1 lets the column shrink below its content's width on 320px phones. */}
+      <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div>
           <section aria-labelledby="base-package" className="rounded-3xl bg-accent p-6">
             <p className="text-xs font-semibold tracking-wide text-primary uppercase">

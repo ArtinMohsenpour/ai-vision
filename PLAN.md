@@ -56,7 +56,7 @@ Every fixed website page is its own global, with its own editor in the admin sid
 | `terms`             | `/terms`      | Pages         | Page model (AGB for business customers)                                                                           |
 | `navbar`            | every page    | Site settings | Logo, items (link or dropdown, text or button), internal links (one grouped picker: website pages and service pages) or external URLs; drafts and versions |
 | `footer`            | every page    | Site settings | Logo, tagline, contact block, link columns, social profiles, copyright, legal links; drafts and versions          |
-| `shop-settings`     | –             | Shop          | Ordering open/closed, VAT (0 % §19 UStG or 19 %, same for every customer), price note, order notification email (admin-only) |
+| `shop-settings`     | –             | Shop          | Ordering open/closed, VAT (0 % §19 UStG or 19 %, same for every customer), price note, order notification email (admin-only), Invoice details (admin-only: seller, tax number/VAT ID, bank, § 19 status, number prefix, first number, invoicing start) |
 | `site-settings`     | –             | Site settings | Not built yet: company name, opening hours, Impressum company data, default SEO image                             |
 
 ### Content collections
@@ -77,9 +77,10 @@ Page sections are blocks (full width, two columns, three columns) stored as JSON
 | `orders`           | Number (`R-<year>-<id>`), customer, locale, snapshot (service, base, extras, prices, VAT, total, deposit, delivery days, answers to the order questions with their one-off and recurring prices, chosen maintenance plan and its monthly price; recurring prices are billed after launch), payment status (`unpaid` · `deposit_paid` · `paid` · `refunded` · `partially_refunded`, derived from payments), work status (`awaiting_payment` · `new` · `in_progress` · `delivered` · `completed` · `cancelled`), Stripe payments (session, payment intent, amount, refunds), payments outside Stripe, balance request, billing details from Stripe, terms accepted at, admin notes*; versions on |
 | `inquiries`        | Visitor contact form only. Name, email, company, service, budget range, message, customer (optional), status (`new` · `contacted` · `quoted` · `closed`)                                                                                                                                                        |
 | `quote-requests`   | Number (`A-<year>-<id>`), customer, service (with title and slug snapshot), locale, answers to the order questions, description, status (`new` · `in_review` · `answered` · `declined`), reply, replied at, linked bills, admin notes*. Customers read their own; created only by the server action |
-| `bills`            | Number (`Z-<year>-<id>`), customer, optional quote request, title, description, lines (hourly: hours × rate, or fixed amount), VAT mode (shop or reverse charge), totals in cents, status (`draft` · `sent` locked · `cancelled`), invoice number from the invoicing tool, payments (Stripe and manual), payment status, admin notes*. Website name: Zahlungsanforderung / Payment request. Customers read their own once sent; versions on |
+| `bills`            | Number (`Z-<year>-<id>`), customer, optional quote request, title, description, lines (hourly: hours × rate, or fixed amount), VAT mode (shop or reverse charge), totals in cents, status (`draft` · `sent` locked · `cancelled`), invoice number from the invoicing tool (older bills), service period, payments (Stripe and manual, each with an invoice), payment status, admin notes*. Website name: Zahlungsanforderung / Payment request. Customers read their own once sent; versions on |
 | `subscriptions`    | Customer, Stripe subscription ID, items, status, current period end. Updated only by webhooks                                                                                                                                                                                        |
 | `grants`           | Customer, granted package or add-on or credit, reason, valid until, created by                                                                                                                                                                                                       |
+| `invoices`         | Official invoice per payment of an order or bill: number (`RE-<year>-0001`, gapless; `TEST-…` while Stripe is in test mode), kind (invoice · advance · final), customer, order or bill, payment key (unique), invoice date, paid date, method, language, `data` snapshot of everything printed, amount, PDF file name + SHA-256. Created only by the system; never edited or deleted (8 years). PDFs in the private folder `INVOICE_DIR`. Customers read their own. See `docs/shop.md` |
 | `discount-codes`   | Code (unique, capitals), percent (1–50, enforced by field validation, a server hook and a database CHECK), optional maximum discount (net cents), usage (`single`: one order or bill in total · `unlimited`), valid from/until (Berlin days), active. Admin only. Applied to orders (customer enters it on the order page) and bills (admin chooses it on a draft); never to maintenance or recurring prices. See `docs/shop.md` |
 | `stripe-events`    | Event ID (unique), type, processed at. Hidden from the admin menu                                                                                                                                                                                                                    |
 | `users` (auth)     | Email, password, first name, last name. Admin only                                                                                                                                                                                                                                                    |
@@ -120,6 +121,7 @@ Rules:
 
 - The redirect back from Stripe never marks anything paid.
 - Price changes never alter existing orders.
+- Every payment of an order or bill gets an official invoice (built 2026-12-07, replaces the external invoicing tool for website payments). Refunds need cancellation invoices: next step, required before live payments.
 - Discount codes come off the net subtotal before VAT and the deposit, are checked and priced only on the server, and reach Stripe as a one-time coupon. Orders and bills keep a snapshot of the code's terms.
 - Stripe stays in test mode until launch.
 
@@ -180,7 +182,7 @@ Each service page includes the problem, the solution, packages with prices, the 
 | G. Hardening                 | Security headers, rate limits on login and forms, backups of the database and media with a tested restore, uptime monitoring, accessibility (WCAG 2.2 AA) and performance checks, draft legal texts. Lock the order/bill row (`SELECT … FOR UPDATE` or an advisory lock) in the Stripe webhook and in checkout before rewriting `payments`, and merge by session ID — closes a sub-second lost-update window between a checkout and a webhook (orders and bills). Must be done before live payments. | Restore test passed; Lighthouse ≥ 90                                             | ~20   |
 | H. Launch                    | After the business registration: Stripe live keys, final legal texts, real customer testimonials on Home (or remove the placeholders), confirm the §19 UStG small-business status (the Pricing page advertises "no VAT"; if it changes, switch Shop settings → VAT and update the Pricing texts), remove basic auth, Search Console, Google Business Profile | The site is public and taking payments                                           | ~8    |
 
-Later, optional: live preview in the admin, an AI chat assistant on the site (EU-hosted model with a daily cost cap, disclosed as AI), a blog, and automatic invoices through the invoicing tool's API.
+Later, optional: live preview in the admin, an AI chat assistant on the site (EU-hosted model with a daily cost cap, disclosed as AI), a blog, emailing invoice PDFs, and e-invoices (ZUGFeRD/XRechnung) for Rheino's own invoices.
 
 ## 10. Do not build
 
@@ -190,7 +192,6 @@ Later, optional: live preview in the admin, an AI chat assistant on the site (EU
 - Two-factor methods beyond the optional authenticator app and recovery codes (no SMS, email codes or passkeys)
 - Background workers or queues
 - File uploads from customers
-- An invoice engine (use an invoicing tool)
 - Crypto payments
 
 ## 11. Running costs (net, per month)
@@ -198,7 +199,7 @@ Later, optional: live preview in the admin, an AI chat assistant on the site (EU
 | Item                                                         | Cost                                                                             |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------- |
 | Hetzner CX23 + IPv4 + backups                                | ≈ €7.10                                                                          |
-| Off-site backup storage                                      | ≈ €1–4                                                                           |
+| Off-site backup storage (database, media and `INVOICE_DIR`)  | ≈ €1–4                                                                           |
 | Domain + mailbox                                             | ≈ €2–4                                                                           |
 | Brevo, Payload, PostgreSQL, Umami, GitHub Actions, Tailscale | €0                                                                               |
 | Stripe                                                       | Per payment only: about 1.5% + €0.25 per standard EEA card; €0.35 per SEPA debit |

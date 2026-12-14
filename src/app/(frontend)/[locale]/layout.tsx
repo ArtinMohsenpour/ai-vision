@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { hasLocale, NextIntlClientProvider } from 'next-intl'
+import { hasLocale } from 'next-intl'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import React from 'react'
@@ -7,6 +7,7 @@ import React from 'react'
 import { ChatLauncher } from '@/components/chat/chat-launcher'
 import { Footer } from '@/components/site/footer'
 import { Navbar } from '@/components/site/navbar'
+import { ClientMessages } from '@/i18n/client-messages'
 import { routing } from '@/i18n/routing'
 import '../globals.css'
 
@@ -44,14 +45,15 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     <html lang={locale}>
       <body className="flex min-h-dvh flex-col antialiased">
-        <NextIntlClientProvider>
+        {/* Only the chat runs on every page; pages with more client text add their namespaces. */}
+        <ClientMessages namespaces={['Chat']}>
           <Navbar />
           <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
             {children}
           </main>
           <Footer />
           <ChatLauncher />
-        </NextIntlClientProvider>
+        </ClientMessages>
       </body>
     </html>
   )

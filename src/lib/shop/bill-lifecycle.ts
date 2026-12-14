@@ -13,6 +13,7 @@ import type { Bill } from '@/payload-types'
 import { lockBill } from './bill-lock'
 import { BillLineError, billTotals, billVatRate, lineTotal } from './bill-pricing'
 import { billHasPaymentActivity, STRIPE_MINIMUM } from './bill-visibility'
+import { guardInvoicedDelete, guardTransferRows } from '@/lib/invoices/issue'
 import { readShopSettings } from './config'
 import type { DiscountTerms } from './discount'
 import {
@@ -67,6 +68,7 @@ const CONTENT_FIELDS = [
   'quoteRequest',
   'title',
   'description',
+  'servicePeriod',
   'lines',
   'discountCode',
   'discount',
@@ -263,6 +265,25 @@ export const billBeforeChange: CollectionBeforeChangeHook<Bill> = async ({
       // Reverse charge replaces the 19 % the shop would charge; a small business charges none.
       if (data.vatMode === 'reverse_charge' && shopRate === 0)
         throw refuse('vatMode', 'Reverse charge only applies while you charge 19 % VAT.')
+      if (data.vatMode === 'reverse_charge') {
+        const customerId = relationId(data.customer)
+        const customer =
+          customerId === null
+            ? null
+            : await req.payload.findByID({
+                collection: 'customers',
+                id: customerId,
+                depth: 0,
+                overrideAccess: true,
+                disableErrors: true,
+                req,
+              })
+        if (!customer?.vatId?.trim())
+          throw refuse(
+            'vatMode',
+            "Add the customer's VAT ID before sending a reverse-charge bill (in their profile).",
+          )
+      }
       assertSendable(lines, total)
       // A system write (test fixtures) may bring its own date; the admin's is reset above.
       data.sentAt ||= new Date().toISOString()
@@ -275,6 +296,15 @@ export const billBeforeChange: CollectionBeforeChangeHook<Bill> = async ({
   // The field may be left empty for a quote request (billBeforeValidate fills it); the column may not.
   if (relationId(data.customer) === null)
     throw refuse('customer', 'Choose a customer or a quote request.')
+
+  // Invoiced bank transfers stay as they are (also when an older version is restored).
+  data.manualPayments = await guardTransferRows(req, {
+    incoming: data.manualPayments,
+    stored: stored?.manualPayments,
+    billing: data.billing,
+    customer: data.customer,
+    collection: 'bills',
+  })
 
   const payments: Payment[] = data.payments ?? []
   const state = paymentState(
@@ -378,7 +408,9 @@ export const billAfterChange: CollectionAfterChangeHook<Bill> = async ({
 
 /** Keep bills with payment history so transfers and Stripe events remain attributable. */
 export const billBeforeDelete: CollectionBeforeDeleteHook = async ({ id, req }) => {
-  // The system (test cleanup) may remove anything.
+  // Real invoices keep their bill for 8 years; test invoices go with it.
+  await guardInvoicedDelete(req, 'bill', id)
+  // The system (test cleanup) may remove anything else.
   if (req.context.shopSystem === true) return
   await lockBill(req, id)
   const bill = await req.payload.findByID({

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 
 import { QuoteForm } from '@/components/shop/quote-form'
 import { isSlug } from '@/fields/slug'
+import { ClientMessages } from '@/i18n/client-messages'
 import { quotePath, type WebsiteLocale } from '@/lib/pages'
 import { sendQuoteRequest } from '@/lib/shop/quote-actions'
 import { quotePageData } from '@/lib/shop/quote-page'
@@ -42,5 +43,9 @@ export default async function QuotePage({ params }: Props) {
   const { locale, data } = await load(params)
   setRequestLocale(locale)
   if (!data) notFound()
-  return <QuoteForm data={data} action={sendQuoteRequest.bind(null, locale, data.slug)} />
+  return (
+    <ClientMessages namespaces={['Quote', 'Services', 'Shop']}>
+      <QuoteForm data={data} action={sendQuoteRequest.bind(null, locale, data.slug)} />
+    </ClientMessages>
+  )
 }

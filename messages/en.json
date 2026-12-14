@@ -325,7 +325,8 @@
     "ordersTitle": "Your orders",
     "requestsTitle": "Your requests",
     "paymentsTitle": "Your payments",
-    "continueOrder": "Sign in or create an account to finish your order. Your selection is saved and you'll come straight back to it."
+    "continueOrder": "Sign in or create an account to finish your order. Your selection is saved and you'll come straight back to it.",
+    "invoicesTitle": "Your invoices"
   },
   "CustomerPortal": {
     "projects": "My Projects",
@@ -459,7 +460,9 @@
     "perYearPrice": "{price} / year",
     "recurringBilled": "Billed after launch, not part of this order.",
     "annualHostingBilled": "We send a separate invoice for hosting each year.",
-    "discount": "Discount {code} (−{percent}%)"
+    "discount": "Discount {code} (−{percent}%)",
+    "invoices": "Invoices",
+    "downloadInvoice": "Download invoice {number}"
   },
   "Shop": {
     "pricingNavigation": "Pricing page sections",
@@ -683,7 +686,9 @@
       "notFound": "We couldn't find this payment request.",
       "nothingDue": "Nothing is due on this payment request right now."
     },
-    "discount": "Discount {code} (−{percent}%)"
+    "discount": "Discount {code} (−{percent}%)",
+    "invoicesTitle": "Invoices",
+    "downloadInvoice": "Download invoice {number}"
   },
   "Quote": {
     "title": "Request a quote",
@@ -718,5 +723,22 @@
     "stepYourPart": "Your part",
     "stepOurPart": "Our part",
     "stepResult": "You get"
+  },
+  "Invoices": {
+    "title": "Invoices",
+    "intro": "Every payment gets its own invoice. Download any of them as a PDF here.",
+    "emptyTitle": "No invoices yet",
+    "emptyBody": "As soon as you pay for an order or a payment request, its invoice appears here.",
+    "kind": {
+      "invoice": "Invoice",
+      "deposit": "Advance invoice",
+      "final": "Final invoice"
+    },
+    "issuedOn": "issued {date}",
+    "forOrder": "Order {number}",
+    "forBill": "Payment request {number}",
+    "download": "Download invoice {number}",
+    "downloadPdf": "Download PDF",
+    "test": "Test"
   }
 }

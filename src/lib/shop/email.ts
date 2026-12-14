@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 
 import { localizedPath } from '@/i18n/routing'
+import { invoiceStatus, invoiceStatusText } from '@/lib/invoices/issue'
 import { accountOrigin } from '@/lib/customer-auth/email'
 import type { Order } from '@/payload-types'
 import { readShopSettings } from './config'
@@ -153,11 +154,15 @@ export async function sendPaymentEmails(payload: Payload, order: Order) {
     const summary = `${number} · ${order.snapshot.serviceTitle ?? ''} · paid ${formatEuros(order.amountPaid ?? 0, 'en')}${balance ? ` · balance ${formatEuros(balance, 'en')}` : ''}`
     const care = maintenanceLine(order, 'en')
     const answers = answersBlock(order, 'en')
+    // The invoice of each payment, or why there is none.
+    const invoices = (await invoiceStatus(payload, { type: 'order', doc: order })).map(
+      invoiceStatusText,
+    )
     await payload.sendEmail({
       to: orderNotificationEmail,
       subject: `Rheino – Payment received: ${number}`,
-      html: `<p>${escapeHtml(summary)}</p>${items.list}${answers.html}${care ? `<p>${escapeHtml(care)}</p>` : ''}<p><a href="${admin}">Open the order in the admin</a></p>`,
-      text: `${summary}\n\n${items.text}${answers.text ? `\n\n${answers.text}` : ''}${care ? `\n${care}` : ''}\n\n${admin}`,
+      html: `<p>${escapeHtml(summary)}</p>${items.list}${answers.html}${care ? `<p>${escapeHtml(care)}</p>` : ''}${invoices.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}<p><a href="${admin}">Open the order in the admin</a></p>`,
+      text: `${summary}\n\n${items.text}${answers.text ? `\n\n${answers.text}` : ''}${care ? `\n${care}` : ''}${invoices.length ? `\n\n${invoices.join('\n')}` : ''}\n\n${admin}`,
     })
   }
 }

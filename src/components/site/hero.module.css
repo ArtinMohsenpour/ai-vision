@@ -27,6 +27,8 @@
 
 .landscape img,
 .weather {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -34,9 +36,15 @@
   object-position: center 65%;
 }
 
+/*
+ * The video is 1px smaller than the still on each side (the same scene; the bottom edge is masked
+ * out). Largest Contentful Paint moves to a later element only if it is strictly larger, and Chrome
+ * rounds a video's box up but an image's down: with the same box, the video's first frame (after a
+ * 0.6–0.8 MB download) became the home page's LCP instead of the still.
+ */
 .weather {
-  position: absolute;
-  inset: 0;
+  width: calc(100% - 1px);
+  height: calc(100% - 1px);
   visibility: hidden;
   pointer-events: none;
 }
@@ -319,7 +327,8 @@
     animation: flow var(--travel-time) linear var(--delay) infinite;
     animation-play-state: var(--flow-state, running);
   }
-  .stage[data-paused='true'] {
+  .stage[data-paused='true'],
+  .stage[data-offscreen] {
     --flow-state: paused;
   }
 }

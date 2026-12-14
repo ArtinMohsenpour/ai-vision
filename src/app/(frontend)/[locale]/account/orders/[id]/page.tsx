@@ -53,9 +53,21 @@ export default async function AccountOrderPage({ params, searchParams }: Props) 
     order = await payload.findByID({ collection: 'orders', id: orderId, user, overrideAccess: false, depth: 0 })
   }
   const { checkout, maintenance } = await searchParams
+  // Read as the customer: only their own invoices.
+  const { docs: invoices } = await payload.find({
+    collection: 'invoices',
+    where: { order: { equals: order.id } },
+    user,
+    overrideAccess: false,
+    depth: 0,
+    pagination: false,
+  })
+  const invoicesByPayment = Object.fromEntries(
+    invoices.map((invoice) => [invoice.paymentKey, { id: invoice.id, number: invoice.number }]),
+  )
   return (
     <PortalShell section="orders" user={user} locale={locale}>
-      <PortalOrder order={order} locale={locale} returning={checkout === 'return'} projectMaintenance={<ProjectMaintenance payload={payload} order={order} locale={locale} returning={maintenance === 'return'} />} />
+      <PortalOrder order={order} locale={locale} returning={checkout === 'return'} invoices={invoicesByPayment} projectMaintenance={<ProjectMaintenance payload={payload} order={order} locale={locale} returning={maintenance === 'return'} />} />
     </PortalShell>
   )
 }

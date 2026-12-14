@@ -17,6 +17,7 @@ import { startAuthorizedProjectMaintenance } from '@/lib/shop/automatic-project-
 import { sendBalanceRequestEmail } from '@/lib/shop/email'
 import { lockMaintenance, maintenanceCanStart, maintenanceIsOpen } from '@/lib/shop/maintenance'
 import { maintenanceAdminEndpoint } from '@/lib/shop/maintenance-admin'
+import { guardInvoicedDelete, guardTransferRows, issueInvoices } from '@/lib/invoices/issue'
 import { documentNumber } from '@/lib/shop/numbering'
 import { paymentState } from '@/lib/shop/payment-state'
 import type { PaymentEntry } from '@/lib/shop/types'
@@ -52,6 +53,15 @@ const keepSystemFieldsAndDerivePayments: CollectionBeforeChangeHook = async ({
     for (const key of SYSTEM_FIELDS) data[key] = originalDoc[key]
   }
   const pick = <K extends string>(key: K) => (key in data ? data[key] : originalDoc?.[key])
+  // Invoiced bank transfers stay as they are (also when an older version is restored).
+  if ('manualPayments' in data || originalDoc?.manualPayments?.length)
+    data.manualPayments = await guardTransferRows(req, {
+      incoming: pick('manualPayments'),
+      stored: originalDoc?.manualPayments,
+      billing: pick('billing'),
+      customer: pick('customer'),
+      collection: 'orders',
+    })
   if (pick('number') && (!originalDoc?.projectLabel || pick('number') !== originalDoc.number)) {
     const owner = pick('customer')
     const customer = await req.payload.findByID({
@@ -116,6 +126,8 @@ export const Orders: CollectionConfig = {
     delete: isAdmin,
   },
   endpoints: [maintenanceAdminEndpoint('order')],
+  // An order's payments and invoices belong to it alone; a copy would invoice the same money twice.
+  disableDuplicate: true,
   versions: { maxPerDoc: 25 },
   hooks: {
     beforeOperation: [
@@ -128,6 +140,7 @@ export const Orders: CollectionConfig = {
     beforeDelete: [
       async ({ id, req }) => {
         await lockMaintenance(req, Number(id))
+        await guardInvoicedDelete(req, 'order', id)
         const order = await req.payload.findByID({ collection: 'orders', id, req, depth: 0 })
         const status = order.maintenanceBilling?.status
         if (status === 'checkout' || maintenanceIsOpen(status)) {
@@ -139,6 +152,9 @@ export const Orders: CollectionConfig = {
       },
     ],
     afterChange: [
+      // Invoices for payments confirmed or transfers ticked in this change, in its transaction.
+      async ({ doc, previousDoc, req }) =>
+        (await issueInvoices(req, { type: 'order', doc }, previousDoc)).doc,
       ({ doc, previousDoc, req }) => {
         if (
           !req.context.shopSystem &&
@@ -296,6 +312,28 @@ export const Orders: CollectionConfig = {
                   required: true,
                   defaultValue: () => new Date().toISOString(),
                 },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'issueInvoice',
+                  label: 'Issue invoice',
+                  type: 'checkbox',
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      'Tick and save when the amount and date are right. The invoice is final; the row is then locked.',
+                  },
+                },
+                {
+                  name: 'invoice',
+                  type: 'relationship',
+                  relationTo: 'invoices',
+                  admin: { readOnly: true, condition: (_, row) => Boolean(row?.invoice) },
+                },
+                { name: 'testMode', type: 'checkbox', admin: { hidden: true } },
               ],
             },
             {
@@ -466,13 +504,20 @@ export const Orders: CollectionConfig = {
                   name: 'hostingMonthly',
                   label: 'Monthly hosting and domain (net)',
                   type: 'number',
-                  admin: { ...storedEuroAmount, description: 'Included in the project’s automatic monthly subscription.' },
+                  admin: {
+                    ...storedEuroAmount,
+                    description: 'Included in the project’s automatic monthly subscription.',
+                  },
                 },
                 {
                   name: 'hostingYearly',
                   label: 'Annual hosting and domain (net)',
                   type: 'number',
-                  admin: { ...storedEuroAmount, description: 'Create a manual payment request under Shop → Bills for each year of service.' },
+                  admin: {
+                    ...storedEuroAmount,
+                    description:
+                      'Create a manual payment request under Shop → Bills for each year of service.',
+                  },
                 },
               ],
             },
@@ -535,6 +580,20 @@ export const Orders: CollectionConfig = {
       ],
     },
     maintenanceBillingField(),
+    {
+      name: 'invoiceStatus',
+      type: 'ui',
+      admin: { components: { Field: '/components/admin/invoice-status' } },
+    },
+    {
+      name: 'invoices',
+      label: 'Invoices',
+      type: 'join',
+      collection: 'invoices',
+      on: 'order',
+      access: { read: isAdminField },
+      admin: { allowCreate: false, defaultColumns: ['number', 'kind', 'amount', 'issuedAt'] },
+    },
     {
       type: 'collapsible',
       label: 'Stripe records and billing address',

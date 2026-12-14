@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 
+import { ClientMessages } from '@/i18n/client-messages'
 import { websitePage, type WebsiteLocale, type WebsitePageSlug } from '@/lib/pages'
 import { loadPage, loadServices, usesServiceCards, type WebsitePage } from '@/lib/website/load'
 import { SITE_NAME, seoMetadata } from '@/lib/website/metadata'
@@ -86,7 +87,11 @@ export async function WebsitePageView({
             services={services}
           />
           <div className="mx-auto max-w-6xl px-4 sm:px-6">{sections}</div>
-          {page.projects?.length ? <ProjectPortfolio projects={page.projects} /> : null}
+          {page.projects?.length ? (
+            <ClientMessages namespaces={['Portfolio']}>
+              <ProjectPortfolio projects={page.projects} />
+            </ClientMessages>
+          ) : null}
         </>
       ) : (
         <>
