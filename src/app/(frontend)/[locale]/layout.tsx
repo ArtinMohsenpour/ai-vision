@@ -7,8 +7,11 @@ import React from 'react'
 import { ChatLauncher } from '@/components/chat/chat-launcher'
 import { Footer } from '@/components/site/footer'
 import { Navbar } from '@/components/site/navbar'
+import { JsonLd } from '@/components/site/json-ld'
 import { ClientMessages } from '@/i18n/client-messages'
 import { routing } from '@/i18n/routing'
+import { loadFooter } from '@/lib/website/load'
+import { siteJsonLd } from '@/lib/website/structured-data'
 import '../globals.css'
 
 type Props = {
@@ -41,10 +44,12 @@ export default async function LocaleLayout({ children, params }: Props) {
   const { locale } = await params
   if (!hasLocale(routing.locales, locale)) notFound()
   setRequestLocale(locale)
+  const { footer, logo } = await loadFooter(locale)
 
   return (
     <html lang={locale}>
       <body className="flex min-h-dvh flex-col antialiased">
+        <JsonLd data={siteJsonLd(locale, footer, logo)} />
         {/* Only the chat runs on every page; pages with more client text add their namespaces. */}
         <ClientMessages namespaces={['Chat']}>
           <Navbar />

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createGoogle } from '@ai-sdk/google'
 import { POST } from '@/app/(frontend)/api/chat/route'
+import { isServicePagePath } from '@/lib/chat/service-page'
 
 const { getModel, findPassages, takeRateLimit } = vi.hoisted(() => ({
   getModel: vi.fn(),
@@ -102,5 +103,34 @@ describe('website assistant', () => {
     const limited = await POST(request())
     expect(limited.status).toBe(429)
     expect(getModel).not.toHaveBeenCalled()
+  })
+})
+
+describe('service page detection', () => {
+  it('recognises a service page by its German and its English path', () => {
+    for (const path of [
+      '/leistungen/websites',
+      '/en/services/websites',
+      '/en/services/websites/',
+    ]) {
+      expect(isServicePagePath(path), path).toBe(true)
+    }
+  })
+
+  it('ignores the overview, the order and quote pages and other pages', () => {
+    for (const path of [
+      '/leistungen',
+      '/en/services',
+      '/leistungen/websites/order',
+      '/en/services/websites/quote',
+      '/ueber-uns',
+      '/en/about',
+      '/',
+      '/en',
+      '/english/services/websites',
+      '/leistungenx/websites',
+    ]) {
+      expect(isServicePagePath(path), path).toBe(false)
+    }
   })
 })

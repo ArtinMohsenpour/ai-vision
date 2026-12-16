@@ -422,6 +422,7 @@ export type ContentItem =
                       | 'about'
                       | 'how-it-works'
                       | 'faq'
+                      | 'guides-overview'
                       | 'contact'
                       | 'impressum'
                       | 'privacy'
@@ -508,6 +509,7 @@ export type ContentItem =
                     | 'about'
                     | 'how-it-works'
                     | 'faq'
+                    | 'guides-overview'
                     | 'contact'
                     | 'impressum'
                     | 'privacy'
@@ -591,6 +593,8 @@ export interface Config {
   };
   collections: {
     services: Service;
+    guides: Guide;
+    authors: Author;
     media: Media;
     customers: Customer;
     orders: Order;
@@ -630,6 +634,8 @@ export interface Config {
   };
   collectionsSelect: {
     services: ServicesSelect<false> | ServicesSelect<true>;
+    guides: GuidesSelect<false> | GuidesSelect<true>;
+    authors: AuthorsSelect<false> | AuthorsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     customers: CustomersSelect<false> | CustomersSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
@@ -658,6 +664,7 @@ export interface Config {
     about: About;
     'how-it-works': HowItWork;
     faq: Faq;
+    'guides-overview': GuidesOverview;
     contact: Contact;
     impressum: Impressum;
     privacy: Privacy;
@@ -673,6 +680,7 @@ export interface Config {
     about: AboutSelect<false> | AboutSelect<true>;
     'how-it-works': HowItWorksSelect<false> | HowItWorksSelect<true>;
     faq: FaqSelect<false> | FaqSelect<true>;
+    'guides-overview': GuidesOverviewSelect<false> | GuidesOverviewSelect<true>;
     contact: ContactSelect<false> | ContactSelect<true>;
     impressum: ImpressumSelect<false> | ImpressumSelect<true>;
     privacy: PrivacySelect<false> | PrivacySelect<true>;
@@ -804,7 +812,7 @@ export interface Media {
 export interface Service {
   id: number;
   /**
-   * Shared by both languages: /services/<slug> and /en/services/<slug>. Avoid changing it after publishing.
+   * Shared by both languages: /leistungen/<slug> (German) and /en/services/<slug> (English). Avoid changing it after publishing.
    */
   slug: string;
   /**
@@ -1044,6 +1052,131 @@ export interface ThreeColumnSection {
   id?: string | null;
   blockName?: string | null;
   blockType: 'threeColumns';
+}
+/**
+ * Published guides appear on the website. Publish changes to make them live. Switch the language at the top.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "guides".
+ */
+export interface Guide {
+  id: number;
+  /**
+   * Shared by both languages: /ratgeber/<slug> and /en/guides/<slug>. Avoid changing it after publishing.
+   */
+  slug: string;
+  /**
+   * Set automatically on first publish. Edit to change the shown date.
+   */
+  publishedAt?: string | null;
+  /**
+   * Set when you have checked the guide is still correct.
+   */
+  reviewedAt?: string | null;
+  title: string;
+  /**
+   * Lead paragraph and card text.
+   */
+  summary: string;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * The service this guide leads to.
+   */
+  service: number | Service;
+  author: number | Author;
+  /**
+   * Optional image on the guide card and page.
+   */
+  cover?: (number | null) | Media;
+  /**
+   * Optional link to a public n8n workflow template.
+   */
+  templateUrl?: string | null;
+  faq?:
+    | {
+        question: string;
+        answer: {
+          root: {
+            type: string;
+            children: {
+              type: any;
+              version: number;
+              [k: string]: unknown;
+            }[];
+            direction: ('ltr' | 'rtl') | null;
+            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            indent: number;
+            version: number;
+          };
+          [k: string]: unknown;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  sources?:
+    | {
+        title: string;
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  seo?: {
+    /**
+     * Optional. Falls back to the page title and the site name.
+     */
+    title?: string | null;
+    /**
+     * Optional search-result text (about 120–160 characters). Falls back to the subtitle.
+     */
+    description?: string | null;
+    image?: (number | null) | Media;
+    noIndex?: boolean | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Authors are named on guides and in their structured data.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authors".
+ */
+export interface Author {
+  id: number;
+  name: string;
+  /**
+   * Used in links to this author. Avoid changing it after publishing.
+   */
+  slug: string;
+  role: string;
+  photo?: (number | null) | Media;
+  bio: string;
+  /**
+   * Public profiles such as LinkedIn or GitHub.
+   */
+  profiles?:
+    | {
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1815,6 +1948,14 @@ export interface PayloadLockedDocument {
         value: number | Service;
       } | null)
     | ({
+        relationTo: 'guides';
+        value: number | Guide;
+      } | null)
+    | ({
+        relationTo: 'authors';
+        value: number | Author;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -2009,6 +2150,66 @@ export interface ServicesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "guides_select".
+ */
+export interface GuidesSelect<T extends boolean = true> {
+  slug?: T;
+  publishedAt?: T;
+  reviewedAt?: T;
+  title?: T;
+  summary?: T;
+  body?: T;
+  service?: T;
+  author?: T;
+  cover?: T;
+  templateUrl?: T;
+  faq?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  sources?:
+    | T
+    | {
+        title?: T;
+        url?: T;
+        id?: T;
+      };
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        noIndex?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authors_select".
+ */
+export interface AuthorsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  role?: T;
+  photo?: T;
+  bio?: T;
+  profiles?:
+    | T
+    | {
+        url?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2592,6 +2793,7 @@ export interface Home {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2680,6 +2882,7 @@ export interface ServicesOverview {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2714,7 +2917,7 @@ export interface ServicesOverview {
   createdAt?: string | null;
 }
 /**
- * Page at /pricing (German) and /en/pricing (English). Save a draft while editing, then publish. Switch the language at the top.
+ * Page at /preise (German) and /en/pricing (English). Save a draft while editing, then publish. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pricing".
@@ -2738,6 +2941,7 @@ export interface Pricing {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2772,7 +2976,7 @@ export interface Pricing {
   createdAt?: string | null;
 }
 /**
- * Page at /about (German) and /en/about (English). Save a draft while editing, then publish. Switch the language at the top.
+ * Page at /ueber-uns (German) and /en/about (English). Save a draft while editing, then publish. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "about".
@@ -2796,6 +3000,7 @@ export interface About {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2830,7 +3035,7 @@ export interface About {
   createdAt?: string | null;
 }
 /**
- * Page at /how-it-works (German) and /en/how-it-works (English). Save a draft while editing, then publish. Switch the language at the top.
+ * Page at /so-arbeiten-wir (German) and /en/how-it-works (English). Save a draft while editing, then publish. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "how-it-works".
@@ -2854,6 +3059,7 @@ export interface HowItWork {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2912,6 +3118,7 @@ export interface Faq {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2946,7 +3153,66 @@ export interface Faq {
   createdAt?: string | null;
 }
 /**
- * Page at /contact (German) and /en/contact (English). Save a draft while editing, then publish. Switch the language at the top.
+ * Page at /ratgeber (German) and /en/guides (English). Save a draft while editing, then publish. Switch the language at the top.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "guides-overview".
+ */
+export interface GuidesOverview {
+  id: number;
+  eyebrow?: string | null;
+  title?: string | null;
+  subtitle?: string | null;
+  actions?:
+    | {
+        label: string;
+        appearance?: ('primary' | 'secondary') | null;
+        link: {
+          type: 'internal' | 'external';
+          page?:
+            | (
+                | 'home'
+                | 'services-overview'
+                | 'pricing'
+                | 'about'
+                | 'how-it-works'
+                | 'faq'
+                | 'guides-overview'
+                | 'contact'
+                | 'impressum'
+                | 'privacy'
+                | 'terms'
+              )
+            | null;
+          service?: (number | null) | Service;
+          url?: string | null;
+          newTab?: boolean | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Add, reorder and reuse layouts. Columns stack in reading order on mobile. Each language has its own sections; English falls back to German until you add English sections.
+   */
+  sections?: (FullWidthSection | TwoColumnSection | ThreeColumnSection)[] | null;
+  seo?: {
+    /**
+     * Optional. Falls back to the page title and the site name.
+     */
+    title?: string | null;
+    /**
+     * Optional search-result text (about 120–160 characters). Falls back to the subtitle.
+     */
+    description?: string | null;
+    image?: (number | null) | Media;
+    noIndex?: boolean | null;
+  };
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Page at /kontakt (German) and /en/contact (English). Save a draft while editing, then publish. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "contact".
@@ -2970,6 +3236,7 @@ export interface Contact {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -3028,6 +3295,7 @@ export interface Impressum {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -3062,7 +3330,7 @@ export interface Impressum {
   createdAt?: string | null;
 }
 /**
- * Page at /privacy (German) and /en/privacy (English). Save a draft while editing, then publish. Switch the language at the top.
+ * Page at /datenschutz (German) and /en/privacy (English). Save a draft while editing, then publish. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "privacy".
@@ -3086,6 +3354,7 @@ export interface Privacy {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -3120,7 +3389,7 @@ export interface Privacy {
   createdAt?: string | null;
 }
 /**
- * Page at /terms (German) and /en/terms (English). Save a draft while editing, then publish. Switch the language at the top.
+ * Page at /agb (German) and /en/terms (English). Save a draft while editing, then publish. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "terms".
@@ -3144,6 +3413,7 @@ export interface Term {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -3204,6 +3474,7 @@ export interface Navbar {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -3228,6 +3499,7 @@ export interface Navbar {
                       | 'about'
                       | 'how-it-works'
                       | 'faq'
+                      | 'guides-overview'
                       | 'contact'
                       | 'impressum'
                       | 'privacy'
@@ -3297,6 +3569,7 @@ export interface Footer {
                       | 'about'
                       | 'how-it-works'
                       | 'faq'
+                      | 'guides-overview'
                       | 'contact'
                       | 'impressum'
                       | 'privacy'
@@ -3343,6 +3616,7 @@ export interface Footer {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -3635,6 +3909,44 @@ export interface HowItWorksSelect<T extends boolean = true> {
  * via the `definition` "faq_select".
  */
 export interface FaqSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  subtitle?: T;
+  actions?:
+    | T
+    | {
+        label?: T;
+        appearance?: T;
+        link?:
+          | T
+          | {
+              type?: T;
+              page?: T;
+              service?: T;
+              url?: T;
+              newTab?: T;
+            };
+        id?: T;
+      };
+  sections?: T | {};
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        noIndex?: T;
+      };
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "guides-overview_select".
+ */
+export interface GuidesOverviewSelect<T extends boolean = true> {
   eyebrow?: T;
   title?: T;
   subtitle?: T;

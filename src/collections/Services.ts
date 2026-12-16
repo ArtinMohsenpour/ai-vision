@@ -7,13 +7,14 @@ import { rowLabel } from '@/fields/row-label'
 import { seoFields } from '@/fields/seo'
 import { slugField } from '@/fields/slug'
 import { protectCollectionDrafts } from '@/hooks/protect-drafts'
+import { indexNowService } from '@/hooks/indexnow'
 import { revalidateDeletedDocument, revalidateDocument } from '@/hooks/revalidate'
 import { ADMIN_GROUPS, CMS_VERSION_LIMIT } from '@/lib/cms'
 import { imagesOnly } from '@/lib/media'
 
 const MAX_HERO_FEATURES = 8
 
-/** One page per service at /services/<slug> (German) and /en/services/<slug> (English). */
+/** One page per service at /leistungen/<slug> (German) and /en/services/<slug> (English). */
 export const Services: CollectionConfig = {
   slug: 'services',
   labels: { singular: 'Service page', plural: 'Service pages' },
@@ -38,13 +39,13 @@ export const Services: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [protectCollectionDrafts],
-    afterChange: [revalidateDocument],
+    afterChange: [revalidateDocument, indexNowService],
     afterDelete: [revalidateDeletedDocument],
   },
   versions: { drafts: true, maxPerDoc: CMS_VERSION_LIMIT },
   fields: [
     slugField(
-      'Shared by both languages: /services/<slug> and /en/services/<slug>. Avoid changing it after publishing.',
+      'Shared by both languages: /leistungen/<slug> (German) and /en/services/<slug> (English). Avoid changing it after publishing.',
     ),
     {
       name: 'active',

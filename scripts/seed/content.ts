@@ -665,6 +665,14 @@ export function pageData(locale: Locale, services: ServiceRef[] = []): Record<st
     about: aboutData(locale),
     'how-it-works': howItWorksData(locale),
     faq: faqData(locale),
+    'guides-overview': {
+      eyebrow: t('Wissen', 'Knowledge'),
+      title: t('Ratgeber', 'Guides'),
+      subtitle: t(
+        'Praktische Ratgeber zu Automatisierung, E-Rechnung und KI für kleine Unternehmen.',
+        'Practical guides on automation, e-invoicing and AI for small businesses.',
+      ),
+    },
     contact: {
       eyebrow: t('Kontakt', 'Contact'),
       title: t('Sprechen wir über Ihr Projekt', "Let's talk about your project"),

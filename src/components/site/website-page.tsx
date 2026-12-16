@@ -25,24 +25,32 @@ const BAND_PAGES: ReadonlySet<WebsitePageSlug> = new Set([
   'about',
   'how-it-works',
   'faq',
+  'guides-overview',
   'contact',
 ])
 
 export async function websitePageMetadata(
   slug: WebsitePageSlug,
   { params }: PageProps,
+  /** Title and description while the page is unpublished (pages that render a fallback). */
+  fallback?: { title: string; description?: string },
 ): Promise<Metadata> {
   const locale = (await params).locale as WebsiteLocale
   const page = await loadPage(slug, locale)
   const definition = websitePage(slug)!
-  if (!page && slug !== 'home') return {}
+  if (!page && slug !== 'home' && !fallback) return {}
   const t = await getTranslations({ locale, namespace: 'Meta' })
   return seoMetadata({
     path: definition.path,
     seo: page?.seo,
     fallbackTitle:
-      slug === 'home' ? t('title') : `${page?.title?.trim() || definition[locale]} | ${SITE_NAME}`,
-    fallbackDescription: page?.subtitle || (slug === 'home' ? t('description') : undefined),
+      slug === 'home'
+        ? t('title')
+        : `${page?.title?.trim() || fallback?.title || definition[locale]} | ${SITE_NAME}`,
+    fallbackDescription:
+      page?.subtitle ||
+      (page ? undefined : fallback?.description) ||
+      (slug === 'home' ? t('description') : undefined),
     // Pages without their own sharing image show the Cologne skyline in link previews.
     fallbackImage: { url: '/hero/rhine-services-share.jpg', alt: t('sharingAlt'), width: 1200, height: 630 },
     locale,

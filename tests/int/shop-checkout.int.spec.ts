@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
+import { localizedPath } from '@/i18n/routing'
+import { orderPath } from '@/lib/pages'
 import { createCheckout } from '@/lib/shop/checkout'
 import { orderTarget } from '@/lib/shop/maintenance'
 import { stripeGateway, type CheckoutSessionInput, type StripeGateway } from '@/lib/shop/stripe'
@@ -389,6 +391,30 @@ describe('checkout', () => {
     )
     const stored = await payload.findByID({ collection: 'customers', id: customer.id })
     expect(stored.stripeCustomerId).toBe(`cus_test_${customer.id}`)
+  })
+
+  it('sends German customers back to the German order page when they cancel', async () => {
+    const { gateway, sessions } = fakeStripe()
+    await createCheckout(
+      { payload, stripe: gateway },
+      {
+        customer,
+        locale: 'de',
+        origin,
+        kind: 'new',
+        slug: service.slug,
+        extraIds: [],
+        termsAccepted: true,
+      },
+    )
+    const created = await order(sessions[0].input.reference.id)
+    expect(sessions[0].input.cancelUrl).toBe(
+      `${origin}${localizedPath('de', orderPath(service.slug))}`,
+    )
+    expect(sessions[0].input.cancelUrl).toBe(`${origin}/leistungen/${service.slug}/order`)
+    expect(sessions[0].input.successUrl).toBe(
+      `${origin}/account/orders/${created.id}?checkout=return`,
+    )
   })
 
   it('uses the current published price after an admin change', async () => {

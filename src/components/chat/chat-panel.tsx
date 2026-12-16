@@ -9,6 +9,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 
 import { SiteIcon } from '@/components/site/site-icon'
 import { Link } from '@/i18n/navigation'
+import { isServicePagePath } from '@/lib/chat/service-page'
 import styles from './chat.module.css'
 
 const maxDraftLength = 1200
@@ -109,8 +110,7 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
     void sendMessage({ text: text.trim() })
   }
 
-  const servicePage = /^\/(?:en\/)?services\/[^/]+\/?$/.test(path)
-  const prompts = servicePage
+  const prompts = isServicePagePath(path)
     ? (['promptService', 'promptQuote'] as const)
     : (['promptOverview', 'promptQuote'] as const)
 

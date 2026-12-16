@@ -28,7 +28,7 @@ test('the contact page shows four channels and validates the form on mobile', as
     true,
   )
 
-  await page.goto('/contact')
+  await page.goto('/kontakt')
   await expect(page.getByRole('heading', { name: 'Kontaktdaten' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Schreiben Sie uns' })).toBeVisible()
 })

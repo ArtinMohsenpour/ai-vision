@@ -722,7 +722,8 @@
     "stepOf": "Schritt {step} von {total}",
     "stepYourPart": "Ihr Teil",
     "stepOurPart": "Unser Teil",
-    "stepResult": "Sie erhalten"
+    "stepResult": "Sie erhalten",
+    "table": "Tabelle"
   },
   "Invoices": {
     "title": "Rechnungen",
@@ -740,5 +741,25 @@
     "download": "Rechnung {number} herunterladen",
     "downloadPdf": "PDF herunterladen",
     "test": "Test"
+  },
+  "Guides": {
+    "overview": "Ratgeber",
+    "overviewSubtitle": "Praktische Anleitungen zu unseren Leistungen.",
+    "breadcrumb": "Brotkrumen-Navigation",
+    "byAuthor": "Von {name}",
+    "published": "Veröffentlicht am <time>{date}</time>",
+    "updated": "Aktualisiert am <time>{date}</time>",
+    "templateTitle": "Vorlage auf n8n.io",
+    "templateText": "Den Workflow aus diesem Ratgeber können Sie als Vorlage in Ihr n8n übernehmen.",
+    "newTab": "öffnet in neuem Tab",
+    "faqTitle": "Häufige Fragen",
+    "offerTitle": "Lieber umsetzen lassen?",
+    "offerService": "Mehr zu {service}",
+    "sourcesTitle": "Quellen",
+    "authorTitle": "Geschrieben von",
+    "aboutLink": "Mehr über uns",
+    "relatedTitle": "Ratgeber zu dieser Leistung",
+    "otherGuides": "Weitere Ratgeber",
+    "empty": "Noch keine Ratgeber veröffentlicht. Schauen Sie bald wieder vorbei."
   }
 }

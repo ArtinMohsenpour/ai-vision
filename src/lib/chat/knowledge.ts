@@ -5,25 +5,44 @@ import { unstable_cache } from 'next/cache'
 import type { Payload } from 'payload'
 
 import { localizedPath } from '@/i18n/routing'
+import { isServicePagePath } from '@/lib/chat/service-page'
 import { orderPath, quotePath, servicePath, websitePages, type WebsiteLocale } from '@/lib/pages'
 import { offerView } from '@/lib/shop/offer'
 import { WEBSITE_CACHE_BUILD, WEBSITE_CACHE_SECONDS, WEBSITE_CACHE_TAG } from '@/lib/website/cache'
 import { contactEmail, telephoneHref } from '@/lib/website/contact'
 import { faqEntries, sectionId } from '@/lib/website/faq'
+import { guidePath } from '@/lib/website/guides'
 import {
   loadFooter,
+  loadGuideTexts,
   loadPage,
   loadServices,
   loadShopSettings,
   type ContentSection,
 } from '@/lib/website/load'
-import type { ContentItem } from '@/payload-types'
+import type { ContentItem, Guide } from '@/payload-types'
 
-type Passage = { title: string; href: string; body: string }
+export type Passage = { title: string; href: string; body: string }
 type Item = NonNullable<ContentItem>[number]
 
 const plain = (value: unknown) =>
   value ? convertLexicalToPlaintext({ data: value as SerializedEditorState }) : ''
+
+/** One passage per guide: its summary, body and FAQ as plain text, linking to the guide. */
+export function guidePassages(
+  guides: Pick<Guide, 'slug' | 'title' | 'summary' | 'body' | 'faq'>[],
+  locale: WebsiteLocale,
+): Passage[] {
+  return guides.map((guide) => ({
+    title: guide.title,
+    href: localizedPath(locale, guidePath(guide.slug)),
+    body: [
+      guide.summary,
+      plain(guide.body),
+      ...(guide.faq ?? []).map(({ question, answer }) => `${question}\n${plain(answer)}`),
+    ].join('\n'),
+  }))
+}
 
 function itemText(item: Item): string[] {
   switch (item.type) {
@@ -81,11 +100,13 @@ const approvedPages = websitePages.filter(({ slug }) =>
 // Cache a small projection of the public CMS. It expires with normal website publishing.
 const loadPassages = unstable_cache(
   async (locale: WebsiteLocale): Promise<Passage[]> => {
-    const [pages, services, settings, { footer }] = await Promise.all([
+    const [pages, services, settings, { footer }, guides] = await Promise.all([
       Promise.all(approvedPages.map(({ slug }) => loadPage(slug, locale))),
       loadServices(locale),
       loadShopSettings(locale),
       loadFooter(locale),
+      // Full text, without guides hidden from search engines (seo.noIndex).
+      loadGuideTexts(locale),
     ])
     const passages: Passage[] = []
     const href = (path: string) => localizedPath(locale, path)
@@ -175,6 +196,8 @@ const loadPassages = unstable_cache(
       })
     }
 
+    passages.push(...guidePassages(guides, locale))
+
     return passages.flatMap(({ title, href, body }) =>
       (
         body
@@ -199,7 +222,7 @@ export async function findPassages(
   const passages = await loadPassages(locale)
   const language = locale === 'de' ? 'german' : 'english'
   const refersToService =
-    /^\/(?:en\/)?services\/[^/]+$/.test(path) &&
+    isServicePagePath(path) &&
     /\b(?:this (?:service|package)|dies(?:e|er|es) (?:leistung|paket))\b/i.test(question)
   const asksAboutPrice =
     /\b(?:prices?|pricing|costs?|quotes?|preise?n?|kosten|kostet|angebot(?:e|en)?)\b/i.test(

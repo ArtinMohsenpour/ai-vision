@@ -35,6 +35,7 @@ import * as migration_20261202_130000_service_language_and_theme_extras from './
 import * as migration_20261202_140000_project_hosting_billing from './20261202_140000_project_hosting_billing';
 import * as migration_20261207_155518_discount_codes from './20261207_155518_discount_codes';
 import * as migration_20261207_171150_invoices from './20261207_171150_invoices';
+import * as migration_20261215_193831_guides from './20261215_193831_guides';
 
 export const migrations = [
   {
@@ -220,6 +221,11 @@ export const migrations = [
   {
     up: migration_20261207_171150_invoices.up,
     down: migration_20261207_171150_invoices.down,
-    name: '20261207_171150_invoices'
+    name: '20261207_171150_invoices',
+  },
+  {
+    up: migration_20261215_193831_guides.up,
+    down: migration_20261215_193831_guides.down,
+    name: '20261215_193831_guides'
   },
 ];

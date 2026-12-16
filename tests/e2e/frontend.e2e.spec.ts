@@ -49,6 +49,7 @@ test.describe('Frontend', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     for (const locale of ['de', 'en']) {
       const prefix = locale === 'de' ? '' : '/en'
+      const services = locale === 'de' ? '/leistungen' : '/en/services'
       const response = await request.get('/api/services', {
         params: { locale, depth: 0, sort: 'sortOrder', limit: 50 },
       })
@@ -60,7 +61,7 @@ test.describe('Frontend', () => {
       await expect(links).toHaveText(docs.map(({ title }) => title))
       expect(
         await links.evaluateAll((items) => items.map((item) => item.getAttribute('href'))),
-      ).toEqual(docs.map(({ slug }) => `${prefix}/services/${slug}`))
+      ).toEqual(docs.map(({ slug }) => `${services}/${slug}`))
       await expect(hero.locator('img')).toBeVisible()
       await expect(hero.locator('video')).toBeHidden()
       await expect(hero.locator('video')).not.toHaveAttribute('src')

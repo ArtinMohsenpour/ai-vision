@@ -115,13 +115,13 @@ test.describe('Quote requests', () => {
       await fillLogin(page, customer.email, password)
       await expect(page).not.toHaveURL(/\/login/)
 
-      await openQuotePage(page, `/services/${service.slug}/quote`)
+      await openQuotePage(page, `/leistungen/${service.slug}/quote`)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(
         `Angebot für ${service.title} anfragen`,
       )
       await expect(page.getByRole('link', { name: 'Paket wählen' })).toHaveAttribute(
         'href',
-        `/services/${service.slug}/order`,
+        `/leistungen/${service.slug}/order`,
       )
       await expect(page.getByRole('link', { name: 'Angebot anfragen' })).toHaveAttribute(
         'aria-current',
@@ -139,7 +139,7 @@ test.describe('Quote requests', () => {
       // Sending without answers or text points at what is missing instead of sending.
       await page.getByRole('button', { name: 'Anfrage senden' }).click()
       await expect(page.getByRole('alert').first()).toBeVisible()
-      await expect(page).toHaveURL(new RegExp(`/services/${service.slug}/quote`))
+      await expect(page).toHaveURL(new RegExp(`/leistungen/${service.slug}/quote`))
     } finally {
       await shop.payload.delete({ collection: 'customers', id: customer.id })
       await shop.cleanup()

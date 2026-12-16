@@ -7,6 +7,7 @@ import { validateExternalURL } from '@/fields/link'
 import { rowLabel } from '@/fields/row-label'
 import { seoFields } from '@/fields/seo'
 import { protectGlobalDrafts } from '@/hooks/protect-drafts'
+import { indexNowGlobal } from '@/hooks/indexnow'
 import { revalidateGlobal } from '@/hooks/revalidate'
 import { localizedPath } from '@/i18n/routing'
 import { ADMIN_GROUPS, CMS_VERSION_LIMIT } from '@/lib/cms'
@@ -16,6 +17,7 @@ import { imagesOnly } from '@/lib/media'
 // Sidebar labels where the admin needs more context than the public page name.
 const adminLabels: Partial<Record<WebsitePageSlug, string>> = {
   'services-overview': 'Services overview',
+  'guides-overview': 'Guides overview (Ratgeber)',
   impressum: 'Legal notice (Impressum)',
   terms: 'Terms and conditions (AGB)',
 }
@@ -24,7 +26,8 @@ const headingTab = (slug: WebsitePageSlug): Tab =>
   slug === 'home'
     ? {
         label: 'Hero',
-        description: 'Published services surround the Rheino wordmark. The eyebrow appears beneath the name and buttons appear at the foot of the landscape.',
+        description:
+          'Published services surround the Rheino wordmark. The eyebrow appears beneath the name and buttons appear at the foot of the landscape.',
         fields: [
           ...pageHeadingFields,
           {
@@ -34,7 +37,10 @@ const headingTab = (slug: WebsitePageSlug): Tab =>
             relationTo: 'media',
             filterOptions: imagesOnly,
             localized: true,
-            admin: { description: 'Optional. Leave empty to use the Rhine landscape behind the wordmark and service links.' },
+            admin: {
+              description:
+                'Optional. Leave empty to use the Rhine landscape behind the wordmark and service links.',
+            },
           },
         ],
       }
@@ -75,7 +81,10 @@ const portfolioTab: Tab = {
           type: 'upload',
           relationTo: 'media',
           filterOptions: imagesOnly,
-          admin: { description: 'Choose an image with a centered subject. It also serves as the poster when a video is attached.' },
+          admin: {
+            description:
+              'Choose an image with a centered subject. It also serves as the poster when a video is attached.',
+          },
         },
         {
           name: 'video',
@@ -83,7 +92,10 @@ const portfolioTab: Tab = {
           type: 'upload',
           relationTo: 'media',
           filterOptions: { mimeType: { in: ['video/mp4', 'video/webm'] } },
-          admin: { description: 'Optional MP4 or WebM screen recording. The bubble shows a muted preview. Opening the project shows the full recording with playback controls.' },
+          admin: {
+            description:
+              'Optional MP4 or WebM screen recording. The bubble shows a muted preview. Opening the project shows the full recording with playback controls.',
+          },
         },
         {
           name: 'description',
@@ -119,7 +131,10 @@ export const PageGlobals: GlobalConfig[] = websitePages.map(({ slug, path, en })
       description: `Page at ${localizedPath('de', url) || '/'} (German) and ${localizedPath('en', url)} (English). Save a draft while editing, then publish. Switch the language at the top.`,
     },
     access: { read: publishedOrAdmin, update: isAdmin, readVersions: isAdmin },
-    hooks: { beforeOperation: [protectGlobalDrafts], afterChange: [revalidateGlobal] },
+    hooks: {
+      beforeOperation: [protectGlobalDrafts],
+      afterChange: [revalidateGlobal, indexNowGlobal],
+    },
     versions: { drafts: true, max: CMS_VERSION_LIMIT },
     fields: [
       {

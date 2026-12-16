@@ -58,7 +58,8 @@ export function ResponsiveImage({
       sizes={srcSet ? sizes : undefined}
       width={media.width ?? undefined}
       height={media.height ?? undefined}
-      alt={alt ?? media.alt}
+      // English pages may read media without the German fallback, so the text can be missing.
+      alt={alt ?? media.alt ?? ''}
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : undefined}
       decoding="async"

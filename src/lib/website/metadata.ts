@@ -11,6 +11,8 @@ export function siteOrigin() {
   return new URL(process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000').origin
 }
 
+const OG_LOCALES = { de: 'de_DE', en: 'en_GB' } as const
+
 type Seo =
   | {
       title?: string | null
@@ -29,6 +31,7 @@ export function seoMetadata({
   fallbackDescription,
   fallbackImage,
   locale,
+  languages = ['de', 'en'],
 }: {
   path: string
   seo: Seo
@@ -36,6 +39,8 @@ export function seoMetadata({
   fallbackDescription?: string | null
   fallbackImage?: { url: string; alt: string; width: number; height: number }
   locale: WebsiteLocale
+  /** Languages the page exists in (a guide may be German only). Alternates list only these. */
+  languages?: readonly WebsiteLocale[]
 }): Metadata {
   const base = siteOrigin()
   const href = (language: string) => `${base}${localizedPath(language, path)}`
@@ -51,7 +56,11 @@ export function seoMetadata({
     description,
     alternates: {
       canonical: href(locale),
-      languages: { de: href('de'), en: href('en'), 'x-default': href('de') },
+      languages: Object.fromEntries([
+        ...languages.map((language) => [language, href(language)]),
+        // x-default is the German page, so only a page that exists in German has one.
+        ...(languages.includes('de') ? [['x-default', href('de')]] : []),
+      ]),
     },
     robots: seo?.noIndex ? { index: false, follow: false } : { index: true, follow: true },
     openGraph: {
@@ -60,8 +69,10 @@ export function seoMetadata({
       title,
       description,
       url: href(locale),
-      locale: locale === 'de' ? 'de_DE' : 'en_GB',
-      alternateLocale: locale === 'de' ? 'en_GB' : 'de_DE',
+      locale: OG_LOCALES[locale],
+      alternateLocale: languages
+        .filter((language) => language !== locale)
+        .map((language) => OG_LOCALES[language]),
       images: image ? [image] : [],
     },
     twitter: {

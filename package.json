@@ -12,6 +12,7 @@
     "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose stop postgres",
+    "guide:draft": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/guide-draft.ts",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint .",

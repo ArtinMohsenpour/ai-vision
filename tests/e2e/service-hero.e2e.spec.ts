@@ -208,31 +208,33 @@ const serviceLoops = [
 ]
 
 test('shows six e-invoicing highlights and replaces SEO in the public catalog', async ({ page, request }) => {
-  for (const [prefix, title, highlightLabel] of [
-    ['', 'E-Rechnung KI', 'Leistungsmerkmale'],
-    ['/en', 'AI e-invoicing', 'Service features'],
+  for (const [services, title, highlightLabel] of [
+    ['/leistungen', 'E-Rechnung KI', 'Leistungsmerkmale'],
+    ['/en/services', 'AI e-invoicing', 'Service features'],
   ]) {
-    const url = `${prefix}/services/e-rechnung-ki`
+    const english = services === '/en/services'
+    const url = `${services}/e-rechnung-ki`
     await page.goto(url)
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
     const highlights = page.getByRole('list', { name: highlightLabel }).getByRole('listitem')
     await expect(highlights).toHaveCount(6)
     await expect(highlights.locator('img')).toHaveCount(6)
     const offer = page.locator('[data-offer="extras"]')
-    await expect(offer).toContainText(prefix ? 'E-invoicing app' : 'E-Rechnungssoftware')
-    await expect(offer).toContainText(prefix ? 'Team approvals' : 'Teamfreigaben')
+    await expect(offer).toContainText(english ? 'E-invoicing app' : 'E-Rechnungssoftware')
+    await expect(offer).toContainText(english ? 'Team approvals' : 'Teamfreigaben')
     for (const suffix of ['', '/order', '/quote']) {
-      expect((await request.get(`${prefix}/services/seo-und-ki-suche${suffix}`)).status()).toBe(404)
+      expect((await request.get(`${services}/seo-und-ki-suche${suffix}`)).status()).toBe(404)
     }
 
-    await page.goto(`${prefix}/services`)
+    await page.goto(services)
     await expect(page.locator(`[data-service-cards] a[href="${url}"]`)).toHaveCount(1)
     await expect(page.locator(`footer a[href="${url}"]`)).toBeVisible()
-    await expect(page.locator('a[href*="/services/seo-und-ki-suche"]')).toHaveCount(0)
+    await expect(page.locator('a[href*="/seo-und-ki-suche"]')).toHaveCount(0)
   }
   const sitemap = await (await request.get('/sitemap.xml')).text()
-  expect(sitemap).toContain('/services/e-rechnung-ki')
-  expect(sitemap).not.toContain('/services/seo-und-ki-suche')
+  expect(sitemap).toContain('/leistungen/e-rechnung-ki')
+  expect(sitemap).toContain('/en/services/e-rechnung-ki')
+  expect(sitemap).not.toContain('seo-und-ki-suche')
 })
 
 for (const { pageName, route, features } of serviceLoops) {

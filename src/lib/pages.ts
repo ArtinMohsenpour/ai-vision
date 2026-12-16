@@ -12,6 +12,7 @@ export const websitePages = [
   { slug: 'about', path: '/about', de: 'Über uns', en: 'About us' },
   { slug: 'how-it-works', path: '/how-it-works', de: 'So arbeiten wir', en: 'How we work' },
   { slug: 'faq', path: '/faq', de: 'Häufige Fragen', en: 'FAQ' },
+  { slug: 'guides-overview', path: '/guides', de: 'Ratgeber', en: 'Guides' },
   { slug: 'contact', path: '/contact', de: 'Kontakt', en: 'Contact' },
   { slug: 'impressum', path: '/impressum', de: 'Impressum', en: 'Legal notice' },
   { slug: 'privacy', path: '/privacy', de: 'Datenschutz', en: 'Privacy policy' },

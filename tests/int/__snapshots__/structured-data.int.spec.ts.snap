@@ -1,0 +1,165 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`service detail structured data > keeps the overview output unchanged 1`] = `
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "item": "http://localhost:3000/",
+          "name": "Startseite",
+          "position": 1,
+        },
+        {
+          "@type": "ListItem",
+          "item": "http://localhost:3000/leistungen",
+          "name": "Leistungen",
+          "position": 2,
+        },
+      ],
+    },
+    {
+      "@id": "http://localhost:3000/#organization",
+      "@type": "Organization",
+      "hasOfferCatalog": {
+        "@type": "OfferCatalog",
+        "itemListElement": [
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@id": "http://localhost:3000/leistungen/test-service#service",
+              "@type": "Service",
+              "description": "A fake service.",
+              "name": "Test Service",
+              "provider": {
+                "@id": "http://localhost:3000/#organization",
+              },
+              "url": "http://localhost:3000/leistungen/test-service",
+            },
+            "priceSpecification": {
+              "@type": "PriceSpecification",
+              "price": 200,
+              "priceCurrency": "EUR",
+              "valueAddedTaxIncluded": true,
+            },
+            "url": "http://localhost:3000/leistungen/test-service/order",
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@id": "http://localhost:3000/leistungen/test-service#service",
+              "@type": "Service",
+              "description": "A fake service.",
+              "name": "Test Service",
+              "provider": {
+                "@id": "http://localhost:3000/#organization",
+              },
+              "url": "http://localhost:3000/leistungen/test-service",
+            },
+            "url": "http://localhost:3000/leistungen/test-service/quote",
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@id": "http://localhost:3000/leistungen/hidden#service",
+              "@type": "Service",
+              "description": "A fake service.",
+              "name": "Test Service",
+              "provider": {
+                "@id": "http://localhost:3000/#organization",
+              },
+              "url": "http://localhost:3000/leistungen/hidden",
+            },
+            "url": "http://localhost:3000/leistungen/hidden",
+          },
+        ],
+        "name": "Leistungen",
+        "url": "http://localhost:3000/leistungen",
+      },
+      "name": "Rheino",
+    },
+  ],
+}
+`;
+
+exports[`service detail structured data > keeps the overview output unchanged 2`] = `
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "item": "http://localhost:3000/en",
+          "name": "Home",
+          "position": 1,
+        },
+        {
+          "@type": "ListItem",
+          "item": "http://localhost:3000/en/services",
+          "name": "Services",
+          "position": 2,
+        },
+      ],
+    },
+    {
+      "@id": "http://localhost:3000/#organization",
+      "@type": "Organization",
+      "hasOfferCatalog": {
+        "@type": "OfferCatalog",
+        "itemListElement": [
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@id": "http://localhost:3000/en/services/test-service#service",
+              "@type": "Service",
+              "description": "A fake service.",
+              "name": "Test Service",
+              "provider": {
+                "@id": "http://localhost:3000/#organization",
+              },
+              "url": "http://localhost:3000/en/services/test-service",
+            },
+            "url": "http://localhost:3000/en/services/test-service",
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@id": "http://localhost:3000/en/services/test-service#service",
+              "@type": "Service",
+              "description": "A fake service.",
+              "name": "Test Service",
+              "provider": {
+                "@id": "http://localhost:3000/#organization",
+              },
+              "url": "http://localhost:3000/en/services/test-service",
+            },
+            "url": "http://localhost:3000/en/services/test-service",
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@id": "http://localhost:3000/en/services/hidden#service",
+              "@type": "Service",
+              "description": "A fake service.",
+              "name": "Test Service",
+              "provider": {
+                "@id": "http://localhost:3000/#organization",
+              },
+              "url": "http://localhost:3000/en/services/hidden",
+            },
+            "url": "http://localhost:3000/en/services/hidden",
+          },
+        ],
+        "name": "Services",
+        "url": "http://localhost:3000/en/services",
+      },
+      "name": "Rheino",
+    },
+  ],
+}
+`;

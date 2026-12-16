@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 
 import { buttonClass } from '@/components/site/cms-link'
 import { Emphasis } from '@/components/site/emphasis'
+import { GuideList } from '@/components/site/guide-list'
 import { JsonLd } from '@/components/site/json-ld'
 import { isPublicMedia, MediaImage } from '@/components/site/media-image'
 import { Sections } from '@/components/site/sections'
@@ -15,9 +16,15 @@ import { orderPath, quotePath, servicePath, type WebsiteLocale } from '@/lib/pag
 import { orderingConfig } from '@/lib/shop/config'
 import { formatEuros } from '@/lib/shop/money'
 import { offerView } from '@/lib/shop/offer'
-import { loadService, loadServices, loadShopSettings, usesServiceCards } from '@/lib/website/load'
+import {
+  loadGuidesForService,
+  loadService,
+  loadServices,
+  loadShopSettings,
+  usesServiceCards,
+} from '@/lib/website/load'
 import { SITE_NAME, seoMetadata } from '@/lib/website/metadata'
-import { faqJsonLd } from '@/lib/website/structured-data'
+import { faqJsonLd, serviceJsonLd } from '@/lib/website/structured-data'
 
 type Props = { params: Promise<{ locale: string; slug: string }> }
 
@@ -51,11 +58,13 @@ export default async function ServicePage({ params }: Props) {
   const { locale, service } = await serviceFor(params)
   setRequestLocale(locale)
   if (!service) notFound()
-  const [t, shop, services, settings] = await Promise.all([
+  const [t, shop, services, settings, guides, guidesT] = await Promise.all([
     getTranslations({ locale, namespace: 'Services' }),
     getTranslations({ locale, namespace: 'Shop' }),
     usesServiceCards(service.sections) ? loadServices(locale) : Promise.resolve([]),
     loadShopSettings(locale),
+    loadGuidesForService(service.id, locale),
+    getTranslations({ locale, namespace: 'Guides' }),
   ])
   const orderable = settings.orderingEnabled && orderingConfig(service).mode === 'order'
   const image = isPublicMedia(service.image) ? service.image : null
@@ -159,6 +168,15 @@ export default async function ServicePage({ params }: Props) {
         </section>
       ) : null}
       <Sections sections={service.sections} locale={locale} services={services} />
+      {guides.length > 0 && (
+        <section data-related-guides="" className="pb-12">
+          <h2 className="mb-8 text-2xl font-semibold tracking-tight text-balance">
+            {guidesT('relatedTitle')}
+          </h2>
+          <GuideList guides={guides} locale={locale} grouped={false} />
+        </section>
+      )}
+      <JsonLd data={serviceJsonLd(locale, service, settings)} />
       <JsonLd data={faqJsonLd(service.sections)} />
       {(price || view?.kind === 'quote') && (
         <StickyCta

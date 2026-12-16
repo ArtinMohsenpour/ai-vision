@@ -65,10 +65,13 @@ test('opens the assistant on public pages and reads streamed text and sources', 
 test('opens the German assistant and fits the mobile viewport', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 720 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/contact')
+  await page.goto('/kontakt')
   await page.getByRole('button', { name: 'Rheino fragen' }).click()
   const dialog = page.getByRole('dialog', { name: 'Rheino-Assistent' })
   await expect(dialog.getByRole('link', { name: 'Rheino kontaktieren' })).toBeVisible()
+  await expect(
+    dialog.getByRole('button', { name: 'Welche Leistungen bietet Rheino an?' }),
+  ).toBeVisible()
   const input = dialog.getByRole('textbox', { name: 'Frage stellen' })
   await expect(input).toBeVisible()
   await input.fill('a'.repeat(1199))
@@ -81,6 +84,13 @@ test('opens the German assistant and fits the mobile viewport', async ({ page })
   await expect(dialog).toBeHidden()
   await page.getByRole('button', { name: 'Rheino fragen' }).click()
   await expect(input).toHaveValue('a'.repeat(1199))
+
+  // A German service page gets the service prompts, like its English page.
+  await page.goto('/leistungen/software-und-apps')
+  await page.getByRole('button', { name: 'Rheino fragen' }).click()
+  await expect(
+    dialog.getByRole('button', { name: 'Was ist in dieser Leistung enthalten?' }),
+  ).toBeVisible()
 })
 
 for (const width of [1280, 360]) {

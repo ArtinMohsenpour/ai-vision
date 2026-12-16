@@ -58,3 +58,7 @@ node_modules/
 
 # Issued invoice PDFs (INVOICE_DIR), never in git
 /private
+
+# Guide drafts for `pnpm guide:draft`. After import, the admin holds the copy that counts.
+content/drafts/*
+!content/drafts/.gitkeep

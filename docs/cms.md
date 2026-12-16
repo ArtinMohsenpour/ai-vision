@@ -6,10 +6,10 @@ Every public page, the navigation and the footer are edited in Payload at `/admi
 
 | Group         | Contents                                                                                                        |
 | ------------- | --------------------------------------------------------------------------------------------------------------- |
-| Pages         | Service pages (collection), Home, Services overview, Packages & pricing, About us, How we work, FAQ, Contact, Legal notice (Impressum), Privacy policy, Terms and conditions (AGB) |
+| Pages         | Service pages (collection), Home, Services overview, Packages & pricing, About us, How we work, FAQ, Contact, Legal notice (Impressum), Privacy policy, Terms and conditions (AGB), Guides overview, Guides |
 | Media         | Media library                                                                                                   |
 | Shop, Admin   | Customers, orders, shop settings (see `docs/shop.md`), admins                                                   |
-| Site settings | Navigation, Footer                                                                                              |
+| Site settings | Navigation, Footer, Authors                                                                                              |
 
 Groups are defined in `ADMIN_GROUPS` (`src/lib/cms.ts`). Payload lists groups that contain collections first, so the order of `collections` in `src/payload.config.ts` sets the order. Every page, including service pages, has the same tabs: **Heading** (Home: **Hero**), **Content** and **SEO**. Service pages also have an **Ordering** tab for prices, order questions (for example design or hosting, asked first on the order page) and extras (`docs/shop.md`).
 
@@ -21,27 +21,80 @@ All published projects appear together above the footer, in the order shown in t
 
 Visible video bubbles loop silently. Opening a project shows the complete frame with playback and fullscreen controls.
 
+## Ratgeber (guides)
+
+Guides are German-first articles for specific searches, at `/ratgeber/<slug>` (English `/en/guides/<slug>`). The list is the **Guides overview** page (`/ratgeber`), an ordinary page global with the guides listed below its sections. Edit guides under **Pages → Guides** and authors under **Site settings → Authors**.
+
+**Upgrading an existing install.** The migration creates the Guides overview page empty. Before publishing the first guide, run `pnpm content:seed` (it fills only empty pages) or publish **Pages → Guides overview**. Until then the index shows a plain heading from the messages ("Ratgeber"/"Guides") with no sections, and it is not in the sitemap.
+
+**Guide fields**
+
+- **Guide tab:** title (H1), summary, body, related service, author, optional cover image. The body editor offers H2 and H3 headings, bold, italic, lists, quotes, inline code, links to web addresses (no internal document links), images from Media and tables: only what the guide page renders.
+- **Extras tab:** optional n8n template URL, questions and answers (also published as `FAQPage` data; answers use the body's editor without headings and tables), sources (title and URL), and the SEO tab for meta title and description.
+- **Hide from search engines** (SEO tab) also keeps the guide out of the sitemap, `/llms.txt`, IndexNow pings and the chat assistant's knowledge. The guide page and the website's guide lists still show it.
+- **Sidebar:** slug (shared by both languages), published date (set on first publish), last reviewed date.
+- Guides use drafts and versions. Publishing or unpublishing refreshes the website cache and pings IndexNow; saving a draft does neither.
+- **Authors** hold a name, photo, role, bio and profile links. Role and bio are localized. The author is shown on the guide and in its structured data. Fill in the English role and bio; until then English guide pages show the German text.
+
+**Dates.** "Aktualisiert am" shows only when the last-reviewed date is later than the published date (`guideDates` in `src/lib/website/guides.ts`). The structured data `dateModified` and the sitemap use the same rule.
+
+**English only when translated.** A guide has an English page only when its English title, summary and body all exist (the same rule applies to German: a guide written only in English has no German page and is not in the German lists or `/llms.txt`). Otherwise `/en/guides/<slug>` answers a 307 redirect to `/en/guides`, and the guide is left out of the English index, the sitemap, hreflang and `llms.txt`. (On the first uncached production response Next's `redirect()` may send the `Location` header twice; browsers handle that.) English guide pages show the service name with German fallback if the service is not translated. Guides also appear on their related service page, in the chat assistant's knowledge and in `/llms.txt`.
+
+**Draft workflow**
+
+1. Write the guide as Markdown with front matter (`slug`, `title`, `summary`, `serviceSlug`, `authorSlug`, optional `templateUrl`, `faq`, `sources`, `seo`) in `content/drafts/` (git-ignored). The body goes below the front matter.
+2. Send it: `pnpm guide:draft content/drafts/<file>.md [--target <origin>]`. The target defaults to `RHEINO_DRAFT_TARGET`, otherwise `http://localhost:3000`. The script refuses plain `http` except to localhost and never prints the token.
+3. The endpoint `POST /api/guides/draft` creates an unpublished German draft and nothing else. It never publishes or updates, refuses an existing slug, and rejects unknown or extra fields (`_status`, `publishedAt`, `id`) and unknown author or service slugs.
+4. Open the draft in the admin, edit, add the English version if wanted, and publish. After the import, the admin is the only copy that counts.
+
+Endpoint rules:
+
+- Off unless `GUIDE_DRAFT_TOKEN` is set to at least 32 printable characters (bearer token, constant-time compare). Set it in the local `.env` and on the server that receives drafts.
+- The related service must be published.
+- The body may use `##` and `###` headings, lists, links, tables, inline code and quotes. Fenced code blocks, images, autolinks, horizontal rules, other heading levels and lines over 5,000 characters are refused, because the body editor has no nodes for them.
+- FAQ answers may use the same, except headings and tables, which are refused.
+- Body size is capped at 200 KB, and at most 20 drafts per hour are accepted.
+- In production, Caddy should also restrict `/api/guides/draft` to the owner's network (deploy repo, not this one).
+
+**Drafting rules**
+
+- Facts come only from the sources listed in the draft.
+- Prices come only from published service prices.
+- No numbers, clients or results that aren't real.
+- At least one link to the related service page.
+- Write for the reader's actual question, not for keywords.
+
+Code: `src/collections/Guides.ts`, `src/collections/Authors.ts`, `src/lib/website/guides.ts`, `src/endpoints/`, `scripts/guide-draft.ts`.
+
+## Search settings
+
+- `SITE_INDEXING` must equal `on` for `/robots.txt` to allow crawling (everything except `/admin` and `/api`; images under `/api/media/file/` stay allowed); otherwise it disallows everything. `INDEXNOW_KEY` enables IndexNow and serves the key at `/indexnow.txt`. Both are read per request, so changing them needs no rebuild.
+- Sitewide Organization and WebSite structured data come from the Footer (business details). Service pages add Service and Offer data. `/llms.txt` gives a short summary of Rheino, the published services with their summaries and starting prices, and the published guides with their summaries (German URLs; guides hidden from search engines are left out).
+- German public paths come from `src/i18n/paths.ts`; old German paths redirect with 308.
+
 ## Editing on a phone
 
 The admin works at phone width. Dashboard cards are compact, inputs use 16 px text so iOS does not zoom in, row buttons have larger touch targets (`src/app/(payload)/custom.scss`), and sections and content items are labelled by their title or type so collapsed lists stay readable.
 
 ## Pages and routes
 
-Each page has its own route folder under `src/app/(frontend)/[locale]/` and its own global with the same model. German pages have no language prefix (`/about`); English pages start with `/en` (`/en/about`). The language is never guessed from the browser: `/` is always German. Old `/de/...` URLs redirect to the unprefixed path. The German Services overview is at `/leistungen`; old German `/services` links redirect permanently. Service detail and order paths still use `/services/<slug>`.
+Each page has its own route folder under `src/app/(frontend)/[locale]/` and its own global with the same model. German pages have no language prefix (`/ueber-uns`); English pages start with `/en` (`/en/about`). Internal paths stay English; `src/i18n/paths.ts` translates them to German public paths. The language is never guessed from the browser: `/` is always German. Old `/de/...` URLs redirect to the unprefixed path. Old German paths (`/about`, `/services/<slug>`, ...) redirect permanently (308).
 
 | Page                 | Global              | Path            |
 | -------------------- | ------------------- | --------------- |
 | Home                 | `home`              | `/`             |
 | Services overview    | `services-overview` | `/leistungen` · `/en/services` |
-| Service pages        | `services` (collection) | `/services/<slug>` |
-| Packages & pricing   | `pricing`           | `/pricing`      |
-| About us             | `about`             | `/about`        |
-| How we work          | `how-it-works`      | `/how-it-works` |
-| FAQ                  | `faq`               | `/faq`          |
-| Contact              | `contact`           | `/contact`      |
-| Legal notice         | `impressum`         | `/impressum`    |
-| Privacy policy       | `privacy`           | `/privacy`      |
-| Terms and conditions | `terms`             | `/terms`        |
+| Service pages        | `services` (collection) | `/leistungen/<slug>` · `/en/services/<slug>` |
+| Packages & pricing   | `pricing`           | `/preise` · `/en/pricing` |
+| About us             | `about`             | `/ueber-uns` · `/en/about` |
+| How we work          | `how-it-works`      | `/so-arbeiten-wir` · `/en/how-it-works` |
+| FAQ                  | `faq`               | `/faq` · `/en/faq` |
+| Contact              | `contact`           | `/kontakt` · `/en/contact` |
+| Legal notice         | `impressum`         | `/impressum` · `/en/impressum` |
+| Privacy policy       | `privacy`           | `/datenschutz` · `/en/privacy` |
+| Terms and conditions | `terms`             | `/agb` · `/en/terms` |
+| Guides overview      | `guides-overview`   | `/ratgeber` · `/en/guides` |
+| Guides               | `guides` (collection) | `/ratgeber/<slug>` · `/en/guides/<slug>` |
 
 To add a fixed page: add it to `websitePages` in `src/lib/pages.ts`, add a route folder with a `page.tsx` like `about/page.tsx`, then create and apply a migration (see `CLAUDE.md`). The page then appears in the admin, in the link picker and on the website.
 
@@ -54,7 +107,7 @@ In **Pages → Service pages**, change **Active on website** and publish to show
 1. Choose the language with the locale selector. German is the default; English falls back to German.
 2. **Heading**: eyebrow, page title (H1), subtitle and up to two buttons. On Home, published service links surround the Rheino wordmark over the Rhine. The eyebrow appears under the name, and the title and subtitle provide additional screen-reader context. Buttons sit in the fade below the service map. **Hero artwork** optionally replaces the landscape in each language. The links follow the titles and sort order of published service pages. Visitors can pause the moving light trails, and reduced-motion preferences show a static map.
 3. **Content**: add sections and choose **100%**, **50% / 50%** or **33% / 33% / 33%**. **Title position** puts the section title above the content, or beside it on wide screens (1280 px and up; Home uses this for "Why work with us"). Each column holds content items:
-   - **Rich text**: headings H2–H4, lists, quotes, bold, italic, links. Local links like `/about` get `/en` on English pages.
+   - **Rich text**: headings H2–H4, lists, quotes, bold, italic, links. Local links like `/about` are shown as the German public path (`/ueber-uns`) on German pages and get `/en` on English pages.
    - **Image** from the media library, with original, 4:3 or square crop and a caption.
    - **Cards**: short highlights, optionally numbered for process steps, or each with an icon (feature grid). Wrap key words in the card text in `**double asterisks**` to show them **bold** (also in pricing extra cards). An optional **tag** adds a short proof line at the bottom of a card ("Servers in Germany"). Optional **logos** add a small row of brand logos. Four or eight cards sit in rows of four on large screens.
    - **Timeline (steps)**: 2–8 process steps with an optional short note ("online"), icon (shown in the circle, the number moves to a badge) and logos, joined by a line. Vertical on phones and in narrow columns, horizontal on large screens in a full-width section (up to six steps).

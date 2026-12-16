@@ -168,6 +168,8 @@ html:has(#main > [data-home-hero], [data-page-band]) [data-site-header][data-cle
 .prose-site {
   line-height: 1.7;
   max-width: 70ch;
+  /* Long words and URLs wrap instead of widening the page. */
+  overflow-wrap: break-word;
 }
 .prose-site > * + * {
   margin-top: 1em;
@@ -212,6 +214,55 @@ html:has(#main > [data-home-hero], [data-page-band]) [data-site-header][data-cle
   border-left: 3px solid var(--primary);
   padding-left: 1em;
   color: var(--muted);
+}
+.prose-site code {
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background: var(--surface);
+  padding: 0.1em 0.35em;
+  font-size: 0.9em;
+}
+/* A wide table scrolls sideways inside its own box, never the page. */
+.prose-site .table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+.prose-site .table-scroll:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.prose-site table {
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.prose-site th,
+.prose-site td {
+  padding: 0.625rem 0.875rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.prose-site th + th,
+.prose-site th + td,
+.prose-site td + td,
+.prose-site td + th {
+  border-left: 1px solid var(--border);
+}
+.prose-site tr:last-child > * {
+  border-bottom: 0;
+}
+.prose-site th {
+  background: var(--accent);
+  font-weight: 600;
+}
+.prose-site :is(th, td) > * + * {
+  margin-top: 0.5em;
 }
 
 /*

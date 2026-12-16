@@ -44,26 +44,28 @@ Every fixed website page is its own global, with its own editor in the admin sid
 
 | Global              | Route         | Sidebar group | Fields                                                                                                            |
 | ------------------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `home`              | `/`           | Pages         | Page model and an ordered, bilingual portfolio with cover images and optional project recordings                   |
+| `home`              | `/` · `/en` | Pages         | Page model and an ordered, bilingual portfolio with cover images and optional project recordings                   |
 | `services-overview` | `/leistungen` · `/en/services` | Pages | Page model                                                                                                        |
-| `pricing`           | `/pricing`    | Pages         | Page model; the price grid of orderable and quote services is rendered between heading and sections               |
-| `about`             | `/about`      | Pages         | Page model                                                                                                        |
-| `how-it-works`      | `/how-it-works` | Pages       | Page model                                                                                                        |
-| `faq`               | `/faq`        | Pages         | Page model                                                                                                        |
-| `contact`           | `/contact`    | Pages         | Page model (contact form added with `inquiries` in phase E)                                                       |
-| `impressum`         | `/impressum`  | Pages         | Page model                                                                                                        |
-| `privacy`           | `/privacy`    | Pages         | Page model                                                                                                        |
-| `terms`             | `/terms`      | Pages         | Page model (AGB for business customers)                                                                           |
+| `pricing`           | `/preise` · `/en/pricing` | Pages         | Page model; the price grid of orderable and quote services is rendered between heading and sections               |
+| `about`             | `/ueber-uns` · `/en/about` | Pages         | Page model                                                                                                        |
+| `how-it-works`      | `/so-arbeiten-wir` · `/en/how-it-works` | Pages       | Page model                                                                                                        |
+| `faq`               | `/faq` · `/en/faq` | Pages         | Page model                                                                                                        |
+| `contact`           | `/kontakt` · `/en/contact` | Pages         | Page model (contact form added with `inquiries` in phase E)                                                       |
+| `impressum`         | `/impressum` · `/en/impressum` | Pages         | Page model                                                                                                        |
+| `privacy`           | `/datenschutz` · `/en/privacy` | Pages         | Page model                                                                                                        |
+| `terms`             | `/agb` · `/en/terms` | Pages         | Page model (AGB for business customers)                                                                           |
 | `navbar`            | every page    | Site settings | Logo, items (link or dropdown, text or button), internal links (one grouped picker: website pages and service pages) or external URLs; drafts and versions |
 | `footer`            | every page    | Site settings | Logo, tagline, contact block, link columns, social profiles, copyright, legal links; drafts and versions          |
 | `shop-settings`     | –             | Shop          | Ordering open/closed, VAT (0 % §19 UStG or 19 %, same for every customer), price note, order notification email (admin-only), Invoice details (admin-only: seller, tax number/VAT ID, bank, § 19 status, number prefix, first number, invoicing start) |
-| `site-settings`     | –             | Site settings | Not built yet: company name, opening hours, Impressum company data, default SEO image                             |
+| `guides-overview`   | `/ratgeber` · `/en/guides` | Pages | Page model; the list of published guides is rendered below the sections                                      |
 
 ### Content collections
 
 | Collection     | Fields                                                                                                                                       |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `services`     | Slug, sort order, title, summary, key points, image, page sections, SEO; drafts and versions. Page at `/services/<slug>`. **Ordering** tab: mode (`off` · `order` · `quote`), base package (name, description, includes, price in cents, delivery days), deposit %, maintenance prices, order questions (question, help, active, 2–6 answers with one-off price, extra days and an optional recurring price per month or year), extras (title, summary, price, extra days, maintenance add-on, active, preview: description, "what you get", image or video, or icon) |
+| `guides`       | Slug, published at, last reviewed, title, summary, body (Lexical), related service, author, cover, n8n template URL, FAQ, sources, SEO; localized; drafts and versions. Page at `/ratgeber/<slug>` · `/en/guides/<slug>`; English only when title, summary and body are translated. Created as drafts by `POST /api/guides/draft` (`pnpm guide:draft`). See `docs/cms.md` |
+| `authors`      | Slug, name, photo, role, bio, profile links (`sameAs`); localized text. Shown on guides and in their structured data |
 | `case-studies` | Not built yet: title, client type, problem, solution, results, images, related service                                                       |
 | `media`        | File, alt text (localized). Public images only: PNG/JPEG are converted to WebP on upload (only WebP stored), SVG kept; WebP sizes 400/768/1600 px |
 
@@ -104,7 +106,7 @@ Page sections are blocks (full width, two columns, three columns) stored as JSON
 
 Round 1 (built, see `docs/shop.md`; tested against Stripe test mode on 2026-11-20: full payment, deposit plus balance and expired session; refunds only with simulated events because the sandbox account cannot refund yet): one-off payments and deposits. Round 2: monthly items.
 
-1. **Order page** (`/services/<slug>/order`). Shows the base package and the active extras with a preview. The running total in the browser is for display only. The selection lives in the URL.
+1. **Order page** (`/leistungen/<slug>/order`, English `/en/services/<slug>/order`). Shows the base package and the active extras with a preview. The running total in the browser is for display only. The selection lives in the URL.
 2. **Order.** The customer must be logged in with a verified email (business confirmation happens at signup) and accept the AGB. Logged-out customers return to the same selection after login, signup and email verification. Billing name, address and VAT ID are collected on Stripe's page.
 3. **Server.** Receives only the service, extra IDs and the terms checkbox, reloads the published prices from Payload (never the website cache), then calculates the totals in cents. VAT is rounded per line and sent to Stripe as its own line, so Stripe charges exactly our total.
 4. **Order record.** Created with a full price snapshot and work status `awaiting_payment`.
@@ -157,13 +159,14 @@ Admin login remains on the separate `users` collection.
 ## 8. Pages
 
 - Home
-- Services overview: bilingual landing page, with live package facts and actions on selected Service cards.
-- Service detail pages: one page per service (AI phone and chat assistants, AI automation with n8n, websites, online shops, SEO and AI search, custom software and apps). Online shops replaced "Web3 on request" in November 2026 (starter content: `scripts/seed/online-shop.ts`, temporary prices).
-- Packages and prices
+- Services overview (`/leistungen`): bilingual landing page, with live package facts and actions on selected Service cards.
+- Service detail pages (`/leistungen/<slug>`): one page per service (AI phone and chat assistants, AI automation with n8n, websites, online shops, SEO and AI search, custom software and apps). Online shops replaced "Web3 on request" in November 2026 (starter content: `scripts/seed/online-shop.ts`, temporary prices).
+- Packages and prices (`/preise`)
 - Case studies
-- About
-- Contact
-- Legal: Impressum, privacy policy, AGB for business customers
+- About (`/ueber-uns`) and How we work (`/so-arbeiten-wir`)
+- Contact (`/kontakt`)
+- Guides (`/ratgeber`): German guides for specific searches; English pages only for translated guides
+- Legal: Impressum, privacy policy (`/datenschutz`), AGB (`/agb`) for business customers
 - Login and registration
 - Account area
 
@@ -180,9 +183,10 @@ Each service page includes the problem, the solution, packages with prices, the 
 | E. Orders and payments       | Round 1 built and tested in Stripe test mode: `orders` with snapshots, one-off and deposit Checkout, balance requests, idempotent webhooks, emails, account orders. Quote requests and bills built (2026-11-29). Round 2: subscriptions, Customer Portal, grants | A full purchase works in Stripe test mode, including subscription and deposit    | ~35   |
 | F. Admin tools               | Customer list columns, reset-email button, suspend, Stripe links, dashboard                                                                                                                         | The admin can do every task in section 7                                         | ~12   |
 | G. Hardening                 | Security headers, rate limits on login and forms, backups of the database and media with a tested restore, uptime monitoring, accessibility (WCAG 2.2 AA) and performance checks, draft legal texts. Lock the order/bill row (`SELECT … FOR UPDATE` or an advisory lock) in the Stripe webhook and in checkout before rewriting `payments`, and merge by session ID — closes a sub-second lost-update window between a checkout and a webhook (orders and bills). Must be done before live payments. | Restore test passed; Lighthouse ≥ 90                                             | ~20   |
-| H. Launch                    | After the business registration: Stripe live keys, final legal texts, real customer testimonials on Home (or remove the placeholders), confirm the §19 UStG small-business status (the Pricing page advertises "no VAT"; if it changes, switch Shop settings → VAT and update the Pricing texts), remove basic auth, Search Console, Google Business Profile | The site is public and taking payments                                           | ~8    |
+| H. Launch                    | After the business registration: Stripe live keys, final legal texts, real customer testimonials on Home (or remove the placeholders), confirm the §19 UStG small-business status (the Pricing page advertises "no VAT"; if it changes, switch Shop settings → VAT and update the Pricing texts), remove basic auth, set `SITE_INDEXING=on` and `INDEXNOW_KEY` (read per request, no rebuild) and check `/robots.txt` on the live domain, Search Console with DNS verification, import it into Bing Webmaster Tools from Search Console, submit the sitemap in both, restrict `/api/guides/draft` in Caddy to the owner's network (deploy repo), set `GUIDE_DRAFT_TOKEN` (32+ characters) only where drafts are imported, on an install that existed before the guides migration run `pnpm content:seed` (fills only empty pages) or publish Pages → Guides overview before the first guide, fill the author profile (name, photo, German and English role and bio), Google Business Profile | The site is public and taking payments                                           | ~8    |
+| Search and AI visibility     | Built: robots.txt behind `SITE_INDEXING`, Organization/WebSite/Service JSON-LD, `llms.txt`, IndexNow, German public URLs, Ratgeber (`guides`, `authors`, draft endpoint). Plan: `docs/superpowers/plans/2026-12-15-search-visibility.md`; spec: `docs/superpowers/specs/2026-12-15-search-visibility-design.md` | Owner and deploy tasks open: see phase H                                         | –     |
 
-Later, optional: live preview in the admin, an AI chat assistant on the site (EU-hosted model with a daily cost cap, disclosed as AI), a blog, emailing invoice PDFs, and e-invoices (ZUGFeRD/XRechnung) for Rheino's own invoices.
+Later, optional: live preview in the admin, an AI chat assistant on the site (EU-hosted model with a daily cost cap, disclosed as AI), emailing invoice PDFs, and e-invoices (ZUGFeRD/XRechnung) for Rheino's own invoices.
 
 ## 10. Do not build
 

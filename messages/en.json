@@ -722,7 +722,8 @@
     "stepOf": "Step {step} of {total}",
     "stepYourPart": "Your part",
     "stepOurPart": "Our part",
-    "stepResult": "You get"
+    "stepResult": "You get",
+    "table": "Table"
   },
   "Invoices": {
     "title": "Invoices",
@@ -740,5 +741,25 @@
     "download": "Download invoice {number}",
     "downloadPdf": "Download PDF",
     "test": "Test"
+  },
+  "Guides": {
+    "overview": "Guides",
+    "overviewSubtitle": "Practical guides on our services.",
+    "breadcrumb": "Breadcrumb",
+    "byAuthor": "By {name}",
+    "published": "Published on <time>{date}</time>",
+    "updated": "Updated on <time>{date}</time>",
+    "templateTitle": "Template on n8n.io",
+    "templateText": "Import the workflow from this guide into your n8n as a template.",
+    "newTab": "opens in a new tab",
+    "faqTitle": "Frequently asked questions",
+    "offerTitle": "Rather have it done for you?",
+    "offerService": "More about {service}",
+    "sourcesTitle": "Sources",
+    "authorTitle": "Written by",
+    "aboutLink": "More about us",
+    "relatedTitle": "Guides for this service",
+    "otherGuides": "More guides",
+    "empty": "No guides published yet. Check back soon."
   }
 }
