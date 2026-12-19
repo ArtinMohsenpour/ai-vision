@@ -59,16 +59,24 @@
     "body": "Our website is under construction. Content, services and packages will be managed in the CMS."
   },
   "Portfolio": {
+    "eyebrow": "Our work",
     "heading": "Selected <em>work</em>",
-    "instruction": "Open a bubble to explore a project.",
+    "intro": "Real websites and platforms: what they do, who they are for and which part we played.",
+    "count": "{count, plural, one {project} other {projects}}",
     "projects": "Portfolio projects",
+    "role": "Our role",
+    "features": "Highlights",
+    "stack": "Technology",
+    "visit": "Visit website",
+    "newTab": "– {title}, opens in a new tab",
+    "enlarge": "Enlarge screenshot of {title}",
+    "enlargeHint": "Enlarge",
+    "screenshot": "Screenshot of {title}",
+    "close": "Close",
     "videoLabel": "{title} project video",
     "videoUnavailable": "The project video could not be played.",
-    "open": "Explore {title}",
-    "close": "Close project",
-    "visit": "Visit project website",
-    "pause": "Pause bubbles",
-    "play": "Resume bubbles"
+    "pause": "Pause video",
+    "play": "Play video"
   },
   "MaintenanceBilling": {
     "offerReview": "Review recurring maintenance offer",

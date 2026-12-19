@@ -1,0 +1,193 @@
+/*
+ * Highlighted use-case list (src/components/site/use-case-list.tsx): no cards, one large row per
+ * business between hairlines. Hover or keyboard focus sweeps a sage light across the row and turns
+ * the arrow. Rows rise in as they scroll into view (decorative; skipped with reduced motion or
+ * without scroll-driven animation support). Hover uses `translate`/`rotate`, the reveal `transform`.
+ */
+.list {
+  border-top: 1px solid var(--border);
+}
+
+.row {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 1.5rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* The light that sweeps in from the left. */
+.row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 14%, transparent), transparent 85%);
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+
+.row[data-linked]:hover::before,
+.row:focus-within::before {
+  opacity: 1;
+}
+
+.index {
+  grid-area: 1 / 1;
+  align-self: start;
+  padding-top: 0.75rem;
+  color: var(--primary);
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+}
+
+.name {
+  grid-area: 1 / 2;
+  font-size: clamp(1.6rem, 3.4vw, 2.75rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.name,
+.link {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.link {
+  transition: color 0.3s;
+}
+
+/* The name's parts shift on hover, not the link, so the link never becomes its hit area's box. */
+.link > * {
+  transition: translate 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* The whole row is the link's hit area. */
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.row:has(.link:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  border-radius: 0.75rem;
+}
+
+.row[data-linked]:hover .link,
+.link:focus-visible {
+  color: var(--primary);
+}
+
+.icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  color: var(--primary);
+}
+
+.text {
+  grid-area: 2 / 2 / 3 / 4;
+  max-width: 34rem;
+  color: var(--muted);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.service {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.go {
+  display: grid;
+  grid-area: 1 / 3;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--foreground);
+  transition:
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    rotate 0.4s;
+}
+
+.row[data-linked]:hover .go,
+.row:focus-within .go {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Wide screens: index, name, what we build and the arrow on one line. */
+@media (min-width: 1024px) {
+  .row {
+    grid-template-columns: 3rem minmax(0, 1.15fr) minmax(0, 1fr) auto;
+    gap: 2rem;
+    padding: 1.9rem 1rem;
+  }
+
+  .index {
+    align-self: center;
+    padding-top: 0;
+  }
+
+  .text {
+    grid-area: 1 / 3;
+  }
+
+  .go {
+    grid-area: 1 / 4;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .row[data-linked]:hover .link > * {
+    translate: 0.5rem 0;
+  }
+
+  .row[data-linked]:hover .go {
+    rotate: -45deg;
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    /* The row itself moves, so it stays the containing block of the link's full-row hit area. */
+    .row {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 30%;
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}

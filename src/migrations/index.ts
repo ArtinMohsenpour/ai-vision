@@ -36,6 +36,13 @@ import * as migration_20261202_140000_project_hosting_billing from './20261202_1
 import * as migration_20261207_155518_discount_codes from './20261207_155518_discount_codes';
 import * as migration_20261207_171150_invoices from './20261207_171150_invoices';
 import * as migration_20261215_193831_guides from './20261215_193831_guides';
+import * as migration_20261218_235500_home_selling_points from './20261218_235500_home_selling_points';
+import * as migration_20261219_001500_portfolio_case_studies from './20261219_001500_portfolio_case_studies';
+import * as migration_20261219_002000_portfolio_real_projects from './20261219_002000_portfolio_real_projects';
+import * as migration_20261219_010000_home_process_flow from './20261219_010000_home_process_flow';
+import * as migration_20261219_020000_home_audience_list from './20261219_020000_home_audience_list';
+import * as migration_20261219_030000_services_overview_open_layout from './20261219_030000_services_overview_open_layout';
+import * as migration_20261219_040000_service_pages_open_layout from './20261219_040000_service_pages_open_layout';
 
 export const migrations = [
   {
@@ -226,6 +233,41 @@ export const migrations = [
   {
     up: migration_20261215_193831_guides.up,
     down: migration_20261215_193831_guides.down,
-    name: '20261215_193831_guides'
+    name: '20261215_193831_guides',
+  },
+  {
+    up: migration_20261218_235500_home_selling_points.up,
+    down: migration_20261218_235500_home_selling_points.down,
+    name: '20261218_235500_home_selling_points',
+  },
+  {
+    up: migration_20261219_001500_portfolio_case_studies.up,
+    down: migration_20261219_001500_portfolio_case_studies.down,
+    name: '20261219_001500_portfolio_case_studies',
+  },
+  {
+    up: migration_20261219_002000_portfolio_real_projects.up,
+    down: migration_20261219_002000_portfolio_real_projects.down,
+    name: '20261219_002000_portfolio_real_projects',
+  },
+  {
+    up: migration_20261219_010000_home_process_flow.up,
+    down: migration_20261219_010000_home_process_flow.down,
+    name: '20261219_010000_home_process_flow',
+  },
+  {
+    up: migration_20261219_020000_home_audience_list.up,
+    down: migration_20261219_020000_home_audience_list.down,
+    name: '20261219_020000_home_audience_list',
+  },
+  {
+    up: migration_20261219_030000_services_overview_open_layout.up,
+    down: migration_20261219_030000_services_overview_open_layout.down,
+    name: '20261219_030000_services_overview_open_layout',
+  },
+  {
+    up: migration_20261219_040000_service_pages_open_layout.up,
+    down: migration_20261219_040000_service_pages_open_layout.down,
+    name: '20261219_040000_service_pages_open_layout',
   },
 ];

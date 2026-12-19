@@ -56,7 +56,7 @@ const portfolioTab: Tab = {
       admin: {
         initCollapsed: true,
         description:
-          'Each project becomes a bubble above the footer. Drag rows to change their order. An empty list hides the section.',
+          'Each project becomes a case study above the footer: the screenshot in a browser frame beside its explanation. Drag rows to change their order. An empty list hides the section. Only show work you may show, and say honestly what your part was.',
         components: { RowLabel: rowLabel(['title'], 'Project') },
       },
       fields: [
@@ -73,17 +73,25 @@ const portfolioTab: Tab = {
           type: 'text',
           localized: true,
           maxLength: 45,
-          admin: { placeholder: 'e.g. Web design' },
+          admin: { placeholder: 'e.g. Website for a media studio' },
+        },
+        {
+          name: 'status',
+          label: 'Status badge',
+          type: 'text',
+          localized: true,
+          maxLength: 40,
+          admin: { placeholder: 'e.g. Live since 2026', description: 'Optional, for example "Live" or "New version in progress".' },
         },
         {
           name: 'image',
-          label: 'Cover image',
+          label: 'Screenshot',
           type: 'upload',
           relationTo: 'media',
           filterOptions: imagesOnly,
           admin: {
             description:
-              'Choose an image with a centered subject. It also serves as the poster when a video is attached.',
+              'A screenshot of the website, about 1600 px wide. The frame shows it from the top at 16:10; visitors can open it in full. It also serves as the poster when a video is attached.',
           },
         },
         {
@@ -94,22 +102,56 @@ const portfolioTab: Tab = {
           filterOptions: { mimeType: { in: ['video/mp4', 'video/webm'] } },
           admin: {
             description:
-              'Optional MP4 or WebM screen recording. The bubble shows a muted preview. Opening the project shows the full recording with playback controls.',
+              'Optional MP4 or WebM screen recording. It plays muted in the browser frame while visible, with a pause button. Opening the project shows it with playback controls.',
+          },
+        },
+        {
+          name: 'role',
+          label: 'Our role',
+          type: 'text',
+          localized: true,
+          maxLength: 90,
+          admin: {
+            description:
+              'What we did, worded honestly: for example "Concept, design and development" or "Lead development in the art tempi team".',
           },
         },
         {
           name: 'description',
+          label: 'Explanation',
           type: 'textarea',
           localized: true,
           maxLength: 1200,
-          admin: { description: 'Shown when a visitor opens the bubble.' },
+          admin: { description: 'Shown beside the screenshot: what the project is and who it is for.' },
+        },
+        {
+          name: 'features',
+          label: 'Highlights',
+          type: 'array',
+          maxRows: 6,
+          labels: { singular: 'Highlight', plural: 'Highlights' },
+          admin: {
+            description: 'Up to six short points about what the project does.',
+            components: { RowLabel: rowLabel(['text'], 'Highlight') },
+          },
+          fields: [{ name: 'text', type: 'text', localized: true, required: true, maxLength: 90 }],
+        },
+        {
+          name: 'stack',
+          label: 'Technology',
+          type: 'text',
+          maxLength: 120,
+          admin: {
+            placeholder: 'Next.js, Payload CMS, PostgreSQL',
+            description: 'Optional. Separate with commas; shown as small tags.',
+          },
         },
         {
           name: 'url',
           label: 'Project website',
           type: 'text',
           validate: validateExternalURL(false),
-          admin: { placeholder: 'https://', description: 'Optional link to the live project.' },
+          admin: { placeholder: 'https://', description: 'Optional link to the live project. It opens in a new tab.' },
         },
       ],
     },

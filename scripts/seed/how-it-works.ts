@@ -408,7 +408,7 @@ export function originalHowItWorks(locale: Locale) {
             [t('Start', 'Launch'), t('Gemeinsamer Test, dann geht es live.', 'We test together, then go live.')],
             [t('Betreuung', 'Support'), t('Auf Wunsch kümmern wir uns um Wartung und Updates.', 'If you like, we take care of maintenance and updates.')],
           ],
-          true,
+          { numbered: true },
         ),
       ]),
       fullWidth(

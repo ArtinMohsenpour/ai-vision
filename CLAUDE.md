@@ -62,4 +62,4 @@ Before finishing a change, run typecheck, lint, the relevant tests and, for cros
 
 ## Product context
 
-The site is for a small software and AI studio. Customers are businesses only (freelancers, small companies, shops, restaurants; §14 BGB). Keep running costs low: one Hetzner VPS, no background workers, no external storage. Payments go live only after the business registration, so Stripe stays in test mode until then.
+The site is for a small software and AI studio. Customers are businesses only (freelancers, small companies, shops, restaurants, and mid-sized companies for websites and software; §14 BGB). Keep running costs low: one Hetzner VPS, no background workers, no external storage. Payments go live only after the business registration, so Stripe stays in test mode until then.

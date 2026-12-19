@@ -18,26 +18,57 @@ test.describe('Frontend', () => {
     )
   })
 
-  test('shows every published project together in CMS order on desktop and phone', async ({
+  test('shows every published project as a case study in CMS order, with a lightbox, on desktop and phone', async ({
     page,
     request,
   }) => {
     const response = await request.get('/api/globals/home', { params: { locale: 'en', depth: 0 } })
     expect(response.ok()).toBeTruthy()
-    const { projects } = (await response.json()) as { projects: { title: string }[] }
+    const { projects } = (await response.json()) as { projects: { title: string; url?: string | null }[] }
     expect(projects.length).toBeGreaterThan(0)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/en')
-    const gallery = page.getByRole('list', { name: 'Portfolio projects' })
+    const portfolio = page.locator('#portfolio')
+    const list = page.getByRole('list', { name: 'Portfolio projects' })
+    const last = projects[projects.length - 1].title
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 })
-      await expect(gallery.locator('strong')).toHaveText(projects.map(({ title }) => title))
-      const last = gallery.getByRole('button').last()
-      await last.click()
-      const detail = page.getByRole('dialog', { name: projects[projects.length - 1].title })
+      await expect(list.getByRole('heading', { level: 3 })).toHaveText(projects.map(({ title }) => title))
+      // The screenshot opens in full in a modal dialog; Escape closes it and focus returns.
+      const enlarge = list.getByRole('button', { name: `Enlarge screenshot of ${last}` })
+      await enlarge.click()
+      const detail = page.getByRole('dialog', { name: `Screenshot of ${last}` })
       await expect(detail).toBeVisible()
+      await expect(detail.getByRole('button', { name: 'Close' })).toBeFocused()
       await page.keyboard.press('Escape')
-      await expect(last).toBeFocused()
+      await expect(detail).toBeHidden()
+      await expect(enlarge).toBeFocused()
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(overflow).toBeLessThanOrEqual(0)
+    }
+    // With reduced motion nothing moves: no scroll reveals and no transform transitions (hover fades may run).
+    const moving = await portfolio.evaluate((section) =>
+      section
+        .getAnimations({ subtree: true })
+        .filter(
+          (animation) =>
+            !(animation instanceof CSSTransition) ||
+            ['transform', 'translate', 'scale', 'rotate'].includes(animation.transitionProperty),
+        ).length,
+    )
+    expect(moving).toBe(0)
+    // Live projects link out in a new tab, without access to this page.
+    for (const { title, url } of projects) {
+      const link = list.getByRole('link', { name: `Visit website – ${title}, opens in a new tab` })
+      if (!url) {
+        await expect(link).toHaveCount(0)
+        continue
+      }
+      await expect(link).toHaveAttribute('href', new URL(url).href)
+      await expect(link).toHaveAttribute('target', '_blank')
+      await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     }
   })
 

@@ -59,16 +59,24 @@
     "body": "Hier entsteht unsere Website. Inhalte, Leistungen und Pakete werden im CMS gepflegt."
   },
   "Portfolio": {
+    "eyebrow": "Unsere Arbeit",
     "heading": "Ausgewählte <em>Projekte</em>",
-    "instruction": "Öffnen Sie eine Blase, um das Projekt zu entdecken.",
+    "intro": "Echte Websites und Plattformen: was sie können, für wen sie gebaut sind und welchen Teil wir beigetragen haben.",
+    "count": "{count, plural, one {Projekt} other {Projekte}}",
     "projects": "Projekte im Portfolio",
+    "role": "Unsere Rolle",
+    "features": "Highlights",
+    "stack": "Technik",
+    "visit": "Website ansehen",
+    "newTab": "– {title}, öffnet in einem neuen Tab",
+    "enlarge": "Screenshot von {title} vergrößern",
+    "enlargeHint": "Vergrößern",
+    "screenshot": "Screenshot von {title}",
+    "close": "Schließen",
     "videoLabel": "Projektvideo für {title}",
     "videoUnavailable": "Das Projektvideo konnte nicht abgespielt werden.",
-    "open": "{title} entdecken",
-    "close": "Projekt schließen",
-    "visit": "Projektwebsite besuchen",
-    "pause": "Blasen anhalten",
-    "play": "Blasen weiterbewegen"
+    "pause": "Video anhalten",
+    "play": "Video abspielen"
   },
   "MaintenanceBilling": {
     "offerReview": "Wartungsangebot prüfen",

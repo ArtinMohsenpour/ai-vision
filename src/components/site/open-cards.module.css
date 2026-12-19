@@ -1,0 +1,137 @@
+/*
+ * Open cards (src/components/site/open-cards.tsx): no boxes. Phones and tablets: rows between
+ * hairlines. Wide screens: three or four columns divided by thin vertical
+ * lines, further rows divided by hairlines. Items rise in as they scroll into view (decorative;
+ * skipped with reduced motion or without scroll-driven animation support).
+ */
+.list {
+  display: grid;
+  border-block: 1px solid var(--border);
+}
+
+.item {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 1.75rem 0;
+}
+
+.item + .item {
+  border-top: 1px solid var(--border);
+}
+
+/* The icon, large and faint in the top-right corner; it brightens a little on hover. */
+.mark {
+  position: absolute;
+  top: 1rem;
+  right: 0.25rem;
+  z-index: -1;
+  color: var(--primary);
+  opacity: 0.08;
+  transition:
+    opacity 0.5s,
+    rotate 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  pointer-events: none;
+}
+
+.item:hover .mark {
+  opacity: 0.16;
+}
+
+.body {
+  min-width: 0;
+  max-width: 34rem;
+}
+
+/* The proof, small and in sage above the title: "24/7", "Fixed price". */
+.tag {
+  margin-bottom: 0.35rem;
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.title {
+  font-size: clamp(1.35rem, 2.2vw, 1.65rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  text-wrap: balance;
+  transition: color 0.3s;
+}
+
+.item:hover .title {
+  color: var(--primary);
+}
+
+.text {
+  margin-top: 0.6rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.logos {
+  margin-top: 0.9rem;
+}
+
+@media (min-width: 1024px) {
+  .list[data-columns='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .list[data-columns='3'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .list[data-columns='4'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .item {
+    padding: 2.25rem 1.75rem 2rem;
+  }
+
+  /* Reset the phone hairlines, then draw column dividers and row dividers per column count. */
+  .item + .item {
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+
+  [data-columns='2'] > .item:nth-child(2n + 1),
+  [data-columns='3'] > .item:nth-child(3n + 1),
+  [data-columns='4'] > .item:nth-child(4n + 1) {
+    border-left: 0;
+    padding-left: 0.25rem;
+  }
+
+  [data-columns='2'] > .item:nth-child(n + 3),
+  [data-columns='3'] > .item:nth-child(n + 4),
+  [data-columns='4'] > .item:nth-child(n + 5) {
+    border-top: 1px solid var(--border);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .item:hover .mark {
+    rotate: -8deg;
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .item {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 30%;
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}

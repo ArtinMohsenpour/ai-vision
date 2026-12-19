@@ -58,7 +58,7 @@ function itemText(item: Item): string[] {
       return (item.facts ?? []).map(({ label, value }) => `${label}: ${value}`)
     case 'useCases':
       return (item.useCases ?? []).map(({ title, problem, solution }) =>
-        [title, problem, solution].join('. '),
+        [title, problem, solution].filter(Boolean).join('. '),
       )
     case 'image':
       return item.caption ? [item.caption] : []

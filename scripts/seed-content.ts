@@ -10,8 +10,7 @@ import { getPayload, type GlobalSlug, type Payload } from 'payload'
 
 import { websitePages } from '../src/lib/pages'
 import { ensureServiceHighlightMedia } from '../src/migrations/data/service-highlight-media'
-import { portfolioSamples } from '../src/migrations/data/portfolio-samples'
-import { portfolioFilmSamples } from '../src/migrations/data/portfolio-film-samples'
+import { portfolioRows } from '../src/migrations/data/portfolio-projects'
 import { footerData, navbarData, pageData, serviceData, serviceSeeds } from './seed/content'
 import { eInvoiceHighlights } from './seed/e-invoice'
 import { onlineShopHighlights } from '../src/lib/website/online-shop-highlights'
@@ -31,22 +30,8 @@ async function publishGlobal(payload: Payload, slug: GlobalSlug, de: Row, en: Ro
     return
   }
   if (slug === 'home') {
-    const originals = await portfolioSamples(payload)
-    const films = await portfolioFilmSamples(payload)
-    const samples = [
-      ...originals.map((project) => ({
-        ...project,
-        video: project.title === 'Forma' ? films.formaVideo : null,
-      })),
-      ...films.projects,
-    ]
-    const projects = (locale: 'de' | 'en') =>
-      samples.map((sample) => ({
-        title: sample.title,
-        image: sample.image,
-        video: sample.video,
-        ...sample[locale],
-      }))
+    // Real work only: Himmel Studio, med·today and patients·today (src/migrations/data/portfolio-projects.ts).
+    const projects = await portfolioRows(payload)
     de = { ...de, projects: projects('de') }
     en = { ...en, projects: projects('en') }
   }

@@ -7,7 +7,7 @@ The public website for a small software and AI studio in Cologne, Germany. It pr
 - **Content.** Every text, image, page, the navbar, the footer, every package, add-on and price is editable in the Payload admin, in German (default) and English.
 - **Admin.** One admin (the owner) logs into the Payload admin at `/admin`. They manage content, customers, orders, quote requests, bills, inquiries and free grants.
 - **Customers.** Customers have accounts on the website, never in the admin. They can register, verify their email, log in, reset or change their password, edit their profile and company details, order packages, pay, see orders, request quotes, pay bills, and manage subscriptions through Stripe's customer portal.
-- **Customer type.** Business customers only (§14 BGB): freelancers, small companies, shops, restaurants. Registration requires business confirmation. The company or trade name is optional at signup.
+- **Customer type.** Business customers only (§14 BGB): freelancers, small companies, shops, restaurants, and mid-sized companies for websites and software (decided 2026-12-19). Registration requires business confirmation. The company or trade name is optional at signup.
 - **Pricing model.** Packages have a "from" base price, for example a website from €200. Customers can add add-ons. Custom work goes through a quote request, then a bill, then payment.
 - **Constraints.** Low cost: no background workers, no external file storage, no custom checkout UI, no custom billing screens.
 
@@ -44,7 +44,7 @@ Every fixed website page is its own global, with its own editor in the admin sid
 
 | Global              | Route         | Sidebar group | Fields                                                                                                            |
 | ------------------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `home`              | `/` · `/en` | Pages         | Page model and an ordered, bilingual portfolio with cover images and optional project recordings                   |
+| `home`              | `/` · `/en` | Pages         | Page model and an ordered, bilingual portfolio of case studies (screenshot, role, highlights, technology, optional recording)                   |
 | `services-overview` | `/leistungen` · `/en/services` | Pages | Page model                                                                                                        |
 | `pricing`           | `/preise` · `/en/pricing` | Pages         | Page model; the price grid of orderable and quote services is rendered between heading and sections               |
 | `about`             | `/ueber-uns` · `/en/about` | Pages         | Page model                                                                                                        |

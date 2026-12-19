@@ -102,7 +102,15 @@ describe('website content access', () => {
           ...edit,
           locale: 'de',
           data: {
-            projects: [{ title: 'Erstes Projekt' }, { title: 'Zweites Projekt' }],
+            projects: [
+              {
+                title: 'Erstes Projekt',
+                role: 'Konzept und Entwicklung',
+                features: [{ text: 'Zweisprachig' }],
+                stack: 'Next.js, Payload CMS',
+              },
+              { title: 'Zweites Projekt' },
+            ],
             _status: 'published',
           },
         })
@@ -113,7 +121,13 @@ describe('website content access', () => {
           data: {
             projects: [
               { id: second.id, title: 'Second project', description: 'Project details.' },
-              { id: first.id, title: 'First project' },
+              {
+                id: first.id,
+                title: 'First project',
+                role: 'Concept and development',
+                features: [{ id: first.features![0].id, text: 'Bilingual' }],
+                stack: 'Next.js, Payload CMS',
+              },
             ],
             _status: 'published',
           },
@@ -122,11 +136,16 @@ describe('website content access', () => {
           'Second project',
           'First project',
         ])
+        expect(translated.projects?.[1].features?.map((row) => row.text)).toEqual(['Bilingual'])
         const german = await payload.findGlobal({ ...edit, locale: 'de' })
         expect(german.projects?.map((row) => row.title)).toEqual([
           'Zweites Projekt',
           'Erstes Projekt',
         ])
+        // Role and highlights are translated per language on the shared rows.
+        expect(german.projects?.[1].role).toBe('Konzept und Entwicklung')
+        expect(german.projects?.[1].features?.map((row) => row.text)).toEqual(['Zweisprachig'])
+        expect(german.projects?.[1].stack).toBe('Next.js, Payload CMS')
         const cleared = await payload.updateGlobal({
           ...edit,
           data: { projects: [], _status: 'published' },

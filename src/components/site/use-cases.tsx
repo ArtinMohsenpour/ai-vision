@@ -33,9 +33,11 @@ export function UseCases({ useCases, wide }: { useCases: UseCase[]; wide: boolea
               </span>
             )}
             <h3 className="font-semibold tracking-tight">{entry.title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-pretty text-muted">
-              <Emphasis text={entry.problem} />
-            </p>
+            {entry.problem && (
+              <p className="mt-2 text-sm leading-relaxed text-pretty text-muted">
+                <Emphasis text={entry.problem} />
+              </p>
+            )}
             <p className="mt-3 flex flex-1 gap-2 text-sm leading-relaxed text-pretty">
               <span aria-hidden="true" className="text-primary">
                 →

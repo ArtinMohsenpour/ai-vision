@@ -96,7 +96,7 @@ export type ContentItem =
                 )
               | null;
             /**
-             * Optional short proof at the bottom of the card, for example "Servers in Germany".
+             * Optional short proof, for example "Servers in Germany". Standard cards show it at the bottom, highlight cards as a badge at the top.
              */
             tag?: string | null;
             /**
@@ -144,6 +144,10 @@ export type ContentItem =
         | null;
       numbered?: boolean | null;
       /**
+       * Highlight shows larger cards with a filled icon, a bigger title and the tag as a badge at the top. Use it once per page, for your most important points. Open drops the cards: icon, title and one short line in columns divided by thin lines; the tag shows as a small sage label above the title.
+       */
+      cardStyle?: ('standard' | 'highlight' | 'open') | null;
+      /**
        * Process steps in order, shown as a connected timeline.
        */
       steps?:
@@ -154,11 +158,11 @@ export type ContentItem =
              */
             text?: string | null;
             /**
-             * Optional short label next to the step, for example "online".
+             * Optional short label next to the step, for example "online". The numbered flow shows it as a small line under the text.
              */
             note?: string | null;
             /**
-             * Optional. Shown in the step circle, with the step number beside it.
+             * Optional. Shown in the step circle.
              */
             icon?:
               | (
@@ -254,9 +258,9 @@ export type ContentItem =
           }[]
         | null;
       /**
-       * Detailed steps show each step as a card with what the customer does, what we do and what they have afterwards, with a step overview on wide screens.
+       * Detailed steps show each step as a card with what the customer does, what we do and what they have afterwards, with a step overview on wide screens. The numbered flow shows 3–5 steps side by side as large numbers with a title and one short line, joined by a line that draws as visitors scroll; meant for the home page. Keep each step to one sentence.
        */
-      stepsLayout?: ('timeline' | 'detailed') | null;
+      stepsLayout?: ('timeline' | 'detailed' | 'flow') | null;
       /**
        * A row of short values with a label, for example "DE · EN" and "Two languages". Use real facts only.
        */
@@ -329,7 +333,10 @@ export type ContentItem =
                   | 'check'
                 )
               | null;
-            problem: string;
+            /**
+             * Shown on cards only; the highlighted list leaves it out.
+             */
+            problem?: string | null;
             /**
              * Wrap key words in **double asterisks** to show them bold.
              */
@@ -381,6 +388,10 @@ export type ContentItem =
             id?: string | null;
           }[]
         | null;
+      /**
+       * The highlighted list shows each business as a large row with one line of what we build and an arrow to its service; no problem text and no logos. Keep "What we build" to one short sentence.
+       */
+      useCasesLayout?: ('cards' | 'list') | null;
       /**
        * Shows the live base price, included points, delivery time and extras from this service's Ordering tab, with its order button. While online ordering is closed, a contact button replaces it.
        */
@@ -2816,26 +2827,47 @@ export interface Home {
    */
   sections?: (FullWidthSection | TwoColumnSection | ThreeColumnSection)[] | null;
   /**
-   * Each project becomes a bubble above the footer. Drag rows to change their order. An empty list hides the section.
+   * Each project becomes a case study above the footer: the screenshot in a browser frame beside its explanation. Drag rows to change their order. An empty list hides the section. Only show work you may show, and say honestly what your part was.
    */
   projects?:
     | {
         title: string;
         category?: string | null;
         /**
-         * Choose an image with a centered subject. It also serves as the poster when a video is attached.
+         * Optional, for example "Live" or "New version in progress".
+         */
+        status?: string | null;
+        /**
+         * A screenshot of the website, about 1600 px wide. The frame shows it from the top at 16:10; visitors can open it in full. It also serves as the poster when a video is attached.
          */
         image?: (number | null) | Media;
         /**
-         * Optional MP4 or WebM screen recording. The bubble shows a muted preview. Opening the project shows the full recording with playback controls.
+         * Optional MP4 or WebM screen recording. It plays muted in the browser frame while visible, with a pause button. Opening the project shows it with playback controls.
          */
         video?: (number | null) | Media;
         /**
-         * Shown when a visitor opens the bubble.
+         * What we did, worded honestly: for example "Concept, design and development" or "Lead development in the art tempi team".
+         */
+        role?: string | null;
+        /**
+         * Shown beside the screenshot: what the project is and who it is for.
          */
         description?: string | null;
         /**
-         * Optional link to the live project.
+         * Up to six short points about what the project does.
+         */
+        features?:
+          | {
+              text: string;
+              id?: string | null;
+            }[]
+          | null;
+        /**
+         * Optional. Separate with commas; shown as small tags.
+         */
+        stack?: string | null;
+        /**
+         * Optional link to the live project. It opens in a new tab.
          */
         url?: string | null;
         id?: string | null;
@@ -3733,9 +3765,18 @@ export interface HomeSelect<T extends boolean = true> {
     | {
         title?: T;
         category?: T;
+        status?: T;
         image?: T;
         video?: T;
+        role?: T;
         description?: T;
+        features?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        stack?: T;
         url?: T;
         id?: T;
       };

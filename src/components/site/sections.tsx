@@ -9,13 +9,17 @@ import { buttonClass, CmsLink } from './cms-link'
 import { Collapsible } from './collapsible'
 import { ComparisonTable } from './comparison-table'
 import { Emphasis } from './emphasis'
+import { HighlightCards } from './highlight-cards'
 import { MediaImage } from './media-image'
 import { Offer } from './offer'
+import { OpenCards } from './open-cards'
+import { ProcessFlow } from './process-flow'
 import { ProcessSteps } from './process-steps'
 import { RichText } from './rich-text'
 import { selectServices, ServiceCards } from './service-cards'
 import { SiteIcon } from './site-icon'
 import { Testimonials } from './testimonials'
+import { UseCaseList } from './use-case-list'
 import { UseCases } from './use-cases'
 
 type Steps = NonNullable<NonNullable<ContentItem>[number]['steps']>
@@ -102,26 +106,30 @@ function Timeline({ steps, horizontal }: { steps: Steps; horizontal: boolean }) 
 const cardColumns = (count: number) =>
   count > 0 && count % 4 === 0 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-2 lg:grid-cols-3'
 
-/** A row of short facts (value above its label), each on its own card. */
+// Static class names, so Tailwind generates them: one column per fact on wide screens (up to four).
+const factColumns: Record<number, string> = {
+  2: 'sm:grid-cols-2',
+  3: 'sm:grid-cols-3',
+  4: 'sm:grid-cols-2 lg:grid-cols-4',
+}
+
+/**
+ * A row of short facts without boxes: a large sage value above its label, divided by thin lines.
+ * In a narrow column the facts stack.
+ */
 function Facts({ facts, narrow }: { facts: Facts; narrow: boolean }) {
-  const grid =
-    facts.length === 3
-      ? narrow
-        ? 'grid-cols-1'
-        : 'grid-cols-1 sm:grid-cols-3'
-      : facts.length === 4 && !narrow
-        ? 'grid-cols-2 lg:grid-cols-4'
-        : 'grid-cols-2'
+  const across = narrow ? '' : (factColumns[facts.length] ?? 'sm:grid-cols-2')
   return (
-    <dl data-facts="" className={`grid gap-4 ${grid}`}>
+    <dl data-facts="" className={`grid border-y border-border ${across}`}>
       {facts.map((fact, index) => (
         <div
           key={fact.id ?? index}
-          className="relative flex flex-col-reverse justify-end gap-1.5 overflow-hidden rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-6"
+          className={`flex flex-col-reverse justify-end gap-1.5 border-border py-6 ${index > 0 ? 'border-t' : ''} ${
+            narrow ? '' : 'sm:border-t-0 sm:px-6 sm:first:pl-1 sm:[&+&]:border-l lg:py-8'
+          } ${!narrow && facts.length === 4 ? 'sm:[&:nth-child(3)]:border-l-0 sm:[&:nth-child(n+3)]:border-t lg:[&:nth-child(3)]:border-l lg:[&:nth-child(n+3)]:border-t-0' : ''}`}
         >
-          <span aria-hidden="true" className="absolute inset-x-5 top-0 h-px bg-linear-to-r from-primary/70 to-transparent sm:inset-x-6" />
-          <dt className="text-sm leading-snug text-muted">{fact.label}</dt>
-          <dd className="text-2xl font-semibold tracking-tight text-balance text-primary sm:text-3xl">{fact.value}</dd>
+          <dt className="text-sm leading-snug text-pretty text-muted">{fact.label}</dt>
+          <dd className="text-3xl font-semibold tracking-tight text-balance text-primary sm:text-4xl">{fact.value}</dd>
         </div>
       ))}
     </dl>
@@ -143,6 +151,12 @@ function Item({ item, locale, columns, services, anchors, anchorPrefix }: { item
     case 'image':
       return <MediaImage media={item.image} fit={item.imageFit} caption={item.caption} sizes={columns > 1 ? `(min-width: 1024px) ${Math.round(100 / columns)}vw, 100vw` : '100vw'} />
     case 'cards':
+      if (item.cardStyle === 'open') {
+        return <OpenCards cards={item.cards ?? []} />
+      }
+      if (item.cardStyle === 'highlight') {
+        return <HighlightCards cards={item.cards ?? []} numbered={Boolean(item.numbered)} />
+      }
       return (
         <ol data-content-cards="" className={`grid gap-4 ${columns === 1 ? cardColumns(item.cards?.length ?? 0) : ''}`}>
           {item.cards?.map((card, index) => (
@@ -182,6 +196,9 @@ function Item({ item, locale, columns, services, anchors, anchorPrefix }: { item
         </ol>
       )
     case 'steps':
+      if (item.stepsLayout === 'flow') {
+        return <ProcessFlow steps={item.steps ?? []} wide={columns === 1} />
+      }
       return item.stepsLayout === 'detailed' ? (
         <ProcessSteps steps={item.steps ?? []} locale={locale} anchorPrefix={anchorPrefix} />
       ) : (
@@ -228,7 +245,11 @@ function Item({ item, locale, columns, services, anchors, anchorPrefix }: { item
     case 'testimonials':
       return <Testimonials testimonials={item.testimonials ?? []} wide={columns === 1} />
     case 'useCases':
-      return <UseCases useCases={item.useCases ?? []} wide={columns === 1} />
+      return item.useCasesLayout === 'list' ? (
+        <UseCaseList useCases={item.useCases ?? []} />
+      ) : (
+        <UseCases useCases={item.useCases ?? []} wide={columns === 1} />
+      )
     case 'services':
       return <ServiceCards services={selectServices(item.services, services)} showPrices={item.showServicePrices} />
     case 'buttons':

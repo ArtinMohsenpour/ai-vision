@@ -6,6 +6,7 @@
  * publishing they live in the admin (Service pages → Online shops → Ordering), so later changes
  * belong there. Running prose avoids repeating these prices; the live package shows them.
  */
+import { openLayouts } from '../../src/lib/website/open-layouts'
 import {
   buttons,
   cards,
@@ -1265,6 +1266,6 @@ export function onlineShopService(locale: Locale, selfId?: number, seoServiceId?
     keyPoints: keyPoints.map(([de, en]) => ({ text: locale === 'de' ? de : en })),
     ordering: ordering(locale),
     seo: seo[locale],
-    sections: sections(locale, selfId, seoServiceId),
+    sections: openLayouts(sections(locale, selfId, seoServiceId)),
   }
 }

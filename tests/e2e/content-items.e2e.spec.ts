@@ -235,6 +235,257 @@ test.describe('Page content items', () => {
     }
   })
 
+  test('shows highlight cards with a badge, two per row on wide screens and stacked on phones', async ({
+    page,
+    request,
+  }) => {
+    const shop = await shopFixture(request)
+    try {
+      const service = await shop.createService({ mode: 'off' }, 'Highlight cards page')
+      await shop.updateService(service.id, {
+        sections: [
+          {
+            blockType: 'fullWidth',
+            tone: 'surface',
+            alignment: 'top',
+            headingPosition: 'beside',
+            title: 'Selling points',
+            column1: {
+              content: [
+                {
+                  type: 'cards',
+                  cardStyle: 'highlight',
+                  cards: [
+                    { title: 'Quick to launch', text: 'Ready in **about 3 days**.', icon: 'speed', tag: 'About 3 working days' },
+                    { title: 'Fixed prices', text: 'Known up front.', icon: 'tag', logos: ['stripe'] },
+                    { title: 'Secure', text: 'Servers in Germany.', icon: 'shield' },
+                    { title: 'Small teams', text: 'Sized to fit.' },
+                  ],
+                },
+              ],
+            },
+          },
+        ] as never,
+      })
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto(`/en/services/${service.slug}`)
+
+      const grid = page.locator('[data-content-cards="highlight"]')
+      await expect(grid.locator('> li')).toHaveCount(4)
+      const quick = grid.locator('> li', { hasText: 'Quick to launch' })
+      await expect(quick.getByRole('heading', { level: 3, name: 'Quick to launch' })).toBeVisible()
+      await expect(quick).toContainText('About 3 working days')
+      await expect(quick.locator('strong')).toHaveText('about 3 days')
+      await expect(quick).not.toContainText('**')
+      await expect(grid.locator('> li', { hasText: 'Fixed prices' }).getByRole('img', { name: 'Stripe' })).toBeVisible()
+
+      // Four cards beside the title sit in two rows of two.
+      const boxes = await grid.locator('> li').evaluateAll((cards) =>
+        cards.map((card) => card.getBoundingClientRect()).map(({ x, y }) => ({ x, y })),
+      )
+      expect(boxes[0].y).toBe(boxes[1].y)
+      expect(boxes[1].x).toBeGreaterThan(boxes[0].x)
+      expect(boxes[2].y).toBeGreaterThan(boxes[0].y)
+      expect(boxes[2].x).toBe(boxes[0].x)
+
+      // On a phone the cards stack and nothing scrolls sideways.
+      await page.setViewportSize({ width: 375, height: 812 })
+      const first = await grid.locator('> li').nth(0).boundingBox()
+      const second = await grid.locator('> li').nth(1).boundingBox()
+      expect(second!.y).toBeGreaterThan(first!.y + first!.height)
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(overflow).toBeLessThanOrEqual(0)
+    } finally {
+      await shop.cleanup()
+    }
+  })
+
+  test('shows a numbered flow without cards, side by side on wide screens and stacked on phones', async ({
+    page,
+    request,
+  }) => {
+    const shop = await shopFixture(request)
+    try {
+      const service = await shop.createService({ mode: 'off' }, 'Numbered flow page')
+      await shop.updateService(service.id, {
+        sections: [
+          {
+            blockType: 'fullWidth',
+            tone: 'plain',
+            alignment: 'top',
+            title: 'Four steps',
+            column1: {
+              content: [
+                {
+                  type: 'steps',
+                  stepsLayout: 'flow',
+                  steps: [
+                    { title: 'Talk', text: 'We clarify **goals**.', icon: 'chatbot', note: 'Online', logos: ['googlemeet'] },
+                    { title: 'Quote', text: 'A fixed price.', icon: 'payment' },
+                    { title: 'Build', text: 'Regular previews.' },
+                    { title: 'Launch', text: 'Live together.', icon: 'launch' },
+                  ],
+                },
+              ],
+            },
+          },
+        ] as never,
+      })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto(`/en/services/${service.slug}`)
+
+      const flow = page.locator('[data-process-flow]')
+      const steps = flow.locator('> li')
+      await expect(steps).toHaveCount(4)
+      await expect(steps.getByRole('heading', { level: 3 })).toHaveText(['Talk', 'Quote', 'Build', 'Launch'])
+      const talk = steps.first()
+      await expect(talk).toContainText('01')
+      await expect(talk).toContainText('Online')
+      await expect(talk.locator('strong')).toHaveText('goals')
+      // A step without an icon shows a dot in its circle; the large number counts it.
+      await expect(steps.nth(2).locator('[aria-hidden="true"]').first()).toHaveText('')
+      await expect(steps.nth(2)).toContainText('03')
+      // The flow focuses on the steps: no logos.
+      await expect(flow.locator('[data-brand-marks]')).toHaveCount(0)
+
+      // Four steps sit side by side in a full-width section.
+      const boxes = await steps.evaluateAll((items) => items.map((item) => item.getBoundingClientRect()).map(({ x, y }) => ({ x, y })))
+      expect(new Set(boxes.map(({ y }) => Math.round(y))).size).toBe(1)
+      expect(boxes[3].x).toBeGreaterThan(boxes[0].x)
+      // With reduced motion every step is shown in its final state, without animations.
+      expect(await flow.evaluate((list) => list.getAnimations({ subtree: true }).length)).toBe(0)
+
+      // On a phone they stack and nothing scrolls sideways.
+      await page.setViewportSize({ width: 375, height: 812 })
+      const first = await steps.nth(0).boundingBox()
+      const second = await steps.nth(1).boundingBox()
+      expect(second!.y).toBeGreaterThan(first!.y + first!.height)
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(overflow).toBeLessThanOrEqual(0)
+    } finally {
+      await shop.cleanup()
+    }
+  })
+
+  test('shows use cases as a highlighted list whose rows link to their services', async ({ page, request }) => {
+    const shop = await shopFixture(request)
+    try {
+      const target = await shop.createService({ mode: 'off' }, 'List target')
+      const service = await shop.createService({ mode: 'off' }, 'Use case list page')
+      await shop.updateService(service.id, {
+        sections: [
+          {
+            blockType: 'fullWidth',
+            tone: 'plain',
+            alignment: 'top',
+            title: 'Who we build for',
+            column1: {
+              content: [
+                {
+                  type: 'useCases',
+                  useCasesLayout: 'list',
+                  useCases: [
+                    { title: 'Restaurants', solution: 'An assistant **takes bookings**.', icon: 'restaurant', service: target.id, logos: ['whatsapp'] },
+                    { title: 'Mid-sized companies', problem: 'Hidden on lists.', solution: 'Software that grows.' },
+                  ],
+                },
+              ],
+            },
+          },
+        ] as never,
+      })
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto(`/en/services/${service.slug}`)
+
+      const list = page.locator('[data-use-case-list]')
+      const rows = list.locator('> li')
+      await expect(rows.getByRole('heading', { level: 3 })).toHaveText(['Restaurants', 'Mid-sized companies'])
+      await expect(rows.first().locator('strong')).toHaveText('takes bookings')
+      // The list leaves out problem texts and logos.
+      await expect(list).not.toContainText('Hidden on lists.')
+      await expect(list.locator('[data-brand-marks]')).toHaveCount(0)
+      // A row with a service links to it, and the link covers the whole row.
+      const link = rows.first().getByRole('link', { name: 'Restaurants' })
+      await expect(link).toHaveAttribute('href', `/en/services/${target.slug}`)
+      await expect(rows.nth(1).getByRole('link')).toHaveCount(0)
+      // Click the description, away from the name and the floating chat button.
+      await rows.first().evaluate((item) => item.scrollIntoView({ block: 'center' }))
+      const row = await rows.first().boundingBox()
+      await page.mouse.click(row!.x + row!.width * 0.7, row!.y + row!.height / 2)
+      // The first visit to a page can take a while to compile on the dev server.
+      await page.waitForURL(new RegExp(`/en/services/${target.slug}$`), { timeout: 30_000 })
+
+      await page.goBack()
+      await page.setViewportSize({ width: 375, height: 812 })
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(overflow).toBeLessThanOrEqual(0)
+    } finally {
+      await shop.cleanup()
+    }
+  })
+
+  test('shows open cards without boxes: columns on wide screens, rows on phones', async ({ page, request }) => {
+    const shop = await shopFixture(request)
+    try {
+      const service = await shop.createService({ mode: 'off' }, 'Open cards page')
+      await shop.updateService(service.id, {
+        sections: [
+          {
+            blockType: 'fullWidth',
+            tone: 'plain',
+            alignment: 'top',
+            title: 'Before we start',
+            column1: {
+              content: [
+                {
+                  type: 'cards',
+                  cardStyle: 'open',
+                  cards: [
+                    { title: 'Fixed price', text: 'Known **up front**.', icon: 'payment', tag: 'Fixed' },
+                    { title: 'Phones', text: 'Tested on phones.', icon: 'mobile' },
+                    { title: 'Hosting', text: 'In Germany.', icon: 'server' },
+                    { title: 'Care', text: 'If you like.' },
+                  ],
+                },
+              ],
+            },
+          },
+        ] as never,
+      })
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto(`/en/services/${service.slug}`)
+
+      const list = page.locator('[data-open-cards]')
+      const items = list.locator('> li')
+      await expect(items.getByRole('heading', { level: 3 })).toHaveText(['Fixed price', 'Phones', 'Hosting', 'Care'])
+      await expect(items.first().locator('strong')).toHaveText('up front')
+      // The tag shows as a small proof label above the title.
+      await expect(items.first()).toContainText('Fixed')
+      // No card boxes: items have no background of their own.
+      expect(await items.first().evaluate((item) => getComputedStyle(item).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
+      const boxes = await items.evaluateAll((all) => all.map((item) => item.getBoundingClientRect()).map(({ x, y }) => ({ x, y })))
+      expect(new Set(boxes.map(({ y }) => Math.round(y))).size).toBe(1)
+
+      await page.setViewportSize({ width: 375, height: 812 })
+      const first = await items.nth(0).boundingBox()
+      const second = await items.nth(1).boundingBox()
+      expect(second!.y).toBeGreaterThanOrEqual(first!.y + first!.height - 1)
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(overflow).toBeLessThanOrEqual(0)
+    } finally {
+      await shop.cleanup()
+    }
+  })
+
   test('shows a featured pricing card with live VAT wording, editor cards and a comparison table', async ({
     page,
     request,
