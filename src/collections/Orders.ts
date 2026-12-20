@@ -111,7 +111,7 @@ const readOnly = { readOnly: true } as const
 export const Orders: CollectionConfig = {
   slug: 'orders',
   admin: {
-    group: ADMIN_GROUPS.shop,
+    group: ADMIN_GROUPS.sales,
     useAsTitle: 'projectLabel',
     defaultColumns: ['number', 'customer', 'paymentStatus', 'status', 'balanceDue', 'createdAt'],
     description:

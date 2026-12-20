@@ -67,7 +67,7 @@ export const Invoices: CollectionConfig = {
   slug: 'invoices',
   labels: { singular: 'Invoice', plural: 'Invoices' },
   admin: {
-    group: ADMIN_GROUPS.shop,
+    group: ADMIN_GROUPS.sales,
     useAsTitle: 'number',
     defaultColumns: ['number', 'kind', 'customer', 'amount', 'issuedAt', 'testMode'],
     description:

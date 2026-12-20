@@ -12,7 +12,7 @@ export const Authors: CollectionConfig = {
   slug: 'authors',
   labels: { singular: 'Author', plural: 'Authors' },
   admin: {
-    group: ADMIN_GROUPS.settings,
+    group: ADMIN_GROUPS.guides,
     useAsTitle: 'name',
     defaultColumns: ['name', 'slug', 'role'],
     description: 'Authors are named on guides and in their structured data.',

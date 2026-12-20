@@ -14,6 +14,14 @@ import { ADMIN_GROUPS, CMS_VERSION_LIMIT } from '@/lib/cms'
 import { websitePages, type WebsitePageSlug } from '@/lib/pages'
 import { imagesOnly } from '@/lib/media'
 
+// Pages outside the Website group in the sidebar.
+const pageGroups: Partial<Record<WebsitePageSlug, string>> = {
+  'guides-overview': ADMIN_GROUPS.guides,
+  impressum: ADMIN_GROUPS.settings,
+  privacy: ADMIN_GROUPS.settings,
+  terms: ADMIN_GROUPS.settings,
+}
+
 // Sidebar labels where the admin needs more context than the public page name.
 const adminLabels: Partial<Record<WebsitePageSlug, string>> = {
   'services-overview': 'Services overview',
@@ -160,7 +168,7 @@ const portfolioTab: Tab = {
 
 /**
  * One global per fixed website page (see src/lib/pages.ts), each with its own editor in the
- * "Pages" sidebar group. They share one model: heading (Hero on Home), page sections and SEO,
+ * admin sidebar (Website, or Guides & media and Settings, see `pageGroups`). They share one model: heading (Hero on Home), page sections and SEO,
  * with drafts and versions.
  */
 export const PageGlobals: GlobalConfig[] = websitePages.map(({ slug, path, en }) => {
@@ -169,7 +177,7 @@ export const PageGlobals: GlobalConfig[] = websitePages.map(({ slug, path, en })
     slug,
     label: adminLabels[slug] ?? en,
     admin: {
-      group: ADMIN_GROUPS.pages,
+      group: pageGroups[slug] ?? ADMIN_GROUPS.website,
       description: `Page at ${localizedPath('de', url) || '/'} (German) and ${localizedPath('en', url)} (English). Save a draft while editing, then publish. Switch the language at the top.`,
     },
     access: { read: publishedOrAdmin, update: isAdmin, readVersions: isAdmin },

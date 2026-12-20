@@ -23,7 +23,7 @@ const options = (values: readonly string[]) => values.map((value) => ({ label: v
 export const EnquiryDrafts: CollectionConfig = {
   slug: 'enquiry-drafts',
   labels: { singular: 'AI draft', plural: 'AI drafts' },
-  admin: { group: ADMIN_GROUPS.forms, hidden: true, useAsTitle: 'summary' },
+  admin: { group: ADMIN_GROUPS.customers, hidden: true, useAsTitle: 'summary' },
   access: {
     read: isAdmin,
     create: () => false,

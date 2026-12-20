@@ -80,7 +80,7 @@ test('saves an enquiry and lets the CMS reply to the original sender', async ({
     ).toBe(403)
 
     await login({ page, user: admin, serverURL: baseURL })
-    await page.getByRole('link', { name: 'Show all Submissions' }).click({ timeout: 15_000 })
+    await page.getByRole('link', { name: 'Show all Contact enquiries' }).click({ timeout: 15_000 })
     await page.getByRole('link', { name, exact: true }).click()
     await expect(page.locator('#field-email')).toHaveValue(email)
     await expect(page.locator('#field-message')).toHaveValue(message)

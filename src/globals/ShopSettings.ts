@@ -36,7 +36,7 @@ export const ShopSettings: GlobalConfig = {
   slug: 'shop-settings',
   label: 'Shop settings',
   admin: {
-    group: ADMIN_GROUPS.shop,
+    group: ADMIN_GROUPS.sales,
     description: 'Applies to every service. Prices on the website are always net.',
   },
   access: { read: anyone, update: isAdmin },

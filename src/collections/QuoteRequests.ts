@@ -18,7 +18,7 @@ export const QuoteRequests: CollectionConfig = {
   slug: 'quote-requests',
   labels: { singular: 'Quote request', plural: 'Quote requests' },
   admin: {
-    group: ADMIN_GROUPS.shop,
+    group: ADMIN_GROUPS.customers,
     useAsTitle: 'requestLabel',
     defaultColumns: ['number', 'customer', 'serviceTitle', 'status', 'projectStatus', 'createdAt'],
     description:

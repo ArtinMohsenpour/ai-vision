@@ -23,7 +23,7 @@ export const Services: CollectionConfig = {
   // load their own fields.
   defaultPopulate: { slug: true, title: true },
   admin: {
-    group: ADMIN_GROUPS.pages,
+    group: ADMIN_GROUPS.website,
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', 'active', '_status', 'sortOrder'],
     description:

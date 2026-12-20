@@ -34,7 +34,7 @@ export const MaintenanceEnrollments: CollectionConfig = {
   slug: 'maintenance-enrollments',
   labels: { singular: 'Maintenance subscription', plural: 'Maintenance subscriptions' },
   admin: {
-    group: ADMIN_GROUPS.shop,
+    group: ADMIN_GROUPS.sales,
     useAsTitle: 'title',
     defaultColumns: [
       'title',

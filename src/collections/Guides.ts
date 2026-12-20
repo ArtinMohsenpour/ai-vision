@@ -61,7 +61,7 @@ export const Guides: CollectionConfig = {
   labels: { singular: 'Guide', plural: 'Ratgeber (guides)' },
   defaultSort: '-publishedAt',
   admin: {
-    group: ADMIN_GROUPS.pages,
+    group: ADMIN_GROUPS.guides,
     useAsTitle: 'title',
     defaultColumns: ['title', 'service', '_status', 'publishedAt'],
     description:

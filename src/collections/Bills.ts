@@ -81,7 +81,7 @@ export const Bills: CollectionConfig = {
   slug: 'bills',
   labels: { singular: 'Bill', plural: 'Bills' },
   admin: {
-    group: ADMIN_GROUPS.shop,
+    group: ADMIN_GROUPS.sales,
     useAsTitle: 'number',
     defaultColumns: [
       'number',

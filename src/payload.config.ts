@@ -42,7 +42,7 @@ export default buildConfig({
     },
   },
   // The order sets the order of the sidebar groups (see ADMIN_GROUPS in src/lib/cms.ts).
-  collections: [Services, Guides, Authors, Media, Customers, CustomerMessages, Orders, QuoteRequests, Bills, DiscountCodes, Invoices, MaintenancePlans, MaintenanceEnrollments, FormSubmissions, EnquiryDrafts, Users, StripeEvents],
+  collections: [Services, Guides, Authors, Media, Customers, CustomerMessages, QuoteRequests, FormSubmissions, EnquiryDrafts, Orders, Bills, Invoices, DiscountCodes, MaintenancePlans, MaintenanceEnrollments, Users, StripeEvents],
   globals: [...PageGlobals, Navbar, Footer, ShopSettings],
   // Section layouts shared by every page (referenced through `blockReferences`).
   blocks: sectionLayouts,

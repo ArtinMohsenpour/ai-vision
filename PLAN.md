@@ -152,6 +152,7 @@ Admin login remains on the separate `users` collection.
 
 ## 7. Admin tools (Payload)
 
+- **Design language:** one look for every admin screen: five color-coded sidebar groups (Website, Guides & media, Customers, Sales & billing, Settings), six colors, shared styles for lists, tables and fields. CSS only, in `src/app/(payload)/admin-design.scss`; rules in `docs/admin-design.md`. Collections get their content fixes one by one on top of it (Customers: tabs Profile, Business & tax, Projects with orders and quote requests, Billing with maintenance, bills and invoices, Messages; the related lists load only for the admin).
 - **Customer list:** columns for sign-up date, verified, company, active plan, payment status, suspended.
 - **Password management:** admins can change a customer's password from their record in Payload. A password change ends customer sessions and invalidates outstanding reset links. A separate email-reset button is planned.
 - **Suspend:** blocks login and ends active sessions.

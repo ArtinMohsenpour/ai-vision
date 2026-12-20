@@ -6,11 +6,11 @@ import { ADMIN_GROUPS } from '@/lib/cms'
 /** Admin accounts. The only collection allowed into /admin (see `admin.user` in payload.config.ts). */
 export const Users: CollectionConfig = {
   slug: 'users',
-  labels: { singular: 'Admin', plural: 'Admins' },
+  labels: { singular: 'Admin user', plural: 'Admin users' },
   admin: {
     useAsTitle: 'email',
     defaultColumns: ['firstName', 'lastName', 'email'],
-    group: ADMIN_GROUPS.admin,
+    group: ADMIN_GROUPS.settings,
   },
   auth: {
     maxLoginAttempts: 5,

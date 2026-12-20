@@ -1,3 +1,6 @@
+// The admin design language (colors, sidebar, lists, fields): docs/admin-design.md.
+@use './admin-design';
+
 // Admin tweaks for editing on a phone. Payload's admin is responsive; these make it denser.
 @media (max-width: 768px) {
   // Dashboard: compact cards so all pages fit on one or two screens.

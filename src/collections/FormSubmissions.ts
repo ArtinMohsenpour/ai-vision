@@ -23,9 +23,9 @@ const submissionField = {
 
 export const FormSubmissions: CollectionConfig = {
   slug: 'form-submissions',
-  labels: { singular: 'Submission', plural: 'Submissions' },
+  labels: { singular: 'Contact enquiry', plural: 'Contact enquiries' },
   admin: {
-    group: ADMIN_GROUPS.forms,
+    group: ADMIN_GROUPS.customers,
     useAsTitle: 'name',
     defaultColumns: ['name', 'email', 'topic', 'status', 'createdAt'],
     description: 'Read enquiries from the Contact page and reply to the sender.',

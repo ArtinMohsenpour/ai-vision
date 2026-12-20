@@ -53,7 +53,7 @@ export const DiscountCodes: CollectionConfig = {
   slug: 'discount-codes',
   labels: { singular: 'Discount code', plural: 'Discount codes' },
   admin: {
-    group: ADMIN_GROUPS.shop,
+    group: ADMIN_GROUPS.sales,
     useAsTitle: 'code',
     defaultColumns: ['code', 'percent', 'maxDiscount', 'usage', 'startsAt', 'endsAt', 'status'],
     description:

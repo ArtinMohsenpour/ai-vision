@@ -25,7 +25,7 @@ export const CustomerMessages: CollectionConfig = {
   slug: 'customer-messages',
   labels: { singular: 'Customer message', plural: 'Customer messages' },
   admin: {
-    group: ADMIN_GROUPS.shop,
+    group: ADMIN_GROUPS.customers,
     useAsTitle: 'subject',
     defaultColumns: ['subject', 'customer', 'status', 'sentAt', 'readAt'],
     description:

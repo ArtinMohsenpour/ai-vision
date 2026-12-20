@@ -438,6 +438,8 @@ test('assigns custom maintenance directly from the customer CMS record', async (
   try {
     await login({ page, user: admin, serverURL: baseURL })
     await page.goto(`/admin/collections/customers/${customer.id}`)
+    // Maintenance and bills sit in the customer's Billing tab.
+    await page.getByRole('button', { name: 'Billing', exact: true }).click()
     await expect(page.locator('#field-directBills')).toBeVisible()
     await page.locator('#field-maintenanceSubscriptions .doc-drawer__toggler').first().click()
     const drawer = page.locator('.doc-drawer').last()

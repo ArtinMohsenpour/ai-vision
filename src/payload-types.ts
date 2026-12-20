@@ -609,15 +609,15 @@ export interface Config {
     media: Media;
     customers: Customer;
     'customer-messages': CustomerMessage;
-    orders: Order;
     'quote-requests': QuoteRequest;
-    bills: Bill;
-    'discount-codes': DiscountCode;
-    invoices: Invoice;
-    'maintenance-plans': MaintenancePlan;
-    'maintenance-enrollments': MaintenanceEnrollment;
     'form-submissions': FormSubmission;
     'enquiry-drafts': EnquiryDraft;
+    orders: Order;
+    bills: Bill;
+    invoices: Invoice;
+    'discount-codes': DiscountCode;
+    'maintenance-plans': MaintenancePlan;
+    'maintenance-enrollments': MaintenanceEnrollment;
     users: User;
     'stripe-events': StripeEvent;
     'payload-kv': PayloadKv;
@@ -627,16 +627,19 @@ export interface Config {
   };
   collectionsJoins: {
     customers: {
+      orders: 'orders';
+      quoteRequests: 'quote-requests';
       maintenanceSubscriptions: 'maintenance-enrollments';
       directBills: 'bills';
-      messages: 'customer-messages';
-    };
-    orders: {
       invoices: 'invoices';
+      messages: 'customer-messages';
     };
     'quote-requests': {
       bills: 'bills';
       maintenanceOffers: 'maintenance-enrollments';
+    };
+    orders: {
+      invoices: 'invoices';
     };
     bills: {
       invoices: 'invoices';
@@ -653,15 +656,15 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     customers: CustomersSelect<false> | CustomersSelect<true>;
     'customer-messages': CustomerMessagesSelect<false> | CustomerMessagesSelect<true>;
-    orders: OrdersSelect<false> | OrdersSelect<true>;
     'quote-requests': QuoteRequestsSelect<false> | QuoteRequestsSelect<true>;
-    bills: BillsSelect<false> | BillsSelect<true>;
-    'discount-codes': DiscountCodesSelect<false> | DiscountCodesSelect<true>;
-    invoices: InvoicesSelect<false> | InvoicesSelect<true>;
-    'maintenance-plans': MaintenancePlansSelect<false> | MaintenancePlansSelect<true>;
-    'maintenance-enrollments': MaintenanceEnrollmentsSelect<false> | MaintenanceEnrollmentsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     'enquiry-drafts': EnquiryDraftsSelect<false> | EnquiryDraftsSelect<true>;
+    orders: OrdersSelect<false> | OrdersSelect<true>;
+    bills: BillsSelect<false> | BillsSelect<true>;
+    invoices: InvoicesSelect<false> | InvoicesSelect<true>;
+    'discount-codes': DiscountCodesSelect<false> | DiscountCodesSelect<true>;
+    'maintenance-plans': MaintenancePlansSelect<false> | MaintenancePlansSelect<true>;
+    'maintenance-enrollments': MaintenanceEnrollmentsSelect<false> | MaintenanceEnrollmentsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'stripe-events': StripeEventsSelect<false> | StripeEventsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -1203,6 +1206,7 @@ export interface Customer {
   firstName: string;
   lastName: string;
   company?: string | null;
+  phone?: string | null;
   address?: {
     street?: string | null;
     postalCode?: string | null;
@@ -1210,16 +1214,28 @@ export interface Customer {
     country?: string | null;
   };
   vatId?: string | null;
-  phone?: string | null;
   /**
    * When the customer confirmed ordering as a business (set by the registration form).
    */
   businessConfirmedAt: string;
-  stripeCustomerId?: string | null;
-  suspended?: boolean | null;
-  adminNotes?: string | null;
   /**
-   * Use + New to assign maintenance. The customer activates it in Payments.
+   * Package orders and their payments.
+   */
+  orders?: {
+    docs?: (number | Order)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Requests from the website, with your reply and the project status.
+   */
+  quoteRequests?: {
+    docs?: (number | QuoteRequest)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Use Add new to assign maintenance. The customer activates it in Payments.
    */
   maintenanceSubscriptions?: {
     docs?: (number | MaintenanceEnrollment)[];
@@ -1227,7 +1243,7 @@ export interface Customer {
     totalDocs?: number;
   };
   /**
-   * Create a separate one-time bill for this customer if needed.
+   * Payment requests for quoted or extra work. Add a separate one if needed.
    */
   directBills?: {
     docs?: (number | Bill)[];
@@ -1235,13 +1251,27 @@ export interface Customer {
     totalDocs?: number;
   };
   /**
-   * Updates sent to this customer by email and in their account.
+   * Issued automatically for every payment and kept for 8 years.
    */
+  invoices?: {
+    docs?: (number | Invoice)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   messages?: {
     docs?: (number | CustomerMessage)[];
     hasNextPage?: boolean;
     totalDocs?: number;
   };
+  /**
+   * Blocks sign-in and ends every session of this customer.
+   */
+  suspended?: boolean | null;
+  /**
+   * Only visible here, never to the customer.
+   */
+  adminNotes?: string | null;
+  stripeCustomerId?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -1263,341 +1293,6 @@ export interface Customer {
     | null;
   password?: string | null;
   collection: 'customers';
-}
-/**
- * Assign an existing package or a custom monthly price to a customer. They accept and start payment from their account.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "maintenance-enrollments".
- */
-export interface MaintenanceEnrollment {
-  id: number;
-  customer: number | Customer;
-  /**
-   * Optional. Link this offer to a quote request or assign it directly to the customer.
-   */
-  quoteRequest?: (number | null) | QuoteRequest;
-  /**
-   * Sending shows the offer under Open payments and emails the customer. After Checkout starts, the price and offer status are locked.
-   */
-  offerStatus: 'draft' | 'sent' | 'withdrawn';
-  sentAt?: string | null;
-  /**
-   * Optional. The customer can activate this new offer after their previous standalone subscription ends.
-   */
-  replacesSubscription?: (number | null) | MaintenanceEnrollment;
-  /**
-   * Optional. Choose this when replacing maintenance that was activated from a project order.
-   */
-  replacesProject?: (number | null) | Order;
-  /**
-   * Optional. Saving fills in any blank title, description and monthly price from this plan.
-   */
-  plan?: (number | null) | MaintenancePlan;
-  checkoutLocale?: ('de' | 'en') | null;
-  /**
-   * For a custom offer, enter a name such as Website maintenance — example.de.
-   */
-  title?: string | null;
-  /**
-   * Optional scope and details shown in the customer portal and offer email.
-   */
-  description?: string | null;
-  /**
-   * The price the customer will see before approving automatic billing. Leave empty to use the selected package price.
-   */
-  monthlyNet?: number | null;
-  vatRate?: number | null;
-  source?: ('assigned' | 'self') | null;
-  /**
-   * Subscription and latest renewal status synchronized from Stripe.
-   */
-  maintenanceBilling?: {
-    sessionId?: string | null;
-    attempt?: string | null;
-    subscriptionId?: string | null;
-    plan?: ('basic' | 'plus') | null;
-    monthlyNet?: number | null;
-    authorizedAt?: string | null;
-    consentedAt?: string | null;
-    status?: string | null;
-    renewsAt?: string | null;
-    endsAt?: string | null;
-    invoiceStatus?: string | null;
-    invoiceUrl?: string | null;
-  };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Answer quote requests, assign bills and maintenance offers, and track the work as a customer project.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "quote-requests".
- */
-export interface QuoteRequest {
-  id: number;
-  requestLabel?: string | null;
-  serviceTitle?: string | null;
-  /**
-   * The customer’s own words.
-   */
-  description: string;
-  answers?:
-    | {
-        questionId?: string | null;
-        question?: string | null;
-        answerId?: string | null;
-        answer?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  serviceSlug?: string | null;
-  /**
-   * Saving publishes your reply in the customer account. A new request or one in review moves to Answered.
-   */
-  reply?: string | null;
-  repliedAt?: string | null;
-  /**
-   * Choose a work status when the project goes ahead. Saving adds it to the customer’s My Projects page. Quote only keeps it in Requests.
-   */
-  projectStatus: 'quote_only' | 'planned' | 'in_progress' | 'delivered' | 'completed' | 'cancelled';
-  /**
-   * Optional. Shown in My Projects and quote pickers. Defaults to the requested service.
-   */
-  projectName?: string | null;
-  /**
-   * Create a bill here for each instalment or piece of work. Open each bill, choose Sent and save to make it available in the customer account.
-   */
-  bills?: {
-    docs?: (number | Bill)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  /**
-   * Create a standalone monthly offer from this request. Sending puts it in the customer’s open payments.
-   */
-  maintenanceOffers?: {
-    docs?: (number | MaintenanceEnrollment)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  /**
-   * Visible only to the admin team.
-   */
-  adminNotes?: string | null;
-  status: 'new' | 'in_review' | 'answered' | 'declined';
-  number?: string | null;
-  customer: number | Customer;
-  service?: (number | null) | Service;
-  /**
-   * The language the customer wrote in.
-   */
-  locale?: ('de' | 'en') | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Payment requests for quoted work. Customers see a bill in their account once it is sent and pay it through Stripe or by bank transfer.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "bills".
- */
-export interface Bill {
-  id: number;
-  /**
-   * Choose the request this bill belongs to. You can send several bills for the same request.
-   */
-  quoteRequest?: (number | null) | QuoteRequest;
-  /**
-   * Taken from the quote request when left empty.
-   */
-  customer: number | Customer;
-  /**
-   * Enter your own reference or leave blank for automatic numbering.
-   */
-  number?: string | null;
-  /**
-   * Written in the customer’s language.
-   */
-  title: string;
-  /**
-   * Optional context the customer sees above the itemized charges.
-   */
-  description?: string | null;
-  /**
-   * Printed on the invoice. Leave empty to use the dates of the lines; without dates the invoice date is the service date.
-   */
-  servicePeriod?: {
-    from?: string | null;
-    until?: string | null;
-  };
-  /**
-   * Add a fixed price or hours and an hourly rate. Enter prices in euros before VAT.
-   */
-  lines: {
-    title: string;
-    description?: string | null;
-    workDate?: string | null;
-    pricing: 'hourly' | 'fixed';
-    hours?: number | null;
-    hourlyRate?: number | null;
-    amount?: number | null;
-    lineTotal?: number | null;
-    id?: string | null;
-  }[];
-  /**
-   * Optional. Takes the code’s percentage off the net total, up to its limit. Checked again when you save and when you send the bill.
-   */
-  discountCode?: (number | null) | DiscountCode;
-  discount?: {
-    code?: string | null;
-    percent?: number | null;
-    maxAmount?: number | null;
-    amount?: number | null;
-  };
-  /**
-   * Applies to every line on this bill. Sending fixes the rate and amounts.
-   */
-  vatMode: 'shop' | 'standard' | 'zero' | 'reverse_charge';
-  subtotal?: number | null;
-  vatRate?: number | null;
-  vat?: number | null;
-  total?: number | null;
-  /**
-   * The number of the real invoice from the invoicing tool. The customer sees it.
-   */
-  invoiceNumber?: string | null;
-  amountPaid?: number | null;
-  balanceDue?: number | null;
-  amountRefunded?: number | null;
-  /**
-   * For example a bank transfer. Updates the balance when saved.
-   */
-  manualPayments?:
-    | {
-        amount?: number | null;
-        method: 'bank_transfer' | 'other';
-        date: string;
-        /**
-         * Tick and save when the amount and date are right. The invoice is final; the row is then locked.
-         */
-        issueInvoice?: boolean | null;
-        invoice?: (number | null) | Invoice;
-        testMode?: boolean | null;
-        note?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  invoices?: {
-    docs?: (number | Invoice)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  /**
-   * Expand an attempt to see its status, amount and Stripe references.
-   */
-  payments?:
-    | {
-        status: 'open' | 'pending' | 'paid' | 'failed' | 'expired';
-        amount: number;
-        refunded?: number | null;
-        checkoutSessionId?: string | null;
-        checkoutUrl?: string | null;
-        expiresAt?: string | null;
-        paymentIntentId?: string | null;
-        paidAt?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * From the Stripe payment page.
-   */
-  billing?: {
-    name?: string | null;
-    company?: string | null;
-    line1?: string | null;
-    line2?: string | null;
-    postalCode?: string | null;
-    city?: string | null;
-    country?: string | null;
-    vatId?: string | null;
-  };
-  sentAt?: string | null;
-  cancelledAt?: string | null;
-  /**
-   * The page language of the last payment (Stripe page and emails).
-   */
-  locale?: ('de' | 'en') | null;
-  termsAcceptedAt?: string | null;
-  /**
-   * Visible only to the admin team.
-   */
-  adminNotes?: string | null;
-  status: 'draft' | 'sent' | 'cancelled';
-  /**
-   * Updated by Stripe and recorded payments.
-   */
-  paymentStatus?: ('unpaid' | 'deposit_paid' | 'paid' | 'refunded' | 'partially_refunded') | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Percentage discounts (at most 50 %) for online orders and bills. Customers enter a code on the order page; you choose one on a bill. Maintenance plans are never discounted.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "discount-codes".
- */
-export interface DiscountCode {
-  id: number;
-  /**
-   * What the customer types. Saved in capitals; customers may type any case.
-   */
-  code: string;
-  /**
-   * 1–50 % of the net price.
-   */
-  percent: number;
-  /**
-   * Optional. For example 50 % but at most 300 €. Empty means no limit.
-   */
-  maxDiscount?: number | null;
-  /**
-   * One use: the first paid order or sent bill uses it up. An order holds the code while its payment page is open.
-   */
-  usage: 'single' | 'unlimited';
-  /**
-   * From the start of this day (Berlin time).
-   */
-  startsAt: string;
-  /**
-   * Until the end of this day (Berlin time).
-   */
-  endsAt: string;
-  /**
-   * Who the code is for or where it was published. Only you see it.
-   */
-  note?: string | null;
-  /**
-   * Switch off to stop the code before its end date.
-   */
-  active?: boolean | null;
-  /**
-   * Off, Scheduled, Running, Ended or Used.
-   */
-  status?: string | null;
-  orders?: {
-    docs?: (number | Order)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  bills?: {
-    docs?: (number | Bill)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * Created when a customer starts checkout. Payments are confirmed by Stripe. Edit the work status, request the remaining balance, record bank transfers and keep notes.
@@ -1831,6 +1526,284 @@ export interface Invoice {
   createdAt: string;
 }
 /**
+ * Payment requests for quoted work. Customers see a bill in their account once it is sent and pay it through Stripe or by bank transfer.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "bills".
+ */
+export interface Bill {
+  id: number;
+  /**
+   * Choose the request this bill belongs to. You can send several bills for the same request.
+   */
+  quoteRequest?: (number | null) | QuoteRequest;
+  /**
+   * Taken from the quote request when left empty.
+   */
+  customer: number | Customer;
+  /**
+   * Enter your own reference or leave blank for automatic numbering.
+   */
+  number?: string | null;
+  /**
+   * Written in the customer’s language.
+   */
+  title: string;
+  /**
+   * Optional context the customer sees above the itemized charges.
+   */
+  description?: string | null;
+  /**
+   * Printed on the invoice. Leave empty to use the dates of the lines; without dates the invoice date is the service date.
+   */
+  servicePeriod?: {
+    from?: string | null;
+    until?: string | null;
+  };
+  /**
+   * Add a fixed price or hours and an hourly rate. Enter prices in euros before VAT.
+   */
+  lines: {
+    title: string;
+    description?: string | null;
+    workDate?: string | null;
+    pricing: 'hourly' | 'fixed';
+    hours?: number | null;
+    hourlyRate?: number | null;
+    amount?: number | null;
+    lineTotal?: number | null;
+    id?: string | null;
+  }[];
+  /**
+   * Optional. Takes the code’s percentage off the net total, up to its limit. Checked again when you save and when you send the bill.
+   */
+  discountCode?: (number | null) | DiscountCode;
+  discount?: {
+    code?: string | null;
+    percent?: number | null;
+    maxAmount?: number | null;
+    amount?: number | null;
+  };
+  /**
+   * Applies to every line on this bill. Sending fixes the rate and amounts.
+   */
+  vatMode: 'shop' | 'standard' | 'zero' | 'reverse_charge';
+  subtotal?: number | null;
+  vatRate?: number | null;
+  vat?: number | null;
+  total?: number | null;
+  /**
+   * The number of the real invoice from the invoicing tool. The customer sees it.
+   */
+  invoiceNumber?: string | null;
+  amountPaid?: number | null;
+  balanceDue?: number | null;
+  amountRefunded?: number | null;
+  /**
+   * For example a bank transfer. Updates the balance when saved.
+   */
+  manualPayments?:
+    | {
+        amount?: number | null;
+        method: 'bank_transfer' | 'other';
+        date: string;
+        /**
+         * Tick and save when the amount and date are right. The invoice is final; the row is then locked.
+         */
+        issueInvoice?: boolean | null;
+        invoice?: (number | null) | Invoice;
+        testMode?: boolean | null;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  invoices?: {
+    docs?: (number | Invoice)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Expand an attempt to see its status, amount and Stripe references.
+   */
+  payments?:
+    | {
+        status: 'open' | 'pending' | 'paid' | 'failed' | 'expired';
+        amount: number;
+        refunded?: number | null;
+        checkoutSessionId?: string | null;
+        checkoutUrl?: string | null;
+        expiresAt?: string | null;
+        paymentIntentId?: string | null;
+        paidAt?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * From the Stripe payment page.
+   */
+  billing?: {
+    name?: string | null;
+    company?: string | null;
+    line1?: string | null;
+    line2?: string | null;
+    postalCode?: string | null;
+    city?: string | null;
+    country?: string | null;
+    vatId?: string | null;
+  };
+  sentAt?: string | null;
+  cancelledAt?: string | null;
+  /**
+   * The page language of the last payment (Stripe page and emails).
+   */
+  locale?: ('de' | 'en') | null;
+  termsAcceptedAt?: string | null;
+  /**
+   * Visible only to the admin team.
+   */
+  adminNotes?: string | null;
+  status: 'draft' | 'sent' | 'cancelled';
+  /**
+   * Updated by Stripe and recorded payments.
+   */
+  paymentStatus?: ('unpaid' | 'deposit_paid' | 'paid' | 'refunded' | 'partially_refunded') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Answer quote requests, assign bills and maintenance offers, and track the work as a customer project.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quote-requests".
+ */
+export interface QuoteRequest {
+  id: number;
+  requestLabel?: string | null;
+  serviceTitle?: string | null;
+  /**
+   * The customer’s own words.
+   */
+  description: string;
+  answers?:
+    | {
+        questionId?: string | null;
+        question?: string | null;
+        answerId?: string | null;
+        answer?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  serviceSlug?: string | null;
+  /**
+   * Saving publishes your reply in the customer account. A new request or one in review moves to Answered.
+   */
+  reply?: string | null;
+  repliedAt?: string | null;
+  /**
+   * Choose a work status when the project goes ahead. Saving adds it to the customer’s My Projects page. Quote only keeps it in Requests.
+   */
+  projectStatus: 'quote_only' | 'planned' | 'in_progress' | 'delivered' | 'completed' | 'cancelled';
+  /**
+   * Optional. Shown in My Projects and quote pickers. Defaults to the requested service.
+   */
+  projectName?: string | null;
+  /**
+   * Create a bill here for each instalment or piece of work. Open each bill, choose Sent and save to make it available in the customer account.
+   */
+  bills?: {
+    docs?: (number | Bill)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Create a standalone monthly offer from this request. Sending puts it in the customer’s open payments.
+   */
+  maintenanceOffers?: {
+    docs?: (number | MaintenanceEnrollment)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Visible only to the admin team.
+   */
+  adminNotes?: string | null;
+  status: 'new' | 'in_review' | 'answered' | 'declined';
+  number?: string | null;
+  customer: number | Customer;
+  service?: (number | null) | Service;
+  /**
+   * The language the customer wrote in.
+   */
+  locale?: ('de' | 'en') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Assign an existing package or a custom monthly price to a customer. They accept and start payment from their account.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "maintenance-enrollments".
+ */
+export interface MaintenanceEnrollment {
+  id: number;
+  customer: number | Customer;
+  /**
+   * Optional. Link this offer to a quote request or assign it directly to the customer.
+   */
+  quoteRequest?: (number | null) | QuoteRequest;
+  /**
+   * Sending shows the offer under Open payments and emails the customer. After Checkout starts, the price and offer status are locked.
+   */
+  offerStatus: 'draft' | 'sent' | 'withdrawn';
+  sentAt?: string | null;
+  /**
+   * Optional. The customer can activate this new offer after their previous standalone subscription ends.
+   */
+  replacesSubscription?: (number | null) | MaintenanceEnrollment;
+  /**
+   * Optional. Choose this when replacing maintenance that was activated from a project order.
+   */
+  replacesProject?: (number | null) | Order;
+  /**
+   * Optional. Saving fills in any blank title, description and monthly price from this plan.
+   */
+  plan?: (number | null) | MaintenancePlan;
+  checkoutLocale?: ('de' | 'en') | null;
+  /**
+   * For a custom offer, enter a name such as Website maintenance — example.de.
+   */
+  title?: string | null;
+  /**
+   * Optional scope and details shown in the customer portal and offer email.
+   */
+  description?: string | null;
+  /**
+   * The price the customer will see before approving automatic billing. Leave empty to use the selected package price.
+   */
+  monthlyNet?: number | null;
+  vatRate?: number | null;
+  source?: ('assigned' | 'self') | null;
+  /**
+   * Subscription and latest renewal status synchronized from Stripe.
+   */
+  maintenanceBilling?: {
+    sessionId?: string | null;
+    attempt?: string | null;
+    subscriptionId?: string | null;
+    plan?: ('basic' | 'plus') | null;
+    monthlyNet?: number | null;
+    authorizedAt?: string | null;
+    consentedAt?: string | null;
+    status?: string | null;
+    renewsAt?: string | null;
+    endsAt?: string | null;
+    invoiceStatus?: string | null;
+    invoiceUrl?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Packages customers can subscribe to in Payments. Price changes apply to new subscriptions.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1845,6 +1818,63 @@ export interface MaintenancePlan {
    * Show this package in the customer Payments page. You can also assign it directly to a customer.
    */
   availableOnline?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Percentage discounts (at most 50 %) for online orders and bills. Customers enter a code on the order page; you choose one on a bill. Maintenance plans are never discounted.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "discount-codes".
+ */
+export interface DiscountCode {
+  id: number;
+  /**
+   * What the customer types. Saved in capitals; customers may type any case.
+   */
+  code: string;
+  /**
+   * 1–50 % of the net price.
+   */
+  percent: number;
+  /**
+   * Optional. For example 50 % but at most 300 €. Empty means no limit.
+   */
+  maxDiscount?: number | null;
+  /**
+   * One use: the first paid order or sent bill uses it up. An order holds the code while its payment page is open.
+   */
+  usage: 'single' | 'unlimited';
+  /**
+   * From the start of this day (Berlin time).
+   */
+  startsAt: string;
+  /**
+   * Until the end of this day (Berlin time).
+   */
+  endsAt: string;
+  /**
+   * Who the code is for or where it was published. Only you see it.
+   */
+  note?: string | null;
+  /**
+   * Switch off to stop the code before its end date.
+   */
+  active?: boolean | null;
+  /**
+   * Off, Scheduled, Running, Ended or Used.
+   */
+  status?: string | null;
+  orders?: {
+    docs?: (number | Order)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  bills?: {
+    docs?: (number | Bill)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -2054,32 +2084,8 @@ export interface PayloadLockedDocument {
         value: number | CustomerMessage;
       } | null)
     | ({
-        relationTo: 'orders';
-        value: number | Order;
-      } | null)
-    | ({
         relationTo: 'quote-requests';
         value: number | QuoteRequest;
-      } | null)
-    | ({
-        relationTo: 'bills';
-        value: number | Bill;
-      } | null)
-    | ({
-        relationTo: 'discount-codes';
-        value: number | DiscountCode;
-      } | null)
-    | ({
-        relationTo: 'invoices';
-        value: number | Invoice;
-      } | null)
-    | ({
-        relationTo: 'maintenance-plans';
-        value: number | MaintenancePlan;
-      } | null)
-    | ({
-        relationTo: 'maintenance-enrollments';
-        value: number | MaintenanceEnrollment;
       } | null)
     | ({
         relationTo: 'form-submissions';
@@ -2088,6 +2094,30 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'enquiry-drafts';
         value: number | EnquiryDraft;
+      } | null)
+    | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'bills';
+        value: number | Bill;
+      } | null)
+    | ({
+        relationTo: 'invoices';
+        value: number | Invoice;
+      } | null)
+    | ({
+        relationTo: 'discount-codes';
+        value: number | DiscountCode;
+      } | null)
+    | ({
+        relationTo: 'maintenance-plans';
+        value: number | MaintenancePlan;
+      } | null)
+    | ({
+        relationTo: 'maintenance-enrollments';
+        value: number | MaintenanceEnrollment;
       } | null)
     | ({
         relationTo: 'users';
@@ -2365,6 +2395,7 @@ export interface CustomersSelect<T extends boolean = true> {
   firstName?: T;
   lastName?: T;
   company?: T;
+  phone?: T;
   address?:
     | T
     | {
@@ -2374,14 +2405,16 @@ export interface CustomersSelect<T extends boolean = true> {
         country?: T;
       };
   vatId?: T;
-  phone?: T;
   businessConfirmedAt?: T;
-  stripeCustomerId?: T;
-  suspended?: T;
-  adminNotes?: T;
+  orders?: T;
+  quoteRequests?: T;
   maintenanceSubscriptions?: T;
   directBills?: T;
+  invoices?: T;
   messages?: T;
+  suspended?: T;
+  adminNotes?: T;
+  stripeCustomerId?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -2422,6 +2455,85 @@ export interface CustomerMessagesSelect<T extends boolean = true> {
   sentAt?: T;
   emailedAt?: T;
   readAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quote-requests_select".
+ */
+export interface QuoteRequestsSelect<T extends boolean = true> {
+  requestLabel?: T;
+  serviceTitle?: T;
+  description?: T;
+  answers?:
+    | T
+    | {
+        questionId?: T;
+        question?: T;
+        answerId?: T;
+        answer?: T;
+        id?: T;
+      };
+  serviceSlug?: T;
+  reply?: T;
+  repliedAt?: T;
+  projectStatus?: T;
+  projectName?: T;
+  bills?: T;
+  maintenanceOffers?: T;
+  adminNotes?: T;
+  status?: T;
+  number?: T;
+  customer?: T;
+  service?: T;
+  locale?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "form-submissions_select".
+ */
+export interface FormSubmissionsSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  company?: T;
+  topic?: T;
+  message?: T;
+  replyFrom?: T;
+  replySubject?: T;
+  reply?: T;
+  replyHistory?:
+    | T
+    | {
+        subject?: T;
+        from?: T;
+        sentAt?: T;
+        method?: T;
+        body?: T;
+        id?: T;
+      };
+  status?: T;
+  repliedAt?: T;
+  locale?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "enquiry-drafts_select".
+ */
+export interface EnquiryDraftsSelect<T extends boolean = true> {
+  enquiryCollection?: T;
+  enquiryId?: T;
+  status?: T;
+  failure?: T;
+  requestId?: T;
+  category?: T;
+  urgency?: T;
+  summary?: T;
+  draft?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2558,39 +2670,6 @@ export interface OrdersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "quote-requests_select".
- */
-export interface QuoteRequestsSelect<T extends boolean = true> {
-  requestLabel?: T;
-  serviceTitle?: T;
-  description?: T;
-  answers?:
-    | T
-    | {
-        questionId?: T;
-        question?: T;
-        answerId?: T;
-        answer?: T;
-        id?: T;
-      };
-  serviceSlug?: T;
-  reply?: T;
-  repliedAt?: T;
-  projectStatus?: T;
-  projectName?: T;
-  bills?: T;
-  maintenanceOffers?: T;
-  adminNotes?: T;
-  status?: T;
-  number?: T;
-  customer?: T;
-  service?: T;
-  locale?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "bills_select".
  */
 export interface BillsSelect<T extends boolean = true> {
@@ -2686,25 +2765,6 @@ export interface BillsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "discount-codes_select".
- */
-export interface DiscountCodesSelect<T extends boolean = true> {
-  code?: T;
-  percent?: T;
-  maxDiscount?: T;
-  usage?: T;
-  startsAt?: T;
-  endsAt?: T;
-  note?: T;
-  active?: T;
-  status?: T;
-  orders?: T;
-  bills?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "invoices_select".
  */
 export interface InvoicesSelect<T extends boolean = true> {
@@ -2729,6 +2789,25 @@ export interface InvoicesSelect<T extends boolean = true> {
         size?: T;
         renderedAt?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "discount-codes_select".
+ */
+export interface DiscountCodesSelect<T extends boolean = true> {
+  code?: T;
+  percent?: T;
+  maxDiscount?: T;
+  usage?: T;
+  startsAt?: T;
+  endsAt?: T;
+  note?: T;
+  active?: T;
+  status?: T;
+  orders?: T;
+  bills?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2778,52 +2857,6 @@ export interface MaintenanceEnrollmentsSelect<T extends boolean = true> {
         invoiceStatus?: T;
         invoiceUrl?: T;
       };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "form-submissions_select".
- */
-export interface FormSubmissionsSelect<T extends boolean = true> {
-  name?: T;
-  email?: T;
-  company?: T;
-  topic?: T;
-  message?: T;
-  replyFrom?: T;
-  replySubject?: T;
-  reply?: T;
-  replyHistory?:
-    | T
-    | {
-        subject?: T;
-        from?: T;
-        sentAt?: T;
-        method?: T;
-        body?: T;
-        id?: T;
-      };
-  status?: T;
-  repliedAt?: T;
-  locale?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "enquiry-drafts_select".
- */
-export interface EnquiryDraftsSelect<T extends boolean = true> {
-  enquiryCollection?: T;
-  enquiryId?: T;
-  status?: T;
-  failure?: T;
-  requestId?: T;
-  category?: T;
-  urgency?: T;
-  summary?: T;
-  draft?: T;
   updatedAt?: T;
   createdAt?: T;
 }

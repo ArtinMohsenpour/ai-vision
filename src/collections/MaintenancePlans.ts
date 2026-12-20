@@ -8,8 +8,9 @@ const price = moneyField('monthlyNet', { label: 'Monthly price (net)' })
 
 export const MaintenancePlans: CollectionConfig = {
   slug: 'maintenance-plans',
+  labels: { singular: 'Maintenance plan', plural: 'Maintenance plans' },
   admin: {
-    group: ADMIN_GROUPS.shop,
+    group: ADMIN_GROUPS.sales,
     useAsTitle: 'title',
     defaultColumns: ['title', 'monthlyNet', 'availableOnline'],
     description:

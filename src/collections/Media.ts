@@ -10,7 +10,7 @@ export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: 'Image or video', plural: 'Media library' },
   admin: {
-    group: ADMIN_GROUPS.content,
+    group: ADMIN_GROUPS.guides,
     description:
       'Public website images (PNG, JPEG, WebP or SVG) and videos (MP4 or WebM) for portfolio projects and order previews. Images are resized automatically. Videos are stored as uploaded.',
   },
