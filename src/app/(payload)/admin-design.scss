@@ -588,6 +588,94 @@ $related-lists: (
 }
 
 // ---------------------------------------------------------------------------------------------
+// Live preview (Home and service pages, src/lib/preview.ts): the eye button beside Save, a
+// quiet toolbar with the breakpoints, and the page on a raised surface when a device size is
+// chosen. On phones Payload shows the preview instead of the form; nothing here changes that.
+// ---------------------------------------------------------------------------------------------
+
+.live-preview-toggler {
+  border-color: var(--theme-elevation-150);
+  transition:
+    background-color var(--rh-ease),
+    border-color var(--rh-ease);
+
+  &:hover {
+    border-color: var(--rh-accent);
+    background: var(--rh-tint-1);
+  }
+
+  &--active,
+  &--active:hover {
+    border-color: var(--rh-accent);
+    background: var(--rh-tint-2);
+
+    .stroke {
+      stroke: var(--rh-accent);
+    }
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--rh-tint-2);
+  }
+}
+
+.live-preview-toolbar--static {
+  border-bottom-color: var(--theme-elevation-150);
+  background: var(--theme-elevation-50);
+}
+
+.live-preview-toolbar-controls {
+  font-size: 0.8125rem;
+
+  .popup-button {
+    font-weight: 600;
+    transition: color var(--rh-ease);
+
+    &:hover {
+      color: var(--rh-accent);
+    }
+  }
+
+  &__size {
+    justify-content: center;
+    border-color: var(--theme-elevation-150);
+    border-radius: var(--style-radius-s);
+    background: var(--theme-input-bg);
+    font-variant-numeric: tabular-nums;
+
+    &:focus {
+      border-color: var(--rh-accent);
+      outline: none;
+      box-shadow: 0 0 0 3px var(--rh-tint-2);
+    }
+  }
+
+  &__external {
+    border-radius: var(--style-radius-s);
+    transition: background-color var(--rh-ease);
+
+    &:hover {
+      background: var(--rh-tint-1);
+    }
+
+    .stroke {
+      stroke: currentColor;
+    }
+  }
+}
+
+// A chosen device size (Phone, Tablet, Desktop) sits like a card on a slightly raised surface.
+.live-preview-window--has-breakpoint {
+  background: var(--theme-elevation-50);
+
+  .live-preview-iframe {
+    border-color: var(--theme-elevation-150);
+    border-radius: var(--style-radius-m);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
 // Dashboard
 // ---------------------------------------------------------------------------------------------
 

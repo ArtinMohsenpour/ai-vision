@@ -59,6 +59,12 @@ in its config and a line in the order map.
   (orders, bills) violet, recurring (maintenance) blue, archive (invoices) slate. Map in
   `$related-lists` in `admin-design.scss`.
 - **Sign-in block** (customers, admin users): a card titled "Sign-in & security" above the tabs.
+- **Live preview** (Home and service pages): the eye button beside Save turns the accent tint when
+  the preview is open; the toolbar above the page is a quiet raised strip (semibold breakpoint and
+  zoom menus, size inputs like fields, accent focus ring). A chosen device size (Phone 390×844,
+  Tablet 768×1024, Desktop 1440×900) shows the page as a rounded card on a raised surface. On a
+  phone Payload shows the preview in place of the form. Inside the preview, the page itself shows
+  a thin "Preview – not published" bar in the website's own colors.
 - **Dashboard:** sections follow the sidebar groups and order; each card has a left edge in its
   group color.
 - **Motion:** color and background changes take 150 ms; nothing moves on its own.

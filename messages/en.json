@@ -794,5 +794,8 @@
     "contactForm": "Contact form",
     "email": "Email {email}",
     "whatsapp": "WhatsApp"
+  },
+  "Preview": {
+    "banner": "Preview – not published"
   }
 }

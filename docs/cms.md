@@ -13,6 +13,10 @@ Every public page, the navigation and the footer are edited in Payload at `/admi
 
 Groups are defined in `ADMIN_GROUPS` (`src/lib/cms.ts`). Payload lists groups that contain collections first, so the order of `collections` in `src/payload.config.ts` sets the order. Every page, including service pages, has the same tabs: **Heading** (Home: **Hero**), **Content** and **SEO**. Service pages also have an **Ordering** tab for prices, order questions (for example design or hosting, asked first on the order page) and extras (`docs/shop.md`).
 
+### Live preview (Home and service pages)
+
+Click the eye button beside **Save Draft** to see the page beside the form (on a phone it replaces the form; click again to go back). Changes save as a draft by themselves about 2 seconds after you stop typing, and the preview shows them a moment later. Choose **Phone**, **Tablet** or **Desktop** in the bar above the preview; the language follows the language selector. Nothing is live until you publish. Only admins can open a preview, and autosaves add no extra versions (Save Draft and Publish still do). Other pages may get a preview later: two lines in their config (`src/lib/preview.ts`).
+
 ### Homepage portfolio
 
 Open **Pages → Home → Portfolio** to add a project. Each project becomes a case study above the footer: the **Screenshot** in a browser frame (shown from the top at 16:10; visitors can open it in full) beside its **Category**, **Status badge** ("Live", "New version in progress"), **Our role**, **Explanation**, up to six **Highlights**, **Technology** tags (comma-separated) and an optional **Project website** link that opens in a new tab. Rows alternate sides on wide screens and stack on phones. A screenshot about 1600 px wide works best; crop away test or placeholder content first.

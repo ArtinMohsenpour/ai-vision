@@ -77,9 +77,41 @@ export async function WebsitePageView({
   const publishedPage = await loadPage(slug, locale)
   const page = publishedPage ?? (fallback ? (fallback as WebsitePage) : null)
   if (!page) notFound()
+  return (
+    <WebsitePageContent
+      slug={slug}
+      locale={locale}
+      page={page}
+      isFallback={!publishedPage}
+      afterHeading={afterHeading}
+      headingShortcut={headingShortcut}
+    />
+  )
+}
+
+/**
+ * The body of a fixed page, shared by the public route (published content, cached) and the live
+ * preview route (the admin's draft, src/app/(frontend)/[locale]/preview), so the two cannot drift.
+ */
+export async function WebsitePageContent({
+  slug,
+  locale,
+  page,
+  isFallback = false,
+  afterHeading,
+  headingShortcut,
+}: {
+  slug: WebsitePageSlug
+  locale: WebsiteLocale
+  page: WebsitePage
+  /** True while Home shows its placeholder text (nothing published yet). */
+  isFallback?: boolean
+  afterHeading?: ReactNode
+  headingShortcut?: { href: string; label: string }
+}) {
   const isHome = slug === 'home'
   const services =
-    (isHome && publishedPage) || usesServiceCards(page.sections) ? await loadServices(locale) : []
+    (isHome && !isFallback) || usesServiceCards(page.sections) ? await loadServices(locale) : []
   const sections = <Sections sections={page.sections} locale={locale} services={services} />
   const isFaq = slug === 'faq'
   return (

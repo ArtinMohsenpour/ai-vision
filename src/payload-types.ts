@@ -823,7 +823,7 @@ export interface Media {
   };
 }
 /**
- * Active, published services appear on the website. Publish changes to make them live. Switch the language at the top.
+ * Active, published services appear on the website. Changes save as a draft by themselves and show in Live Preview; publish to make them live. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "services".
@@ -2937,7 +2937,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
- * Page at / (German) and /en (English). Save a draft while editing, then publish. Switch the language at the top.
+ * Page at / (German) and /en (English). Changes save as a draft by themselves and show in Live Preview; publish to make them live. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "home".

@@ -7,12 +7,19 @@ export function isIndexingOn(env: Record<string, string | undefined> = process.e
 
 /**
  * Every image is served from /api/media/file/ (src/lib/media-url.ts). Crawlers use the longest
- * matching rule, so that allow beats `Disallow: /api` and the rest of the API stays hidden.
+ * matching rule, so that allow beats `Disallow: /api` and the rest of the API stays hidden. The
+ * admin's live preview routes (/preview, /en/preview) answer 404 to crawlers and stay blocked.
  */
 export function robotsFor(indexing: boolean, origin: string): MetadataRoute.Robots {
   if (!indexing) return { rules: [{ userAgent: '*', disallow: '/' }] }
   return {
-    rules: [{ userAgent: '*', allow: ['/', '/api/media/file/'], disallow: ['/admin', '/api'] }],
+    rules: [
+      {
+        userAgent: '*',
+        allow: ['/', '/api/media/file/'],
+        disallow: ['/admin', '/api', '/preview', '/en/preview'],
+      },
+    ],
     sitemap: `${origin}/sitemap.xml`,
   }
 }

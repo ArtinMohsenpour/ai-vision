@@ -11,6 +11,7 @@ import { indexNowService } from '@/hooks/indexnow'
 import { revalidateDeletedDocument, revalidateDocument } from '@/hooks/revalidate'
 import { ADMIN_GROUPS, CMS_VERSION_LIMIT } from '@/lib/cms'
 import { imagesOnly } from '@/lib/media'
+import { PREVIEW_AUTOSAVE, serviceLivePreview } from '@/lib/preview'
 
 const MAX_HERO_FEATURES = 8
 
@@ -27,7 +28,8 @@ export const Services: CollectionConfig = {
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', 'active', '_status', 'sortOrder'],
     description:
-      'Active, published services appear on the website. Publish changes to make them live. Switch the language at the top.',
+      'Active, published services appear on the website. Changes save as a draft by themselves and show in Live Preview; publish to make them live. Switch the language at the top.',
+    livePreview: serviceLivePreview,
   },
   access: {
     read: ({ req: { user } }) =>
@@ -42,7 +44,7 @@ export const Services: CollectionConfig = {
     afterChange: [revalidateDocument, indexNowService],
     afterDelete: [revalidateDeletedDocument],
   },
-  versions: { drafts: true, maxPerDoc: CMS_VERSION_LIMIT },
+  versions: { drafts: { autosave: PREVIEW_AUTOSAVE }, maxPerDoc: CMS_VERSION_LIMIT },
   fields: [
     slugField(
       'Shared by both languages: /leistungen/<slug> (German) and /en/services/<slug> (English). Avoid changing it after publishing.',

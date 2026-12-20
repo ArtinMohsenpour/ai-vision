@@ -41,7 +41,7 @@ Rules:
 
 ### Globals
 
-Every fixed website page is its own global, with its own editor in the admin sidebar (the Taxful pattern). All pages, including the service pages collection, sit in one **Pages** sidebar group and share one model: heading (eyebrow, H1, subtitle, up to two buttons; on Home the **Hero** tab also offers a background override for the Rheino service map), page sections and SEO, with drafts and the last 25 versions. Pages are cached and refreshed on publish. See `docs/cms.md`.
+Every fixed website page is its own global, with its own editor in the admin sidebar (the Taxful pattern). All pages, including the service pages collection, sit in one **Pages** sidebar group and share one model: heading (eyebrow, H1, subtitle, up to two buttons; on Home the **Hero** tab also offers a background override for the Rheino service map), page sections and SEO, with drafts and the last 25 versions. Pages are cached and refreshed on publish. See `docs/cms.md`. **Live preview** (Home and service pages only): the admin sees the real page beside the form; the draft autosaves about 2 s after the last change (Payload overwrites the last autosave, so no extra versions) and the preview re-renders from it. Preview routes `/preview/home` and `/preview/services/<id>` (English under `/en`) answer 404 to anyone but a `users` admin, read drafts uncached with `overrideAccess: false`, are `noindex` and blocked in robots.txt, and render the same components as the public pages. Config in `src/lib/preview.ts`; plan `docs/superpowers/plans/2026-12-20-live-preview.md`.
 
 | Global              | Route         | Sidebar group | Fields                                                                                                            |
 | ------------------- | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -93,7 +93,7 @@ Page sections are blocks (full width, two columns, three columns) stored as JSON
 
 ## 4. Access rules
 
-- **Public:** read published pages, globals, services (including their ordering prices), case studies, shop settings (except the notification email), and media. Never read drafts or version history. Create inquiries (rate-limited).
+- **Public:** read published pages, globals, services (including their ordering prices), case studies, shop settings (except the notification email), and media. Never read drafts or version history, and never open a live preview route (404, no tokens or shareable links). Create inquiries (rate-limited).
 - **Customer:**
   - Read and update their own `customers` record, except admin-only fields.
   - Read their own orders, quote requests, sent bills, sent messages and subscriptions.
@@ -191,8 +191,9 @@ Each service page includes the problem, the solution, packages with prices, the 
 | Search and AI visibility     | Built: robots.txt behind `SITE_INDEXING`, Organization/WebSite/Service JSON-LD, `llms.txt`, IndexNow, German public URLs, Ratgeber (`guides`, `authors`, draft endpoint). Plan: `docs/superpowers/plans/2026-12-15-search-visibility.md`; spec: `docs/superpowers/specs/2026-12-15-search-visibility-design.md` | Owner and deploy tasks open: see phase H                                         | –     |
 | Portal messages              | Built on `feature/portal-messages`: `customer-messages`, send hook with email after commit, portal list and detail, unread badge and navbar dot. Spec: `docs/superpowers/specs/2026-12-20-portal-messages-design.md` | – | – |
 | Enquiry assistant (n8n)      | Built on `feature/enquiry-assistant`: `enquiry-drafts` (admin-only), trigger after enquiry save, secret-checked callback, admin draft box, local n8n service, workflow `n8n/workflows/enquiry-assistant.json`. Spec: `docs/superpowers/specs/2026-12-19-enquiry-assistant-design.md` | Deploy repo: n8n container, Caddy block for the callback, backups; privacy policy sentence | – |
+| Live preview (CMS)           | Built on `feature/live-preview`: Payload live preview for `home` and `services` (both languages; Phone, Tablet, Desktop), autosave every 2 s, admin-only uncached preview routes with `RefreshRouteOnSave`, shared render components, toolbar in the admin design. Plan: `docs/superpowers/plans/2026-12-20-live-preview.md` | Other pages can follow with two config lines each | – |
 
-Later, optional: live preview in the admin, an AI chat assistant on the site (EU-hosted model with a daily cost cap, disclosed as AI), emailing invoice PDFs, and e-invoices (ZUGFeRD/XRechnung) for Rheino's own invoices.
+Later, optional: live preview for more pages (Pricing, Footer, guides), an AI chat assistant on the site (EU-hosted model with a daily cost cap, disclosed as AI), emailing invoice PDFs, and e-invoices (ZUGFeRD/XRechnung) for Rheino's own invoices.
 
 ## 10. Do not build
 

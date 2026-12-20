@@ -13,6 +13,7 @@ import { localizedPath } from '@/i18n/routing'
 import { ADMIN_GROUPS, CMS_VERSION_LIMIT } from '@/lib/cms'
 import { websitePages, type WebsitePageSlug } from '@/lib/pages'
 import { imagesOnly } from '@/lib/media'
+import { homeLivePreview, PREVIEW_AUTOSAVE } from '@/lib/preview'
 
 // Pages outside the Website group in the sidebar.
 const pageGroups: Partial<Record<WebsitePageSlug, string>> = {
@@ -169,30 +170,37 @@ const portfolioTab: Tab = {
 /**
  * One global per fixed website page (see src/lib/pages.ts), each with its own editor in the
  * admin sidebar (Website, or Guides & media and Settings, see `pageGroups`). They share one model: heading (Hero on Home), page sections and SEO,
- * with drafts and versions.
+ * with drafts and versions. Home also has a live preview and autosaves its draft (src/lib/preview.ts).
  */
 export const PageGlobals: GlobalConfig[] = websitePages.map(({ slug, path, en }) => {
   const url = path === '/' ? '' : path
+  const isHome = slug === 'home'
   return {
     slug,
     label: adminLabels[slug] ?? en,
     admin: {
       group: pageGroups[slug] ?? ADMIN_GROUPS.website,
-      description: `Page at ${localizedPath('de', url) || '/'} (German) and ${localizedPath('en', url)} (English). Save a draft while editing, then publish. Switch the language at the top.`,
+      description: isHome
+        ? 'Page at / (German) and /en (English). Changes save as a draft by themselves and show in Live Preview; publish to make them live. Switch the language at the top.'
+        : `Page at ${localizedPath('de', url) || '/'} (German) and ${localizedPath('en', url)} (English). Save a draft while editing, then publish. Switch the language at the top.`,
+      ...(isHome ? { livePreview: homeLivePreview } : {}),
     },
     access: { read: publishedOrAdmin, update: isAdmin, readVersions: isAdmin },
     hooks: {
       beforeOperation: [protectGlobalDrafts],
       afterChange: [revalidateGlobal, indexNowGlobal],
     },
-    versions: { drafts: true, max: CMS_VERSION_LIMIT },
+    versions: {
+      drafts: isHome ? { autosave: PREVIEW_AUTOSAVE } : true,
+      max: CMS_VERSION_LIMIT,
+    },
     fields: [
       {
         type: 'tabs',
         tabs: [
           headingTab(slug),
           { label: 'Content', fields: [sectionsField()] },
-          ...(slug === 'home' ? [portfolioTab] : []),
+          ...(isHome ? [portfolioTab] : []),
           { label: 'SEO', fields: seoFields },
         ],
       },
