@@ -3,6 +3,7 @@ import type { MigrateUpArgs } from '@payloadcms/db-postgres'
 import { E_INVOICE_SLUG, eInvoiceContent, eInvoiceOrdering } from '../../scripts/seed/e-invoice'
 import { withRowIds } from '../../scripts/seed/row-ids'
 import type { Service } from '../payload-types'
+import { isEmptyWebsite } from './data/empty-website'
 
 const previousPriceCopy = {
   de: {
@@ -35,7 +36,8 @@ function pricingSections(service: Service, locale: 'de' | 'en') {
   return changed ? sections : undefined
 }
 
-export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+  if (await isEmptyWebsite(db)) return // a new database: `pnpm content:seed` writes the content
   const {
     docs: [service],
   } = await payload.find({

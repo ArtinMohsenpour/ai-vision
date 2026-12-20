@@ -4,6 +4,7 @@ import { withRowIds } from '../../scripts/seed/row-ids'
 import { portfolioFilmSamples } from './data/portfolio-film-samples'
 import { portfolioProjects, portfolioRows } from './data/portfolio-projects'
 import { portfolioSamples } from './data/portfolio-samples'
+import { isEmptyWebsite } from './data/empty-website'
 
 type Args = Pick<MigrateUpArgs, 'payload' | 'req'>
 type Row = Record<string, unknown>
@@ -36,6 +37,7 @@ async function replaceProjects(
 
 /** Replaces the six sample projects with real work (Himmel Studio, med·today, patients·today). */
 export async function up(args: MigrateUpArgs): Promise<void> {
+  if (await isEmptyWebsite(args.db)) return // a new database: `pnpm content:seed` writes the content
   const rows = await portfolioRows(args.payload, args.req)
   await replaceProjects(args, (titles) => titles.length > 0 && titles.every((title) => sampleTitles.has(title)), rows)
 }

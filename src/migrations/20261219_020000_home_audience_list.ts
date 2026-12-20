@@ -2,6 +2,7 @@ import type { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-postgres'
 
 import { audienceSection } from '../../scripts/seed/content'
 import type { Home } from '../payload-types'
+import { isEmptyWebsite } from './data/empty-website'
 
 type Locale = 'de' | 'en'
 type Args = Pick<MigrateUpArgs, 'payload' | 'req'>
@@ -65,6 +66,7 @@ async function rewrite(
 
 /** Replaces the four starter cards with the highlighted list, adding mid-sized companies. */
 export async function up(args: MigrateUpArgs): Promise<void> {
+  if (await isEmptyWebsite(args.db)) return // a new database: `pnpm content:seed` writes the content
   const serviceId = await serviceIds(args)
   for (const locale of ['de', 'en'] as const) {
     const { eyebrow, title, subtitle, column1 } = audienceSection(locale, serviceId)

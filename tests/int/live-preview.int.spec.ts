@@ -225,6 +225,16 @@ describe('live preview', () => {
         // The admin form autosaves through the REST endpoint, which runs this operation; the
         // Local API's updateGlobal does not pass `autosave` on.
         const home = payload.config.globals.find((global) => global.slug === 'home')!
+        // A manual draft first: an autosave overwrites the newest version when that one is an
+        // autosave, which it normally is once the editor has used the form.
+        await updateOperationGlobal<'home', Record<string, never>>({
+          slug: 'home',
+          globalConfig: home,
+          draft: true,
+          overrideAccess: false,
+          req,
+          data: { title: `Home manual draft ${stamp}` },
+        })
         for (let save = 1; save <= 20; save += 1) {
           await updateOperationGlobal<'home', Record<string, never>>({
             slug: 'home',
@@ -236,7 +246,8 @@ describe('live preview', () => {
             data: { title: `Home autosave ${stamp} ${save}` },
           })
         }
-        expect(await added()).toBe(1)
+        // The manual draft plus one autosave version.
+        expect(await added()).toBe(2)
         const draft = await payload.findGlobal({
           slug: 'home',
           locale: 'de',

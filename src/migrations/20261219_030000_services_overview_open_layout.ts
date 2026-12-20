@@ -7,6 +7,7 @@ import {
   startingPointsSection,
 } from '../../scripts/seed/services-overview'
 import type { ServicesOverview } from '../payload-types'
+import { isEmptyWebsite } from './data/empty-website'
 
 type Locale = 'de' | 'en'
 type Section = NonNullable<ServicesOverview['sections']>[number]
@@ -39,7 +40,8 @@ const first = (section: Section): Item | undefined => section.column1?.content?.
  * so editorial work and pending drafts stay as they are. Each write keeps a restorable Payload
  * version; restore an earlier one from the version history to undo.
  */
-export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+  if (await isEmptyWebsite(db)) return // a new database: `pnpm content:seed` writes the content
   const { docs } = await payload.find({ collection: 'services', limit: 100, depth: 0, select: { slug: true }, req })
   const ids = new Map(docs.map(({ slug, id }) => [slug, id]))
   const serviceId = (slug: string) => ids.get(slug)

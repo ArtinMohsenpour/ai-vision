@@ -1,5 +1,6 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 import { portfolioFilmSamples } from './data/portfolio-film-samples'
+import { isEmptyWebsite } from './data/empty-website'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -10,6 +11,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "home_projects_video_idx" ON "home_projects" USING btree ("video_id");
   CREATE INDEX "_home_v_version_projects_video_idx" ON "_home_v_version_projects" USING btree ("video_id");`)
 
+  if (await isEmptyWebsite(db)) return // a new database: `pnpm content:seed` writes the content
   const { formaVideo, projects } = await portfolioFilmSamples(payload, req)
   // Only attach the first film to the original Forma sample with its original cover.
   await db.execute(sql`

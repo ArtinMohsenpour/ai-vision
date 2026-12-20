@@ -1,6 +1,7 @@
 import type { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-postgres'
 
 import { openLayouts } from '../lib/website/open-layouts'
+import { isEmptyWebsite } from './data/empty-website'
 
 type Args = Pick<MigrateUpArgs, 'payload' | 'req'>
 
@@ -30,6 +31,7 @@ async function relayout({ payload, req }: Args, toOpen: boolean) {
 }
 
 export async function up(args: MigrateUpArgs): Promise<void> {
+  if (await isEmptyWebsite(args.db)) return // a new database: `pnpm content:seed` writes the content
   await relayout(args, true)
 }
 
