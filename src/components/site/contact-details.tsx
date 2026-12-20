@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 
-import { contactEmail, telephoneHref } from '@/lib/website/contact'
+import { contactEmail, telephoneHref, whatsappNumber } from '@/lib/website/contact'
 import type { Footer } from '@/payload-types'
 import { SiteIcon } from './site-icon'
 
@@ -9,11 +9,8 @@ export async function ContactDetails({ contact }: { contact: Footer['contact'] }
   const email = contactEmail(contact?.email)
   const phone = contact?.phone?.trim()
   const phoneLink = telephoneHref(phone)
-  const whatsapp = process.env.CONTACT_WHATSAPP_NUMBER?.trim()
-  const whatsappLink =
-    whatsapp && /^\+[1-9]\d{6,14}$/.test(whatsapp)
-      ? `https://wa.me/${whatsapp.slice(1)}`
-      : undefined
+  const whatsapp = whatsappNumber()
+  const whatsappLink = whatsapp && `https://wa.me/${whatsapp.slice(1)}`
   const address = contact?.address?.trim()
   const channels = [
     {

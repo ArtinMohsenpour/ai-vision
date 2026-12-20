@@ -9,6 +9,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useTransition,
   type FormEvent,
 } from 'react'
 
@@ -16,11 +17,14 @@ import { buttonClass } from '@/components/site/cms-link'
 import { useCustomerStatus } from '@/components/site/use-customer-session'
 import { Link } from '@/i18n/navigation'
 import { orderPath, servicePath } from '@/lib/pages'
-import type { CheckoutState } from '@/lib/shop/checkout-state'
+import { previewDiscountCode } from '@/lib/shop/actions'
+import type { CheckoutError, CheckoutState } from '@/lib/shop/checkout-state'
+import { normalizeDiscountCode, type DiscountTerms } from '@/lib/shop/discount'
 import { formatEuros } from '@/lib/shop/money'
 import { displayConfig, type OrderPageData, type OrderPageQuestion } from '@/lib/shop/order-page'
 import {
   answersParam,
+  hostingPrices,
   parseAnswers,
   parseExtraIds,
   parseMaintenancePlan,
@@ -53,7 +57,14 @@ export function OrderConfigurator(props: Props) {
   return (
     <Suspense
       fallback={
-        <Configurator {...props} initial={[]} initialPlan="none" initialAnswers={{}} fromUrl />
+        <Configurator
+          {...props}
+          initial={[]}
+          initialPlan="none"
+          initialAnswers={{}}
+          initialCode=""
+          fromUrl
+        />
       }
     >
       <ConfiguratorFromUrl {...props} />
@@ -94,6 +105,7 @@ function ConfiguratorFromUrl(props: Props) {
       initial={initial}
       initialPlan={initialPlan}
       initialAnswers={initialAnswers}
+      initialCode={normalizeDiscountCode(params.get('code')) ?? ''}
       fromUrl={params.has('extras') || params.has('maintenance') || params.has('answers')}
     />
   )
@@ -105,11 +117,14 @@ function Configurator({
   initial,
   initialPlan,
   initialAnswers,
+  initialCode,
   fromUrl,
 }: Props & {
   initial: string[]
   initialPlan: MaintenancePlan
   initialAnswers: Answers
+  /** A discount code from the link (`?code=`), checked with the server on arrival. */
+  initialCode: string
   fromUrl: boolean
 }) {
   const t = useTranslations('Shop')
@@ -129,10 +144,23 @@ function Configurator({
   const answers = knownAnswers(chosenAnswers, data.questions)
   const plan = offeredPlan(chosenPlan, data.maintenance)
   const missing = flagged.filter((id) => data.questions.some((question) => question.id === id))
+  // A checked discount code (display only: checkout checks and prices it again).
+  const [discount, setDiscount] = useState<DiscountTerms | null>(null)
+  const [codeInput, setCodeInput] = useState(initialCode)
+  const [codeError, setCodeError] = useState<CheckoutError | null>(null)
+  const [checkingCode, startCodeCheck] = useTransition()
+  const discountError = state.error?.startsWith('discount') ? state.error : undefined
   useEffect(() => {
     // The owner changed this offer: load the current prices and extras.
     if (state.error === 'offerChanged') router.refresh()
-  }, [state, router])
+    // Checkout refused the code (it ended or was used meanwhile): show the price without it.
+    if (discountError) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacting to the server's answer
+      setDiscount(null)
+      setCodeError(discountError)
+      replaceCodeInUrl(null)
+    }
+  }, [state, router, discountError])
   const [focused, setFocused] = useState<string | undefined>(initial[0] ?? data.extras[0]?.id)
   // null while the session check runs, so signed-in customers never see the sign-in step flash.
   const signedIn = useCustomerStatus(usePathname())
@@ -156,8 +184,13 @@ function Configurator({
     // Only on arrival; later changes are saved below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // A code from the link is checked once on arrival.
+  useEffect(() => {
+    if (initialCode) applyCode(initialCode)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const config = useMemo(() => displayConfig(data), [data])
-  const quote = quoteOrder(config, selected, data.vatRate, answers)
+  const quote = quoteOrder(config, selected, data.vatRate, answers, discount)
   const answersValue = answersParam(answers)
   const euros = (cents: number) => formatEuros(cents, locale)
   const focusedExtra = data.extras.find((extra) => extra.id === focused)
@@ -166,6 +199,14 @@ function Configurator({
     .join(',')
   // Display only: the server prices the plan again from the published service.
   const maintenanceQuote = quoteMaintenance(config, selected, plan)
+  const hosting = hostingPrices(quote.answers)
+  const monthlyNet = (maintenanceQuote?.monthly ?? 0) + hosting.monthly
+  const monthlyGross = monthlyNet + vatFor(monthlyNet, data.vatRate)
+  const authorization = hosting.monthly
+    ? maintenanceQuote
+      ? 'combinedAuthorization'
+      : 'hostingAuthorization'
+    : 'maintenanceAuthorization'
   const basicMonthly =
     data.maintenance.basic === null ? null : quoteMaintenance(config, selected, 'basic')!.monthly
   const addOns = data.extras.filter(
@@ -178,6 +219,7 @@ function Configurator({
     ...(extrasParam ? [`extras=${extrasParam}`] : []),
     ...(plan !== 'none' ? [`maintenance=${plan}`] : []),
     ...(answersValue ? [`answers=${answersValue}`] : []),
+    ...(discount ? [`code=${encodeURIComponent(discount.code)}`] : []),
   ].join('&')
   const returnPath = `${orderPath(data.slug)}${returnQuery ? `?${returnQuery}` : ''}`
 
@@ -201,6 +243,42 @@ function Configurator({
     if (pairs) url.searchParams.set('answers', pairs)
     else url.searchParams.delete('answers')
     window.history.replaceState(null, '', url)
+  }
+
+  function replaceCodeInUrl(code: string | null) {
+    const url = new URL(window.location.href)
+    if (code) url.searchParams.set('code', code)
+    else url.searchParams.delete('code')
+    window.history.replaceState(null, '', url)
+  }
+
+  function applyCode(value = codeInput) {
+    const code = normalizeDiscountCode(value)
+    if (!code) {
+      setDiscount(null)
+      setCodeError('discountInvalid')
+      return
+    }
+    startCodeCheck(async () => {
+      const result = await previewDiscountCode(code).catch(() => null)
+      if (result?.ok) {
+        setDiscount({ code: result.code, percent: result.percent, maxAmount: result.maxAmount })
+        setCodeInput(result.code)
+        setCodeError(null)
+        replaceCodeInUrl(result.code)
+      } else {
+        setDiscount(null)
+        setCodeError(result?.error ?? 'unavailable')
+        replaceCodeInUrl(null)
+      }
+    })
+  }
+
+  function removeCode() {
+    setDiscount(null)
+    setCodeInput('')
+    setCodeError(null)
+    replaceCodeInUrl(null)
   }
 
   function choosePlan(nextPlan: MaintenancePlan) {
@@ -296,7 +374,8 @@ function Configurator({
       <OrderSwitch slug={data.slug} current="order" />
       <p className="mt-3 max-w-2xl text-lg text-muted">{t('intro')}</p>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      {/* grid-cols-1 lets the column shrink below its content's width on 320px phones. */}
+      <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div>
           <section aria-labelledby="base-package" className="rounded-3xl bg-accent p-6">
             <p className="text-xs font-semibold tracking-wide text-primary uppercase">
@@ -438,6 +517,17 @@ function Configurator({
                   <dd className="tabular-nums">{euros(line.net)}</dd>
                 </div>
               ))}
+              {quote.discount && quote.discount.amount > 0 && (
+                <div data-discount-line="" className="flex justify-between gap-4 text-primary">
+                  <dt>
+                    {t('discountLine', {
+                      code: quote.discount.code,
+                      percent: quote.discount.percent,
+                    })}
+                  </dt>
+                  <dd className="tabular-nums">−{euros(quote.discount.amount)}</dd>
+                </div>
+              )}
               {quote.vat > 0 && (
                 <div className="flex justify-between gap-4 text-muted">
                   <dt>{t('vatLine', { rate: quote.vatRate })}</dt>
@@ -484,14 +574,99 @@ function Configurator({
                       </dd>
                     </div>
                   )}
+                  {hosting.monthly > 0 && (
+                    <div className="flex justify-between gap-4 border-t border-border pt-1.5">
+                      <dt>
+                        {t(data.vatRate ? 'monthlySubscriptionWithVat' : 'monthlySubscription')}
+                      </dt>
+                      <dd className="shrink-0 font-semibold tabular-nums">
+                        {t('perMonth', { price: euros(monthlyGross) })}
+                      </dd>
+                    </div>
+                  )}
                 </dl>
                 <p className="mt-1.5 text-xs text-muted">
                   {t('afterLaunchNote')}
                   {quote.vatRate > 0 && ` ${t('vatPlus', { rate: quote.vatRate })}`}
                 </p>
+                {hosting.yearly > 0 && (
+                  <p className="mt-1 text-xs text-muted">{t('annualHostingNote')}</p>
+                )}
               </div>
             )}
             {data.priceNote && <p className="mt-2 text-xs text-muted">{data.priceNote}</p>}
+
+            <div data-discount-code="" className="mt-4 border-t border-border pt-4">
+              <label
+                htmlFor="discount-code"
+                className="text-xs font-semibold tracking-wide text-muted uppercase"
+              >
+                {t('discountTitle')}
+              </label>
+              {discount ? (
+                <div className="mt-2 flex items-start justify-between gap-3 rounded-xl bg-accent px-3 py-2.5 text-sm">
+                  <p>
+                    <span className="font-semibold">{discount.code}</span>
+                    <span className="mt-0.5 block text-xs text-muted">
+                      {discount.maxAmount === null
+                        ? t('discountNote', { percent: discount.percent })
+                        : t('discountCapNote', {
+                            percent: discount.percent,
+                            amount: euros(discount.maxAmount),
+                          })}
+                    </span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={removeCode}
+                    className="shrink-0 cursor-pointer font-medium underline underline-offset-2 hover:text-primary"
+                  >
+                    {t('discountRemove')}
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-2 flex gap-2">
+                  <input
+                    id="discount-code"
+                    value={codeInput}
+                    onChange={(event) => {
+                      setCodeInput(event.target.value)
+                      setCodeError(null)
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter') return
+                      event.preventDefault()
+                      applyCode()
+                    }}
+                    maxLength={24}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    placeholder={t('discountPlaceholder')}
+                    aria-invalid={codeError ? true : undefined}
+                    aria-describedby={codeError ? 'discount-code-error' : undefined}
+                    className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm uppercase placeholder:normal-case placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-[var(--error-text)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => applyCode()}
+                    disabled={checkingCode || !codeInput.trim()}
+                    className={`${buttonClass('secondary')} shrink-0 disabled:opacity-60`}
+                  >
+                    {checkingCode ? t('discountChecking') : t('discountApply')}
+                  </button>
+                </div>
+              )}
+              {codeError && (
+                <p
+                  id="discount-code-error"
+                  role="alert"
+                  className="mt-2 text-sm text-[var(--error-text)]"
+                >
+                  {t(`errors.${codeError}`)}
+                </p>
+              )}
+            </div>
 
             {signedIn === false ? (
               <div className="mt-5 rounded-2xl bg-accent p-4" data-sign-in-step="">
@@ -517,6 +692,7 @@ function Configurator({
                 <input type="hidden" name="extras" value={extrasParam} />
                 <input type="hidden" name="maintenance" value={plan} />
                 <input type="hidden" name="answers" value={answersValue} />
+                <input type="hidden" name="discountCode" value={discount?.code ?? ''} />
                 <label className="flex cursor-pointer gap-2.5 text-sm">
                   <input
                     type="checkbox"
@@ -539,12 +715,25 @@ function Configurator({
                     })}
                   </span>
                 </label>
+                {monthlyGross > 0 && (
+                  <label className="mt-4 flex cursor-pointer gap-2.5 rounded-xl border border-border p-3 text-sm">
+                    <input type="hidden" name="maintenanceAmount" value={monthlyGross} />
+                    <input
+                      key={`${plan}-${hosting.monthly}-${monthlyGross}`}
+                      type="checkbox"
+                      name="maintenanceAuthorization"
+                      value="yes"
+                      className="mt-0.5 size-4 shrink-0 accent-primary"
+                    />
+                    <span>{t(authorization, { amount: euros(monthlyGross) })}</span>
+                  </label>
+                )}
                 {missing.length > 0 && (
                   <p role="alert" className="mt-3 text-sm text-[var(--error-text)]">
                     {t('answerQuestionsFirst')}
                   </p>
                 )}
-                {state.error && (
+                {state.error && !discountError && (
                   <p role="alert" className="mt-3 text-sm text-[var(--error-text)]">
                     {t(`errors.${state.error}`)}
                   </p>
@@ -579,7 +768,10 @@ function Configurator({
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur lg:hidden">
+      <div
+        data-order-summary-bar=""
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur lg:hidden"
+      >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <div>
             <p className="text-xs text-muted">{t('total')}</p>

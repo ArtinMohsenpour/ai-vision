@@ -4,11 +4,55 @@ import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical
 import { localizedPath } from '@/i18n/routing'
 import { orderPath, quotePath, servicePath, websitePage, type WebsiteLocale } from '@/lib/pages'
 import { offerView } from '@/lib/shop/offer'
-import type { Service } from '@/payload-types'
+import { mediaPath } from '@/lib/media-url'
+import type { Author, Footer, Guide, Media, Service } from '@/payload-types'
 
+import { contactEmail, telephoneHref } from './contact'
 import { faqEntries, type FaqEntry } from './faq'
+import { guideDates, guidePath } from './guides'
 import type { WebsitePage } from './load'
 import { SITE_NAME, siteOrigin } from './metadata'
+
+export const organizationId = () => `${siteOrigin()}/#organization`
+export const websiteId = () => `${siteOrigin()}/#website`
+
+/**
+ * The sitewide graph with Rheino as the organization and the website it publishes. Every page
+ * renders it once; page graphs refer to it through organizationId() and websiteId().
+ */
+export function siteJsonLd(locale: WebsiteLocale, footer: Footer | null, logo: Media | null) {
+  void locale
+  const origin = siteOrigin()
+  const email = contactEmail(footer?.contact?.email)
+  const telephone = telephoneHref(footer?.contact?.phone)?.replace(/^tel:/, '')
+  const sameAs = (footer?.social ?? []).map((profile) => profile.url).filter(Boolean)
+  const logoPath = mediaPath(logo?.url)
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': organizationId(),
+        name: SITE_NAME,
+        url: new URL('/', origin).href,
+        ...(logoPath ? { logo: new URL(logoPath, origin).href } : {}),
+        ...(email ? { email } : {}),
+        ...(telephone ? { telephone } : {}),
+        ...(sameAs.length ? { sameAs } : {}),
+        address: { '@type': 'PostalAddress', addressLocality: 'Köln', addressCountry: 'DE' },
+        areaServed: { '@type': 'Country', name: 'DE' },
+      },
+      {
+        '@type': 'WebSite',
+        '@id': websiteId(),
+        url: new URL('/', origin).href,
+        name: SITE_NAME,
+        inLanguage: ['de', 'en'],
+        publisher: { '@id': organizationId() },
+      },
+    ],
+  }
+}
 
 const question = ({ entry }: { entry: FaqEntry }, url?: string) => ({
   '@type': 'Question',
@@ -33,7 +77,7 @@ export function faqJsonLd(sections: WebsitePage['sections']) {
 
 /**
  * The FAQ page as one schema.org graph: the FAQPage with a link to every answer, its
- * breadcrumb (Home › FAQ), the website and Rheino as the organization behind it.
+ * breadcrumb (Home › FAQ). The website and organization nodes are in the sitewide graph.
  */
 export function faqPageJsonLd(
   locale: WebsiteLocale,
@@ -46,8 +90,8 @@ export function faqPageJsonLd(
   const home = websitePage('home')!
   const faqPage = websitePage('faq')!
   const pageUrl = url(faqPage.path)
-  const organization = { '@id': new URL('/#organization', origin).href }
-  const website = { '@id': new URL('/#website', origin).href }
+  const organization = { '@id': organizationId() }
+  const website = { '@id': websiteId() }
   const breadcrumb = { '@id': `${pageUrl}#breadcrumb` }
   return {
     '@context': 'https://schema.org',
@@ -75,21 +119,85 @@ export function faqPageJsonLd(
           item: url(item.path),
         })),
       },
+    ],
+  }
+}
+
+type ShopSettingsView = Parameters<typeof offerView>[1]
+
+const absoluteUrl = (locale: WebsiteLocale, path: string) =>
+  new URL(localizedPath(locale, path), siteOrigin()).href
+
+/**
+ * An Offer for one service with the Service it offers. The price shows only when `showPrice`
+ * is set and the service has ordering; quote services link to their quote page without a price.
+ */
+export function serviceOfferNode(
+  locale: WebsiteLocale,
+  service: Service,
+  settings: ShopSettingsView | null,
+  showPrice: boolean,
+) {
+  const serviceUrl = absoluteUrl(locale, servicePath(service.slug))
+  const offer = showPrice && settings ? offerView(service, settings) : null
+  return {
+    '@type': 'Offer',
+    url:
+      offer?.kind === 'order'
+        ? absoluteUrl(locale, orderPath(service.slug))
+        : offer
+          ? absoluteUrl(locale, quotePath(service.slug))
+          : serviceUrl,
+    ...(offer && offer.kind !== 'quote'
+      ? {
+          priceSpecification: {
+            '@type': 'PriceSpecification',
+            price: offer.base.price / 100,
+            priceCurrency: 'EUR',
+            valueAddedTaxIncluded: offer.vatRate === 0,
+          },
+        }
+      : {}),
+    itemOffered: {
+      '@type': 'Service',
+      '@id': `${serviceUrl}#service`,
+      name: service.title,
+      description: service.summary,
+      url: serviceUrl,
+      provider: { '@id': organizationId() },
+    },
+  }
+}
+
+/** A service page as one graph: its breadcrumb (Home › Services › service), the Service and its Offer. */
+export function serviceJsonLd(
+  locale: WebsiteLocale,
+  service: Service,
+  settings: ShopSettingsView | null,
+) {
+  const url = (path: string) => absoluteUrl(locale, path)
+  const { itemOffered, ...offer } = serviceOfferNode(locale, service, settings, true)
+  const crumbs = [
+    { name: websitePage('home')![locale], item: url(websitePage('home')!.path) },
+    {
+      name: websitePage('services-overview')![locale],
+      item: url(websitePage('services-overview')!.path),
+    },
+    { name: service.title, item: itemOffered.url },
+  ]
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
       {
-        '@type': 'WebSite',
-        ...website,
-        url: new URL('/', origin).href,
-        name: SITE_NAME,
-        inLanguage: ['de', 'en'],
-        publisher: organization,
+        '@type': 'BreadcrumbList',
+        itemListElement: crumbs.map((crumb, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          ...crumb,
+        })),
       },
-      {
-        '@type': 'Organization',
-        ...organization,
-        name: SITE_NAME,
-        url: new URL('/', origin).href,
-        address: { '@type': 'PostalAddress', addressLocality: 'Köln', addressCountry: 'DE' },
-      },
+      { ...itemOffered, areaServed: { '@type': 'Country', name: 'DE' } },
+      { ...offer, itemOffered: { '@id': itemOffered['@id'] } },
     ],
   }
 }
@@ -98,47 +206,19 @@ export function faqPageJsonLd(
 export function servicesOverviewJsonLd(
   locale: WebsiteLocale,
   entries: { service: Service; showPrice: boolean }[],
-  settings: Parameters<typeof offerView>[1] | null,
+  settings: ShopSettingsView | null,
 ) {
-  const url = (path: string) => new URL(localizedPath(locale, path), siteOrigin()).href
+  const url = (path: string) => absoluteUrl(locale, path)
   const overview = websitePage('services-overview')!
   const home = websitePage('home')!
   const provider = {
     '@type': 'Organization',
-    '@id': new URL('/#organization', siteOrigin()).href,
+    '@id': organizationId(),
     name: SITE_NAME,
   }
-  const catalog = entries.map(({ service, showPrice }) => {
-    const serviceUrl = url(servicePath(service.slug))
-    const offer = showPrice && settings ? offerView(service, settings) : null
-    return {
-      '@type': 'Offer',
-      url:
-        offer?.kind === 'order'
-          ? url(orderPath(service.slug))
-          : offer
-            ? url(quotePath(service.slug))
-            : serviceUrl,
-      ...(offer && offer.kind !== 'quote'
-        ? {
-            priceSpecification: {
-              '@type': 'PriceSpecification',
-              price: offer.base.price / 100,
-              priceCurrency: 'EUR',
-              valueAddedTaxIncluded: offer.vatRate === 0,
-            },
-          }
-        : {}),
-      itemOffered: {
-        '@type': 'Service',
-        '@id': `${serviceUrl}#service`,
-        name: service.title,
-        description: service.summary,
-        url: serviceUrl,
-        provider: { '@id': provider['@id'] },
-      },
-    }
-  })
+  const catalog = entries.map(({ service, showPrice }) =>
+    serviceOfferNode(locale, service, settings, showPrice),
+  )
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -161,6 +241,91 @@ export function servicesOverviewJsonLd(
                 url: url(overview.path),
                 itemListElement: catalog,
               },
+            },
+          ]
+        : []),
+    ],
+  }
+}
+
+/** Absolute URL of a media file, preferring one of its generated sizes. */
+function mediaUrl(media: unknown, size?: 'card' | 'wide') {
+  if (!media || typeof media !== 'object') return undefined
+  const file = media as Media
+  const path = (size && mediaPath(file.sizes?.[size]?.url)) || mediaPath(file.url)
+  return path ? new URL(path, siteOrigin()).href : undefined
+}
+
+/**
+ * A guide page as one graph: the Article, its breadcrumb (Home › Guides › guide), the author as
+ * a Person, and a FAQPage when the guide has questions. `about` points at the related service's
+ * node and is left out when that service isn't public; without an author there is no Person.
+ */
+export function guideJsonLd(
+  locale: WebsiteLocale,
+  guide: Guide,
+  author: Author | null,
+  service: Service | null,
+) {
+  const url = (path: string) => absoluteUrl(locale, path)
+  const pageUrl = url(guidePath(guide.slug))
+  const personId = author ? `${siteOrigin()}/#person-${author.slug}` : null
+  const image = mediaUrl(guide.cover, 'wide')
+  const crumbs = [
+    { name: websitePage('home')![locale], item: url(websitePage('home')!.path) },
+    {
+      name: websitePage('guides-overview')![locale],
+      item: url(websitePage('guides-overview')!.path),
+    },
+    { name: guide.title, item: pageUrl },
+  ]
+  const sameAs = (author?.profiles ?? []).map((profile) => profile.url).filter(Boolean)
+  const authorImage = mediaUrl(author?.photo, 'card')
+  const faq = guide.faq ?? []
+  const dates = guideDates(guide)
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Article',
+        '@id': `${pageUrl}#article`,
+        headline: guide.title,
+        description: guide.summary,
+        ...(image ? { image } : {}),
+        ...(dates.published ? { datePublished: dates.published } : {}),
+        dateModified: dates.modified,
+        inLanguage: locale,
+        ...(personId ? { author: { '@id': personId } } : {}),
+        publisher: { '@id': organizationId() },
+        ...(service ? { about: { '@id': `${url(servicePath(service.slug))}#service` } } : {}),
+        mainEntityOfPage: pageUrl,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: crumbs.map((crumb, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          ...crumb,
+        })),
+      },
+      ...(author
+        ? [
+            {
+              '@type': 'Person',
+              '@id': personId,
+              name: author.name,
+              jobTitle: author.role,
+              ...(authorImage ? { image: authorImage } : {}),
+              ...(sameAs.length ? { sameAs } : {}),
+            },
+          ]
+        : []),
+      ...(faq.length
+        ? [
+            {
+              '@type': 'FAQPage',
+              '@id': `${pageUrl}#faq`,
+              mainEntity: faq.map((entry) => question({ entry })),
             },
           ]
         : []),

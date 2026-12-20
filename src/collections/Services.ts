@@ -1,19 +1,21 @@
 import { ValidationError, type CollectionConfig } from 'payload'
 
-import { isAdmin, publishedOrAdmin } from '@/access'
+import { isAdmin } from '@/access'
 import { sectionsField } from '@/blocks/layouts'
 import { orderingTab } from '@/fields/ordering'
 import { rowLabel } from '@/fields/row-label'
 import { seoFields } from '@/fields/seo'
 import { slugField } from '@/fields/slug'
 import { protectCollectionDrafts } from '@/hooks/protect-drafts'
+import { indexNowService } from '@/hooks/indexnow'
 import { revalidateDeletedDocument, revalidateDocument } from '@/hooks/revalidate'
 import { ADMIN_GROUPS, CMS_VERSION_LIMIT } from '@/lib/cms'
 import { imagesOnly } from '@/lib/media'
+import { PREVIEW_AUTOSAVE, serviceLivePreview } from '@/lib/preview'
 
 const MAX_HERO_FEATURES = 8
 
-/** One page per service at /services/<slug> (German) and /en/services/<slug> (English). */
+/** One page per service at /leistungen/<slug> (German) and /en/services/<slug> (English). */
 export const Services: CollectionConfig = {
   slug: 'services',
   labels: { singular: 'Service page', plural: 'Service pages' },
@@ -22,14 +24,16 @@ export const Services: CollectionConfig = {
   // load their own fields.
   defaultPopulate: { slug: true, title: true },
   admin: {
-    group: ADMIN_GROUPS.pages,
+    group: ADMIN_GROUPS.website,
     useAsTitle: 'title',
-    defaultColumns: ['title', 'slug', '_status', 'sortOrder'],
+    defaultColumns: ['title', 'slug', 'active', '_status', 'sortOrder'],
     description:
-      'Each service has its own page at /services/<slug> and appears in service cards. Save a draft while editing, then publish. Switch the language at the top.',
+      'Active, published services appear on the website. Changes save as a draft by themselves and show in Live Preview; publish to make them live. Switch the language at the top.',
+    livePreview: serviceLivePreview,
   },
   access: {
-    read: publishedOrAdmin,
+    read: ({ req: { user } }) =>
+      user?.collection === 'users' || { _status: { equals: 'published' }, active: { equals: true } },
     create: isAdmin,
     update: isAdmin,
     delete: isAdmin,
@@ -37,14 +41,24 @@ export const Services: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [protectCollectionDrafts],
-    afterChange: [revalidateDocument],
+    afterChange: [revalidateDocument, indexNowService],
     afterDelete: [revalidateDeletedDocument],
   },
-  versions: { drafts: true, maxPerDoc: CMS_VERSION_LIMIT },
+  versions: { drafts: { autosave: PREVIEW_AUTOSAVE }, maxPerDoc: CMS_VERSION_LIMIT },
   fields: [
     slugField(
-      'Shared by both languages: /services/<slug> and /en/services/<slug>. Avoid changing it after publishing.',
+      'Shared by both languages: /leistungen/<slug> (German) and /en/services/<slug> (English). Avoid changing it after publishing.',
     ),
+    {
+      name: 'active',
+      label: 'Active on website',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: {
+        position: 'sidebar',
+        description: 'Turn off and publish to hide this service in both languages and pause new orders and quote requests.',
+      },
+    },
     {
       name: 'sortOrder',
       type: 'number',

@@ -1,12 +1,23 @@
-import type { Access, CollectionBeforeChangeHook, CollectionConfig } from 'payload'
+import { after } from 'next/server'
+import {
+  APIError,
+  type Access,
+  type CollectionBeforeChangeHook,
+  type CollectionConfig,
+} from 'payload'
 
 import { isAdmin, isAdminField } from '@/access'
 import { hasGrantedCustomerSession } from '@/access/customer-session'
+import { maintenanceBillingField } from '@/fields/maintenance-billing'
 import { moneyField, readOnlyMoneyField, storedEuroAmount } from '@/fields/money'
 import { rowLabel } from '@/fields/row-label'
 import { ADMIN_GROUPS } from '@/lib/cms'
 import { deferAfterCommit } from '@/lib/shop/defer'
+import { startAuthorizedProjectMaintenance } from '@/lib/shop/automatic-project-maintenance'
 import { sendBalanceRequestEmail } from '@/lib/shop/email'
+import { lockMaintenance, maintenanceCanStart, maintenanceIsOpen } from '@/lib/shop/maintenance'
+import { maintenanceAdminEndpoint } from '@/lib/shop/maintenance-admin'
+import { guardInvoicedDelete, guardTransferRows, issueInvoices } from '@/lib/invoices/issue'
 import { documentNumber } from '@/lib/shop/numbering'
 import { paymentState } from '@/lib/shop/payment-state'
 import type { PaymentEntry } from '@/lib/shop/types'
@@ -27,9 +38,12 @@ const SYSTEM_FIELDS = [
   'payments',
   'billing',
   'termsAcceptedAt',
+  'maintenanceBilling',
+  'projectLabel',
+  'discountCode',
 ] as const
 
-const keepSystemFieldsAndDerivePayments: CollectionBeforeChangeHook = ({
+const keepSystemFieldsAndDerivePayments: CollectionBeforeChangeHook = async ({
   data,
   originalDoc,
   operation,
@@ -39,6 +53,32 @@ const keepSystemFieldsAndDerivePayments: CollectionBeforeChangeHook = ({
     for (const key of SYSTEM_FIELDS) data[key] = originalDoc[key]
   }
   const pick = <K extends string>(key: K) => (key in data ? data[key] : originalDoc?.[key])
+  // Invoiced bank transfers stay as they are (also when an older version is restored).
+  if ('manualPayments' in data || originalDoc?.manualPayments?.length)
+    data.manualPayments = await guardTransferRows(req, {
+      incoming: pick('manualPayments'),
+      stored: originalDoc?.manualPayments,
+      billing: pick('billing'),
+      customer: pick('customer'),
+      collection: 'orders',
+    })
+  if (pick('number') && (!originalDoc?.projectLabel || pick('number') !== originalDoc.number)) {
+    const owner = pick('customer')
+    const customer = await req.payload.findByID({
+      collection: 'customers',
+      id: typeof owner === 'object' ? owner.id : owner,
+      req,
+      depth: 0,
+      select: { firstName: true, lastName: true },
+    })
+    data.projectLabel = [
+      pick('number'),
+      pick('snapshot')?.serviceTitle,
+      [customer.firstName, customer.lastName].filter(Boolean).join(' '),
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
   const payments = ((pick('payments') ?? []) as PaymentEntry[]).map((payment) => ({
     kind: payment.kind,
     status: payment.status,
@@ -71,8 +111,8 @@ const readOnly = { readOnly: true } as const
 export const Orders: CollectionConfig = {
   slug: 'orders',
   admin: {
-    group: ADMIN_GROUPS.shop,
-    useAsTitle: 'number',
+    group: ADMIN_GROUPS.sales,
+    useAsTitle: 'projectLabel',
     defaultColumns: ['number', 'customer', 'paymentStatus', 'status', 'balanceDue', 'createdAt'],
     description:
       'Created when a customer starts checkout. Payments are confirmed by Stripe. Edit the work status, request the remaining balance, record bank transfers and keep notes.',
@@ -85,10 +125,60 @@ export const Orders: CollectionConfig = {
     update: isAdmin,
     delete: isAdmin,
   },
+  endpoints: [maintenanceAdminEndpoint('order')],
+  // An order's payments and invoices belong to it alone; a copy would invoice the same money twice.
+  disableDuplicate: true,
   versions: { maxPerDoc: 25 },
   hooks: {
+    beforeOperation: [
+      async ({ operation, args, req }) => {
+        if (operation === 'update' && 'id' in args && args.id && !req.context.shopSystem)
+          await lockMaintenance(req, Number(args.id))
+      },
+    ],
     beforeChange: [keepSystemFieldsAndDerivePayments],
+    beforeDelete: [
+      async ({ id, req }) => {
+        await lockMaintenance(req, Number(id))
+        await guardInvoicedDelete(req, 'order', id)
+        const order = await req.payload.findByID({ collection: 'orders', id, req, depth: 0 })
+        const status = order.maintenanceBilling?.status
+        if (status === 'checkout' || maintenanceIsOpen(status)) {
+          throw new APIError(
+            'Wait for maintenance checkout to expire or the subscription to end before deleting this order.',
+            409,
+          )
+        }
+      },
+    ],
     afterChange: [
+      // Invoices for payments confirmed or transfers ticked in this change, in its transaction.
+      async ({ doc, previousDoc, req }) =>
+        (await issueInvoices(req, { type: 'order', doc }, previousDoc)).doc,
+      ({ doc, previousDoc, req }) => {
+        if (
+          !req.context.shopSystem &&
+          doc.maintenanceBilling?.status === 'authorized' &&
+          maintenanceCanStart(doc) &&
+          (!previousDoc || !maintenanceCanStart(previousDoc))
+        ) {
+          try {
+            after(async () => {
+              try {
+                await startAuthorizedProjectMaintenance(req.payload, doc.id)
+              } catch (error) {
+                req.payload.logger.error(
+                  { err: error, order: doc.id },
+                  'Automatic maintenance could not start',
+                )
+              }
+            })
+          } catch {
+            // The account can recover an eligible authorization after an update made outside Next.js.
+          }
+        }
+        return doc
+      },
       async ({ doc, req }) => {
         if (req.context.sendBalanceRequest !== true) return doc
         req.context.sendBalanceRequest = false
@@ -98,7 +188,7 @@ export const Orders: CollectionConfig = {
       async ({ doc, operation, req }) => {
         if (operation !== 'create' || doc.number) return doc
         const number = documentNumber('R', doc.createdAt, doc.id)
-        await req.payload.update({
+        const updated = await req.payload.update({
           collection: 'orders',
           id: doc.id,
           data: { number },
@@ -106,11 +196,12 @@ export const Orders: CollectionConfig = {
           context: { shopSystem: true },
           req,
         })
-        return { ...doc, number }
+        return { ...doc, number, projectLabel: updated.projectLabel }
       },
     ],
   },
   fields: [
+    { name: 'projectLabel', type: 'text', admin: { hidden: true }, access: { read: isAdminField } },
     {
       type: 'collapsible',
       label: 'Order overview',
@@ -185,7 +276,7 @@ export const Orders: CollectionConfig = {
           defaultValue: false,
           admin: {
             description:
-              'After a deposit is paid, select this and save to email the customer a link to pay the balance.',
+              'After a deposit is paid, select this and save to show the balance in Open payments and email the customer a payment link.',
           },
         },
         {
@@ -221,6 +312,28 @@ export const Orders: CollectionConfig = {
                   required: true,
                   defaultValue: () => new Date().toISOString(),
                 },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'issueInvoice',
+                  label: 'Issue invoice',
+                  type: 'checkbox',
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      'Tick and save when the amount and date are right. The invoice is final; the row is then locked.',
+                  },
+                },
+                {
+                  name: 'invoice',
+                  type: 'relationship',
+                  relationTo: 'invoices',
+                  admin: { readOnly: true, condition: (_, row) => Boolean(row?.invoice) },
+                },
+                { name: 'testMode', type: 'checkbox', admin: { hidden: true } },
               ],
             },
             {
@@ -314,6 +427,37 @@ export const Orders: CollectionConfig = {
                 },
               ],
             },
+            {
+              name: 'discount',
+              label: 'Discount code',
+              type: 'group',
+              admin: {
+                condition: (_, siblingData) => Boolean(siblingData?.discount?.code),
+                description:
+                  'Taken off the net subtotal before VAT and the deposit. Maintenance and hosting are never discounted.',
+              },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'code', type: 'text' },
+                    { name: 'percent', label: 'Discount (%)', type: 'number' },
+                    {
+                      name: 'maxAmount',
+                      label: 'Limit (net)',
+                      type: 'number',
+                      admin: storedEuroAmount,
+                    },
+                    {
+                      name: 'amount',
+                      label: 'Discount (net)',
+                      type: 'number',
+                      admin: storedEuroAmount,
+                    },
+                  ],
+                },
+              ],
+            },
             { name: 'deliveryDays', label: 'Total delivery (days)', type: 'number' },
             {
               name: 'answers',
@@ -354,6 +498,43 @@ export const Orders: CollectionConfig = {
               ],
             },
             {
+              type: 'row',
+              fields: [
+                {
+                  name: 'hostingMonthly',
+                  label: 'Monthly hosting and domain (net)',
+                  type: 'number',
+                  admin: {
+                    ...storedEuroAmount,
+                    description: 'Included in the project’s automatic monthly subscription.',
+                  },
+                },
+                {
+                  name: 'hostingYearly',
+                  label: 'Annual hosting and domain (net)',
+                  type: 'number',
+                  admin: {
+                    ...storedEuroAmount,
+                    description:
+                      'Create a manual payment request under Shop → Bills for each year of service.',
+                  },
+                },
+              ],
+            },
+            {
+              name: 'maintenanceBasicOffer',
+              type: 'number',
+              admin: {
+                ...storedEuroAmount,
+                description: 'Basic monthly price with the selected extras.',
+              },
+            },
+            {
+              name: 'maintenancePlusOffer',
+              type: 'number',
+              admin: { ...storedEuroAmount, description: 'Plus monthly price for this project.' },
+            },
+            {
               name: 'maintenancePlan',
               type: 'select',
               options: [
@@ -384,7 +565,34 @@ export const Orders: CollectionConfig = {
             },
           ],
         },
+        {
+          name: 'discountCode',
+          label: 'Discount code used',
+          type: 'relationship',
+          relationTo: 'discount-codes',
+          index: true,
+          access: { read: isAdminField },
+          admin: {
+            ...readOnly,
+            condition: (data) => Boolean(data?.discountCode),
+          },
+        },
       ],
+    },
+    maintenanceBillingField(),
+    {
+      name: 'invoiceStatus',
+      type: 'ui',
+      admin: { components: { Field: '/components/admin/invoice-status' } },
+    },
+    {
+      name: 'invoices',
+      label: 'Invoices',
+      type: 'join',
+      collection: 'invoices',
+      on: 'order',
+      access: { read: isAdminField },
+      admin: { allowCreate: false, defaultColumns: ['number', 'kind', 'amount', 'issuedAt'] },
     },
     {
       type: 'collapsible',

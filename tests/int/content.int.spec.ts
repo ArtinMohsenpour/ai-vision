@@ -87,6 +87,75 @@ describe('website content access', () => {
       ).rejects.toThrow()
     })
 
+    it('lets an editor add, translate, reorder and remove portfolio projects', async () => {
+      const req = await createLocalReq({ user: asAdmin(admin) }, payload)
+      await initTransaction(req)
+      try {
+        const edit = {
+          slug: 'home',
+          user: asAdmin(admin),
+          overrideAccess: false,
+          req,
+          depth: 0,
+        } as const
+        const saved = await payload.updateGlobal({
+          ...edit,
+          locale: 'de',
+          data: {
+            projects: [
+              {
+                title: 'Erstes Projekt',
+                role: 'Konzept und Entwicklung',
+                features: [{ text: 'Zweisprachig' }],
+                stack: 'Next.js, Payload CMS',
+              },
+              { title: 'Zweites Projekt' },
+            ],
+            _status: 'published',
+          },
+        })
+        const [first, second] = saved.projects!
+        const translated = await payload.updateGlobal({
+          ...edit,
+          locale: 'en',
+          data: {
+            projects: [
+              { id: second.id, title: 'Second project', description: 'Project details.' },
+              {
+                id: first.id,
+                title: 'First project',
+                role: 'Concept and development',
+                features: [{ id: first.features![0].id, text: 'Bilingual' }],
+                stack: 'Next.js, Payload CMS',
+              },
+            ],
+            _status: 'published',
+          },
+        })
+        expect(translated.projects?.map((row) => row.title)).toEqual([
+          'Second project',
+          'First project',
+        ])
+        expect(translated.projects?.[1].features?.map((row) => row.text)).toEqual(['Bilingual'])
+        const german = await payload.findGlobal({ ...edit, locale: 'de' })
+        expect(german.projects?.map((row) => row.title)).toEqual([
+          'Zweites Projekt',
+          'Erstes Projekt',
+        ])
+        // Role and highlights are translated per language on the shared rows.
+        expect(german.projects?.[1].role).toBe('Konzept und Entwicklung')
+        expect(german.projects?.[1].features?.map((row) => row.text)).toEqual(['Zweisprachig'])
+        expect(german.projects?.[1].stack).toBe('Next.js, Payload CMS')
+        const cleared = await payload.updateGlobal({
+          ...edit,
+          data: { projects: [], _status: 'published' },
+        })
+        expect(cleared.projects).toEqual([])
+      } finally {
+        await killTransaction(req)
+      }
+    })
+
     it('the admin can update a page and read drafts (rolled back)', async () => {
       const req = await createLocalReq({ user: asAdmin(admin) }, payload)
       await initTransaction(req)
@@ -203,6 +272,25 @@ describe('website content access', () => {
         overrideAccess: false,
       })
       expect(visitor.totalDocs).toBe(1)
+    })
+
+    it('can deactivate and reactivate a published service without removing its content', async () => {
+      const data = serviceData(`test-${stamp}-visibility`, 'published')
+      const created = await payload.create({ collection: 'services', data })
+      const options = { collection: 'services', id: created.id } as const
+      const publicRead = { ...options, overrideAccess: false } as const
+
+      await payload.update({ ...options, data: { active: false, _status: 'published' } })
+      await expect(payload.findByID(publicRead)).rejects.toThrow()
+      await expect(payload.findByID({ ...publicRead, user: asCustomer(customer) })).rejects.toThrow()
+      await expect(payload.findByID({ ...publicRead, user: asAdmin(admin) })).resolves.toMatchObject({
+        title: data.title,
+        active: false,
+        _status: 'published',
+      })
+
+      await payload.update({ ...options, data: { active: true, _status: 'published' } })
+      await expect(payload.findByID(publicRead)).resolves.toMatchObject({ title: data.title })
     })
 
     it('limits hero features to eight in drafts and on publish and supports translated edits', async () => {

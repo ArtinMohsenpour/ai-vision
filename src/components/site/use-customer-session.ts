@@ -9,7 +9,16 @@ export function useCustomerSession(pathname: string) {
 
 /** null until the first check finishes, then whether a customer is signed in. */
 export function useCustomerStatus(pathname: string) {
+  return useCustomerAccount(pathname).authenticated
+}
+
+/**
+ * Whether a customer is signed in (null until the first check finishes) and how many of their
+ * messages are unread. Checked again on navigation, focus and sign-in changes in other tabs.
+ */
+export function useCustomerAccount(pathname: string) {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null)
+  const [unreadMessages, setUnreadMessages] = useState(0)
   const lastStatus = useRef<boolean | null>(null)
 
   useEffect(() => {
@@ -32,6 +41,11 @@ export function useCustomerStatus(pathname: string) {
         const changed = lastStatus.current !== data.authenticated
         lastStatus.current = data.authenticated
         setAuthenticated(data.authenticated)
+        setUnreadMessages(
+          data.authenticated && Number.isSafeInteger(data.unreadMessages) && data.unreadMessages > 0
+            ? data.unreadMessages
+            : 0,
+        )
         if (changed && notifyTabs) channel?.postMessage('refresh')
       } catch {
         // Retry on the next navigation or focus if the connection is interrupted.
@@ -53,5 +67,5 @@ export function useCustomerStatus(pathname: string) {
     }
   }, [pathname])
 
-  return authenticated
+  return { authenticated, unreadMessages }
 }

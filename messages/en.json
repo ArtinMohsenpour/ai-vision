@@ -58,6 +58,103 @@
     "title": "Software, websites and AI for your business",
     "body": "Our website is under construction. Content, services and packages will be managed in the CMS."
   },
+  "Portfolio": {
+    "eyebrow": "Our work",
+    "heading": "Selected <em>work</em>",
+    "intro": "Real websites and platforms: what they do, who they are for and which part we played.",
+    "count": "{count, plural, one {project} other {projects}}",
+    "projects": "Portfolio projects",
+    "role": "Our role",
+    "features": "Highlights",
+    "stack": "Technology",
+    "visit": "Visit website",
+    "newTab": "– {title}, opens in a new tab",
+    "enlarge": "Enlarge screenshot of {title}",
+    "enlargeHint": "Enlarge",
+    "screenshot": "Screenshot of {title}",
+    "close": "Close",
+    "videoLabel": "{title} project video",
+    "videoUnavailable": "The project video could not be played.",
+    "pause": "Pause video",
+    "play": "Play video"
+  },
+  "MaintenanceBilling": {
+    "offerReview": "Review recurring maintenance offer",
+    "replacementNote": "Activate this offer after your previous maintenance subscription ends.",
+    "projectOptions": "Maintenance for this project",
+    "projectPlansLink": "View maintenance prices for my projects",
+    "withdraw": "Withdraw automatic activation",
+    "yourSubscriptions": "Your subscriptions",
+    "monthlyTotal": "Monthly total for current plans: {amount}",
+    "availablePlans": "Available maintenance packages",
+    "choosePlan": "Choose this package",
+    "subscribe": "Start subscription",
+    "noPlans": "No maintenance packages are currently available.",
+    "renewalInvoice": "Maintenance invoice · {title}",
+    "renewalProjectInvoice": "Project subscription invoice · {title}",
+    "renewalStatus": {
+      "paid": "Paid",
+      "open": "Open in Stripe",
+      "void": "Voided",
+      "uncollectible": "Unpaid"
+    },
+    "heading": "Maintenance and hosting subscriptions",
+    "basic": "Maintenance",
+    "plus": "Maintenance Plus",
+    "monthly": "{amount} per month",
+    "vat": "Includes {rate}% VAT",
+    "renews": "Next billing date: {date}",
+    "ends": "Ends on {date}",
+    "manage": "Manage maintenance",
+    "manageSubscription": "Manage subscription",
+    "activate": "Continue to Stripe",
+    "cancel": "Confirm cancellation",
+    "portal": "Payment methods and invoices",
+    "working": "Please wait…",
+    "viewInvoice": "View latest Stripe invoice",
+    "reviewCancellation": "Cancel maintenance",
+    "cancelSubscription": "Cancel subscription",
+    "consent": "I agree to pay {amount} automatically each month until I cancel. Stripe will show the first payment before I confirm.",
+    "billingTerms": "Your plan starts when you activate it. The first charge covers the rest of the current month. Renewals are billed on the first of each month. Cancel at least 14 calendar days before the first to avoid the next month’s charge. Billing uses Berlin calendar dates.",
+    "cutoff": "To skip the next monthly charge, cancel before {date} at midnight (Berlin time).",
+    "confirmEnd": "If you cancel now, your subscription ends on {date}. Automatic billing stops at that date.",
+    "returning": "Stripe is confirming your activation. Refresh this page in a moment to see the updated status.",
+    "status": {
+      "replacementWaiting": "Waiting for previous plan to end",
+      "authorized": "Authorized for launch",
+      "needs_setup": "Payment setup needed",
+      "available": "Ready to activate",
+      "waiting": "Available after delivery and full payment",
+      "checkout": "Checkout started",
+      "expired": "Checkout expired",
+      "active": "Active",
+      "ending": "Cancellation scheduled",
+      "canceled": "Ended",
+      "incomplete": "Payment pending",
+      "incomplete_expired": "Activation expired",
+      "past_due": "Payment overdue",
+      "unpaid": "Unpaid",
+      "paused": "Paused",
+      "trialing": "Trial"
+    },
+    "invoice": {
+      "paid": "Latest invoice paid",
+      "failed": "Latest payment failed",
+      "processing": "Latest payment processing",
+      "void": "Latest invoice voided",
+      "uncollectible": "Latest invoice unpaid",
+      "refunded": "Latest payment refunded",
+      "partially_refunded": "Latest payment partially refunded",
+      "disputed": "Latest payment disputed"
+    },
+    "errors": {
+      "previousPlanActive": "Your current maintenance plan must end before you can activate this offer.",
+      "consent": "Confirm automatic monthly payments to continue.",
+      "unavailable": "Maintenance billing is temporarily unavailable. Please try again.",
+      "rateLimited": "Too many attempts. Please wait and try again.",
+      "cancellationChanged": "The cancellation date changed. Refresh the page to review the current end date."
+    }
+  },
   "Navigation": {
     "home": "Go to the home page",
     "label": "Main navigation",
@@ -67,7 +164,8 @@
     "language": "Language",
     "newTab": "opens in a new tab",
     "login": "Log in",
-    "account": "My account"
+    "account": "My account",
+    "unreadMessages": "You have unread messages"
   },
   "Footer": {
     "email": "Email",
@@ -75,6 +173,34 @@
     "social": "Social media",
     "legal": "Legal",
     "newTab": "opens in a new tab"
+  },
+  "Chat": {
+    "launcher": "Ask Rheino",
+    "title": "Rheino Assistant",
+    "identity": "AI assistant for the Rheino website",
+    "close": "Close chat",
+    "conversation": "Chat conversation",
+    "welcome": "How can I help?",
+    "intro": "Ask about our services, packages, or how a project with Rheino works.",
+    "promptOverview": "What services does Rheino offer?",
+    "promptService": "What is included in this service?",
+    "promptQuote": "How do I request a quote?",
+    "you": "You",
+    "sources": "Related pages",
+    "input": "Ask a question",
+    "placeholder": "Message Rheino…",
+    "keyboardHint": "Enter to send · Shift + Enter for a new line",
+    "remaining": "{count, plural, one {# character left} other {# characters left}}",
+    "send": "Send message",
+    "stop": "Stop response",
+    "searching": "Checking the website…",
+    "answerReady": "Answer ready.",
+    "retry": "Try again",
+    "error": "The assistant couldn’t finish this reply. Try again or contact Rheino directly.",
+    "rateLimit": "The assistant is busy. Please try again later or contact Rheino directly.",
+    "privacyNote": "Messages may be sent to Google Gemini. Keep personal and confidential details out of chat.",
+    "privacy": "Privacy",
+    "contact": "Contact Rheino"
   },
   "Services": {
     "compareServices": "Compare services",
@@ -96,6 +222,7 @@
     "home": "Back to the home page"
   },
   "CustomerAuth": {
+    "projects": "My Projects",
     "accessNavigation": "Customer account access",
     "businessDetails": "Business details",
     "accessDetails": "Sign-in details",
@@ -207,9 +334,14 @@
     "ordersTitle": "Your orders",
     "requestsTitle": "Your requests",
     "paymentsTitle": "Your payments",
-    "continueOrder": "Sign in or create an account to finish your order. Your selection is saved and you'll come straight back to it."
+    "continueOrder": "Sign in or create an account to finish your order. Your selection is saved and you'll come straight back to it.",
+    "invoicesTitle": "Your invoices",
+    "messagesTitle": "Messages"
   },
   "CustomerPortal": {
+    "projects": "My Projects",
+    "projectsEmpty": "Your projects will appear here when an order payment is confirmed or a quote moves into project tracking.",
+    "projectOrderLink": "View order details",
     "title": "My account",
     "intro": "Manage your profile and sign-in settings.",
     "verified": "Email verified",
@@ -320,6 +452,7 @@
     },
     "confirming": "We're confirming your payment with Stripe…",
     "confirmingSlow": "This can take a few minutes. We'll email you when it's done.",
+    "paymentNotCompleted": "This payment did not complete. Check the payment status below before trying again.",
     "paymentReceived": "Payment received. Thank you!",
     "balanceIntro": "The remaining balance is due now. You pay securely through Stripe.",
     "payRemaining": "Pay remaining {amount}",
@@ -335,7 +468,13 @@
     "answers": "Your answers",
     "perMonthPrice": "{price} / month",
     "perYearPrice": "{price} / year",
-    "recurringBilled": "Billed after launch, not part of this order."
+    "recurringBilled": "Billed after launch, not part of this order.",
+    "annualHostingBilled": "We send a separate invoice for hosting each year.",
+    "discount": "Discount {code} (−{percent}%)",
+    "invoices": "Invoices",
+    "downloadInvoice": "Download invoice {number}",
+    "messages": "Messages",
+    "unreadMessages": "{count, plural, one {# unread message} other {# unread messages}}"
   },
   "Shop": {
     "pricingNavigation": "Pricing page sections",
@@ -379,7 +518,11 @@
       "rateLimited": "Too many attempts. Try again in a few minutes.",
       "unavailable": "Payment isn't available right now. Try again later or contact us.",
       "notFound": "We couldn't find this order.",
-      "nothingDue": "Nothing is due on this order right now."
+      "nothingDue": "Nothing is due on this order right now.",
+      "discountInvalid": "This discount code doesn't exist or is no longer active.",
+      "discountNotStarted": "This discount code isn't valid yet.",
+      "discountExpired": "This discount code has expired.",
+      "discountUsed": "This discount code has already been used."
     },
     "signInTitle": "Sign in to order",
     "signInBody": "Your selection is saved. Sign in or create a free business account, and you'll come straight back here to pay.",
@@ -415,6 +558,12 @@
     "maintenancePlusText": "Covers every extra, with up to {hours, plural, one {# hour} other {# hours}} of changes free every month. Further changes €80 per hour.",
     "maintenancePlusTextNoHours": "Covers every extra. Further changes €80 per hour.",
     "perMonth": "{price} / month",
+    "maintenanceAuthorization": "Start automatic maintenance at {amount} per month once my project is delivered and fully paid. I can cancel with 14 days’ notice before the next month.",
+    "hostingAuthorization": "Start automatic hosting payments at {amount} per month once my project is delivered and fully paid. The first charge is prorated. I can cancel with 14 days’ notice before the next month.",
+    "combinedAuthorization": "Start one automatic payment of {amount} per month for maintenance and hosting once my project is delivered and fully paid. The first charge is prorated. I can cancel with 14 days’ notice before the next month.",
+    "monthlySubscription": "Total monthly subscription",
+    "monthlySubscriptionWithVat": "Total monthly subscription (incl. VAT)",
+    "annualHostingNote": "We send a separate invoice for hosting each year.",
     "maintenanceSummary": "{plan} from launch",
     "stepProject": "Your project",
     "stepProjectIntro": "A few questions so the price fits your situation.",
@@ -423,9 +572,27 @@
     "answerQuestionsFirst": "Please answer the questions in step 1 first.",
     "questionMissing": "Please choose an answer.",
     "afterLaunch": "After launch",
-    "afterLaunchNote": "Billed after launch, not charged now."
+    "afterLaunchNote": "Billed after launch, not charged now.",
+    "discountTitle": "Discount code",
+    "discountPlaceholder": "e.g. SUMMER10",
+    "discountApply": "Apply",
+    "discountChecking": "Checking …",
+    "discountRemove": "Remove",
+    "discountLine": "Discount {code} (−{percent}%)",
+    "discountNote": "{percent}% off the one-off price. Maintenance and hosting are not included.",
+    "discountCapNote": "{percent}% off the one-off price, up to {amount}. Maintenance and hosting are not included."
   },
   "QuoteRequests": {
+    "projects": "Projects from quotes",
+    "viewProjectRequest": "View request and payments",
+    "projectWorkStatus": "Work status · {status}",
+    "projectStatus": {
+      "planned": "Planned",
+      "in_progress": "In progress",
+      "delivered": "Delivered",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
     "title": "Your requests",
     "intro": "Track your quote requests and read replies from Rheino.",
     "emptyTitle": "No requests yet",
@@ -455,11 +622,27 @@
     "openBill": "View"
   },
   "Bills": {
+    "orderBalance": "Remaining balance · {project}",
+    "orderPayment": "{kind} · {project}",
+    "viewOrderBalance": "View order payment",
     "title": "Your payments",
-    "intro": "View payment requests from Rheino and pay your outstanding balance.",
+    "intro": "Review your payment history and pay outstanding balances.",
+    "emptyGroups": {
+      "open": "No open payments.",
+      "history": "No payments in your history yet."
+    },
     "groups": {
       "open": "Open payments",
       "history": "Payment history"
+    },
+    "historyFilters": {
+      "year": "Year",
+      "month": "Month",
+      "allYears": "All years",
+      "allMonths": "All months",
+      "apply": "Apply filters",
+      "clear": "Clear filters",
+      "empty": "No payments match this period."
     },
     "emptyTitle": "No payment requests yet",
     "emptyBody": "When we send you a payment request, for example after a quote, you will find it here.",
@@ -514,7 +697,10 @@
     "errors": {
       "notFound": "We couldn't find this payment request.",
       "nothingDue": "Nothing is due on this payment request right now."
-    }
+    },
+    "discount": "Discount {code} (−{percent}%)",
+    "invoicesTitle": "Invoices",
+    "downloadInvoice": "Download invoice {number}"
   },
   "Quote": {
     "title": "Request a quote",
@@ -548,6 +734,68 @@
     "stepOf": "Step {step} of {total}",
     "stepYourPart": "Your part",
     "stepOurPart": "Our part",
-    "stepResult": "You get"
+    "stepResult": "You get",
+    "table": "Table"
+  },
+  "Invoices": {
+    "title": "Invoices",
+    "intro": "Every payment gets its own invoice. Download any of them as a PDF here.",
+    "emptyTitle": "No invoices yet",
+    "emptyBody": "As soon as you pay for an order or a payment request, its invoice appears here.",
+    "kind": {
+      "invoice": "Invoice",
+      "deposit": "Advance invoice",
+      "final": "Final invoice"
+    },
+    "issuedOn": "issued {date}",
+    "forOrder": "Order {number}",
+    "forBill": "Payment request {number}",
+    "download": "Download invoice {number}",
+    "downloadPdf": "Download PDF",
+    "test": "Test"
+  },
+  "Guides": {
+    "overview": "Guides",
+    "overviewSubtitle": "Practical guides on our services.",
+    "breadcrumb": "Breadcrumb",
+    "byAuthor": "By {name}",
+    "published": "Published on <time>{date}</time>",
+    "updated": "Updated on <time>{date}</time>",
+    "templateTitle": "Template on n8n.io",
+    "templateText": "Import the workflow from this guide into your n8n as a template.",
+    "newTab": "opens in a new tab",
+    "faqTitle": "Frequently asked questions",
+    "offerTitle": "Rather have it done for you?",
+    "offerService": "More about {service}",
+    "sourcesTitle": "Sources",
+    "authorTitle": "Written by",
+    "aboutLink": "More about us",
+    "relatedTitle": "Guides for this service",
+    "otherGuides": "More guides",
+    "empty": "No guides published yet. Check back soon."
+  },
+  "Messages": {
+    "title": "Messages",
+    "intro": "Updates from Rheino about your projects. You also receive each message by email.",
+    "emptyTitle": "No messages yet",
+    "emptyBody": "When there is news about your project, you will find it here and in your inbox.",
+    "sentOn": "Sent on {date}",
+    "viewMessage": "Open message",
+    "unread": "New",
+    "read": "Read",
+    "back": "All messages",
+    "project": "Project",
+    "orderProject": "Order {number}",
+    "requestProject": "Request {number}",
+    "openLink": "Open link",
+    "newTab": "opens in a new tab",
+    "contactTitle": "Questions?",
+    "contactBody": "You can’t reply to messages here. Reach us in any of these ways:",
+    "contactForm": "Contact form",
+    "email": "Email {email}",
+    "whatsapp": "WhatsApp"
+  },
+  "Preview": {
+    "banner": "Preview – not published"
   }
 }

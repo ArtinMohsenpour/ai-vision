@@ -2,8 +2,10 @@ import type { CollectionConfig } from 'payload'
 
 import { isAdmin } from '@/access'
 import { contactReplyEditor } from '@/fields/contact-reply-editor'
+import { enquiryDraftField } from '@/fields/enquiry-draft'
 import { rowLabel } from '@/fields/row-label'
 import { ADMIN_GROUPS } from '@/lib/cms'
+import { deleteEnquiryDraft } from '@/lib/enquiry-assistant/rows'
 import { customerMailAvailable } from '@/lib/customer-auth/email'
 import { contactTopics } from '@/lib/website/contact'
 import { lockSubmission, replyToSubmission } from '@/lib/website/form-reply'
@@ -21,9 +23,9 @@ const submissionField = {
 
 export const FormSubmissions: CollectionConfig = {
   slug: 'form-submissions',
-  labels: { singular: 'Submission', plural: 'Submissions' },
+  labels: { singular: 'Contact enquiry', plural: 'Contact enquiries' },
   admin: {
-    group: ADMIN_GROUPS.forms,
+    group: ADMIN_GROUPS.customers,
     useAsTitle: 'name',
     defaultColumns: ['name', 'email', 'topic', 'status', 'createdAt'],
     description: 'Read enquiries from the Contact page and reply to the sender.',
@@ -38,6 +40,9 @@ export const FormSubmissions: CollectionConfig = {
   },
   endpoints: [{ method: 'post', path: '/:id/reply/:method', handler: replyToSubmission }],
   hooks: {
+    afterDelete: [
+      async ({ id, req }) => deleteEnquiryDraft(req.payload, 'form-submissions', Number(id), req),
+    ],
     beforeOperation: [
       async ({ operation, args, req }) => {
         if (
@@ -91,6 +96,7 @@ export const FormSubmissions: CollectionConfig = {
         },
       ],
     },
+    enquiryDraftField('form-submissions'),
     {
       type: 'collapsible',
       label: 'Your reply',

@@ -35,9 +35,9 @@ function maintenanceFields(): Field {
       'Basic plan. Shown as "from … a month"; extras with a maintenance add-on raise it. Empty = by arrangement.',
   })
   const plus = moneyField('maintenancePlusPrice', {
-    label: 'Maintenance Plus (net, per month)',
+    label: 'Offer Maintenance Plus (€200 net per month)',
     required: false,
-    description: 'Optional. Covers every extra. Empty = no Plus plan for this service.',
+    description: 'Enter 200 to offer Plus. New project offers use €200 net and cover every extra. Leave empty to hide Plus.',
   })
   return {
     type: 'row',
@@ -141,6 +141,13 @@ function questionsField(): Field {
             admin: { description: 'For example "Domain and hosting".' },
           },
           { name: 'active', type: 'checkbox', defaultValue: true },
+          {
+            name: 'isHosting',
+            label: 'Hosting and domain billing',
+            type: 'checkbox',
+            defaultValue: false,
+            admin: { description: 'Monthly answers use automatic billing after launch. Annual answers are billed manually. Enter prices on the answers below.' },
+          },
         ],
       },
       {

@@ -1,5 +1,5 @@
 /**
- * Publishes bilingual starter content: the six service pages, every page global, the navbar and
+ * Publishes bilingual starter content: service pages, every page global, the navbar and
  * the footer. Each area is seeded only while it is empty (no versions / no service pages), so it
  * is safe to run again and never overwrites edits.
  *
@@ -10,8 +10,11 @@ import { getPayload, type GlobalSlug, type Payload } from 'payload'
 
 import { websitePages } from '../src/lib/pages'
 import { ensureServiceHighlightMedia } from '../src/migrations/data/service-highlight-media'
+import { portfolioRows } from '../src/migrations/data/portfolio-projects'
 import { footerData, navbarData, pageData, serviceData, serviceSeeds } from './seed/content'
+import { eInvoiceHighlights } from './seed/e-invoice'
 import { onlineShopHighlights } from '../src/lib/website/online-shop-highlights'
+import { publishSeedService } from './seed/publish-service'
 import { withRowIds } from './seed/row-ids'
 
 type Row = Record<string, unknown>
@@ -25,6 +28,12 @@ async function publishGlobal(payload: Payload, slug: GlobalSlug, de: Row, en: Ro
   if (!(await isEmptyGlobal(payload, slug))) {
     payload.logger.info(`Skipped ${slug}: it already has content.`)
     return
+  }
+  if (slug === 'home') {
+    // Real work only: Himmel Studio, med·today and patients·today (src/migrations/data/portfolio-projects.ts).
+    const projects = await portfolioRows(payload)
+    de = { ...de, projects: projects('de') }
+    en = { ...en, projects: projects('en') }
   }
   await payload.updateGlobal({ slug, locale: 'de', data: { ...de, _status: 'published' } as never })
   const saved = await payload.findGlobal({ slug, locale: 'de', depth: 0 })
@@ -41,36 +50,18 @@ async function seedServices(payload: Payload) {
   if (existing.totalDocs === 0) {
     const highlights = await ensureServiceHighlightMedia(payload)
     const shopMedia = await ensureServiceHighlightMedia(payload, undefined, onlineShopHighlights)
-    highlights.push(...shopMedia)
+    const invoiceMedia = await ensureServiceHighlightMedia(payload, undefined, eInvoiceHighlights)
+    highlights.push(...shopMedia, ...invoiceMedia)
     const created: { id: number; slug: string }[] = []
     for (const seed of serviceSeeds) {
       const serviceHighlights = highlights.filter(({ slug }) => slug === seed.slug)
-      const data = (locale: 'de' | 'en', selfId?: number) => ({
+      const service = await publishSeedService(payload, (locale, selfId) => ({
         ...serviceData(seed, locale, selfId, created),
         heroFeatures: serviceHighlights.map((feature) => ({
           label: feature[locale],
           image: feature.mediaId,
         })),
-        _status: 'published',
-      })
-      const service = await payload.create({
-        collection: 'services',
-        locale: 'de',
-        data: data('de') as never,
-      })
-      // Again with its own id, which the "Package and price" section points to.
-      const german = await payload.update({
-        collection: 'services',
-        id: service.id,
-        locale: 'de',
-        data: data('de', service.id) as never,
-      })
-      await payload.update({
-        collection: 'services',
-        id: service.id,
-        locale: 'en',
-        data: withRowIds(german, data('en', service.id)) as never,
-      })
+      }))
       created.push({ id: service.id, slug: seed.slug })
     }
     payload.logger.info(`Published ${serviceSeeds.length} service pages.`)

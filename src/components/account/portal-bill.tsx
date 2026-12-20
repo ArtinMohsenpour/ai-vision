@@ -18,6 +18,7 @@ import { CheckoutReturn } from './checkout-return'
 import { PayBill } from './pay-bill'
 import { BillStatus } from './portal-bills'
 import { PortalIcon } from './portal-icons'
+import { invoicePdfHref } from './portal-invoices'
 import { PortalRecordHeading } from './portal-records'
 import styles from './portal-records.module.css'
 
@@ -27,6 +28,7 @@ export async function PortalBill({
   settings,
   locale,
   returning,
+  invoices = [],
 }: {
   bill: Bill
   request: Pick<QuoteRequest, 'id' | 'number'> | null
@@ -34,6 +36,8 @@ export async function PortalBill({
   settings: { vatRate: VatRate; priceNote: string }
   locale: 'de' | 'en'
   returning: boolean
+  /** Invoices of this bill's payments, oldest first. */
+  invoices?: { id: number; number: string }[]
 }) {
   const [t, portal, format] = await Promise.all([
     getTranslations('Bills'),
@@ -85,7 +89,7 @@ export async function PortalBill({
   ].filter(Boolean)
 
   return (
-    <section className={styles.records} aria-labelledby="bill-heading">
+    <section className={styles.records} aria-labelledby="bill-heading" data-bill-detail="">
       <Link href="/account/payments" className={styles.back}>
         <PortalIcon name="back" />
         {t('back')}
@@ -105,7 +109,12 @@ export async function PortalBill({
         }
         status={<BillStatus bill={bill} />}
       />
-      {returning && <CheckoutReturn paid={bill.payments?.at(-1)?.status === 'paid'} />}
+      {returning && (
+        <CheckoutReturn
+          paid={bill.payments?.at(-1)?.status === 'paid'}
+          failed={['failed', 'expired'].includes(bill.payments?.at(-1)?.status ?? '')}
+        />
+      )}
       {cancelledNote && (
         <p data-bill-cancelled="" className={styles.notice}>
           {t(cancelledNote)}
@@ -125,6 +134,17 @@ export async function PortalBill({
               <dt>{t('subtotal')}</dt>
               <dd>{euros(bill.subtotal)}</dd>
             </div>
+            {(bill.discount?.amount ?? 0) > 0 && (
+              <div data-bill-discount="">
+                <dt>
+                  {t('discount', {
+                    code: bill.discount?.code ?? '',
+                    percent: bill.discount?.percent ?? 0,
+                  })}
+                </dt>
+                <dd>−{euros(bill.discount?.amount)}</dd>
+              </div>
+            )}
             {(bill.vat ?? 0) > 0 && (
               <div>
                 <dt>{t('vat', { rate: bill.vatRate ?? 0 })}</dt>
@@ -162,6 +182,25 @@ export async function PortalBill({
             <p data-bill-too-small="" className={styles.footnote}>
               {t('tooSmall')}
             </p>
+          )}
+          {invoices.length > 0 && (
+            <div data-bill-invoices="">
+              <h4 className={styles.panelTitle}>{t('invoicesTitle')}</h4>
+              <ul role="list">
+                {invoices.map((invoice) => (
+                  <li key={invoice.id}>
+                    <a
+                      href={invoicePdfHref(invoice.id)}
+                      download
+                      data-invoice-download=""
+                      className="font-medium text-primary underline underline-offset-2 hover:text-foreground"
+                    >
+                      {t('downloadInvoice', { number: invoice.number })}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </section>
 

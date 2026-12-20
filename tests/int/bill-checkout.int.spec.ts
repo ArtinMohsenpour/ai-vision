@@ -67,6 +67,8 @@ const customerData = (label: string) => ({
   firstName: 'Test',
   lastName: `Customer ${label}`,
   businessConfirmedAt: new Date().toISOString(),
+  // Business customers in another EU country need a VAT ID for reverse-charge bills.
+  vatId: 'ATU12345678',
   _verified: true,
 })
 
@@ -148,6 +150,7 @@ describe('paying a bill', () => {
       data: {
         customer: customer.id,
         status: 'answered',
+        projectStatus: 'quote_only',
         description: 'Two phases for the same project.',
       },
     })

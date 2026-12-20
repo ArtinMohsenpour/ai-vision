@@ -16,9 +16,11 @@ const ATTEMPTS = 20
  */
 export function CheckoutReturn({
   paid,
+  failed = false,
   serviceSlug,
 }: {
   paid: boolean
+  failed?: boolean
   serviceSlug?: string | null
 }) {
   const t = useTranslations('CustomerPortal')
@@ -31,13 +33,13 @@ export function CheckoutReturn({
   }, [paid, serviceSlug])
 
   useEffect(() => {
-    if (paid || attempts >= ATTEMPTS) return
+    if (paid || failed || attempts >= ATTEMPTS) return
     const timer = setTimeout(() => {
       router.refresh()
       setAttempts((count) => count + 1)
     }, INTERVAL)
     return () => clearTimeout(timer)
-  }, [paid, attempts, router])
+  }, [paid, failed, attempts, router])
 
   return (
     <div
@@ -46,6 +48,8 @@ export function CheckoutReturn({
     >
       {paid ? (
         <p className="font-semibold">{t('paymentReceived')}</p>
+      ) : failed ? (
+        <p className="font-semibold">{t('paymentNotCompleted')}</p>
       ) : (
         <>
           <p className="font-semibold">{t('confirming')}</p>

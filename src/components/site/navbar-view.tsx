@@ -10,7 +10,7 @@ import { BrandLogo } from './brand-logo'
 import { buttonClass, CmsLink } from './cms-link'
 import { LanguageSwitcher } from './language-switcher'
 import { isPublicMedia, Logo } from './media-image'
-import { useCustomerSession } from './use-customer-session'
+import { useCustomerAccount } from './use-customer-session'
 
 type NavbarLabels = Record<
   | 'home'
@@ -21,7 +21,8 @@ type NavbarLabels = Record<
   | 'language'
   | 'newTab'
   | 'login'
-  | 'account',
+  | 'account'
+  | 'unreadMessages',
   string
 >
 type Item = NonNullable<Navbar['items']>[number]
@@ -104,32 +105,34 @@ function Dropdown({
     return () => document.removeEventListener('pointerdown', outside)
   }, [open, variant])
 
-  const children = item.children?.map((child) => {
-    const childActive = isActive(child.link, pathname)
-    return (
-      <li key={child.id}>
-        <CmsLink
-          link={child.link}
-          newTabLabel={labels.newTab}
-          aria-current={childActive ? 'page' : undefined}
-          onClick={() => {
-            setOpen(false)
-            onNavigate()
-          }}
-          className={`block rounded-xl px-3 py-2.5 transition-colors hover:bg-foreground/5 motion-reduce:transition-none ${focusRing}`}
-        >
-          <span className={`block text-sm font-medium ${childActive ? 'text-primary' : ''}`}>
-            {child.label}
-          </span>
-          {child.description && (
-            <span className="text-muted mt-0.5 block text-xs leading-relaxed">
-              {child.description}
+  const children = item.children
+    ?.filter((child) => resolveLink(child.link))
+    .map((child) => {
+      const childActive = isActive(child.link, pathname)
+      return (
+        <li key={child.id}>
+          <CmsLink
+            link={child.link}
+            newTabLabel={labels.newTab}
+            aria-current={childActive ? 'page' : undefined}
+            onClick={() => {
+              setOpen(false)
+              onNavigate()
+            }}
+            className={`block rounded-xl px-3 py-2.5 transition-colors hover:bg-foreground/5 motion-reduce:transition-none ${focusRing}`}
+          >
+            <span className={`block text-sm font-medium ${childActive ? 'text-primary' : ''}`}>
+              {child.label}
             </span>
-          )}
-        </CmsLink>
-      </li>
-    )
-  })
+            {child.description && (
+              <span className="text-muted mt-0.5 block text-xs leading-relaxed">
+                {child.description}
+              </span>
+            )}
+          </CmsLink>
+        </li>
+      )
+    })
 
   return (
     <li
@@ -221,22 +224,25 @@ function Actions({
   variant,
   onNavigate,
   authenticated,
+  unreadMessages,
 }: {
   buttons: Item[]
   labels: NavbarLabels
   variant: Variant
   onNavigate: () => void
   authenticated: boolean
+  unreadMessages: number
 }) {
+  const unread = authenticated && unreadMessages > 0
   const size = variant === 'bar' ? 'compact' : 'default'
   const width = variant === 'menu' ? 'w-full' : ''
   return (
     <>
       <Link
-        href={authenticated ? '/account' : LOGIN_PATH}
+        href={unread ? '/account/messages' : authenticated ? '/account' : LOGIN_PATH}
         prefetch={false}
         onClick={onNavigate}
-        className={`${buttonClass('secondary', size)} ${width} gap-2`}
+        className={`${buttonClass('secondary', size)} ${width} relative gap-2`}
       >
         <svg
           aria-hidden="true"
@@ -250,6 +256,16 @@ function Actions({
           <path d="M3.75 17c.9-3.1 3.3-4.75 6.25-4.75S15.35 13.9 16.25 17" strokeLinecap="round" />
         </svg>
         {authenticated ? labels.account : labels.login}
+        {unread && (
+          <>
+            <span
+              aria-hidden="true"
+              data-unread-dot=""
+              className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-primary ring-2 ring-background"
+            />
+            <span className="sr-only">({labels.unreadMessages})</span>
+          </>
+        )}
       </Link>
       {buttons.map((item) => (
         <CmsLink
@@ -268,7 +284,9 @@ function Actions({
 
 export function NavbarView({ navbar, labels }: { navbar: Navbar | null; labels: NavbarLabels }) {
   const pathname = usePathname()
-  const authenticated = useCustomerSession(pathname)
+  const account = useCustomerAccount(pathname)
+  const authenticated = account.authenticated === true
+  const unreadMessages = account.unreadMessages
   const [open, setOpen] = useState(false)
   const atTop = useSyncExternalStore(subscribeToScroll, atPageTop, () => true)
   const toggle = useRef<HTMLButtonElement>(null)
@@ -333,7 +351,13 @@ export function NavbarView({ navbar, labels }: { navbar: Navbar | null; labels: 
           <div className="ml-auto flex items-center gap-2 max-[359px]:gap-1.5">
             <LanguageSwitcher label={labels.language} />
             <div className="hidden items-center gap-2 pl-1 lg:flex">
-              <Actions buttons={buttons} variant="bar" authenticated={authenticated} {...shared} />
+              <Actions
+                buttons={buttons}
+                variant="bar"
+                authenticated={authenticated}
+                unreadMessages={unreadMessages}
+                {...shared}
+              />
             </div>
             <button
               ref={toggle}
@@ -384,6 +408,7 @@ export function NavbarView({ navbar, labels }: { navbar: Navbar | null; labels: 
                   buttons={buttons}
                   variant="menu"
                   authenticated={authenticated}
+                  unreadMessages={unreadMessages}
                   {...shared}
                 />
               </div>

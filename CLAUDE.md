@@ -28,7 +28,8 @@ The company name is Rheino.
   - Use hosted Checkout and the Customer Portal; never build a custom checkout or billing screens.
   - Webhooks are signature-checked and processed only once.
   - The redirect back from Stripe never marks anything paid.
-- Content is localized (`de` default, `en`, German fallback). German URLs have no prefix (`/about`), English URLs start with `/en`; build links with next-intl's `Link` or `localizedPath()` (`src/i18n/routing.ts`). UI strings live in `messages/de.json` and `messages/en.json`.
+- Content is localized (`de` default, `en`, German fallback). German URLs have no prefix (`/ueber-uns`), English URLs start with `/en`; build links with next-intl's `Link` or `localizedPath()` (`src/i18n/routing.ts`). UI strings live in `messages/de.json` and `messages/en.json`. Client components get only the message namespaces that `ClientMessages` (`src/i18n/client-messages.tsx`) passes where they are rendered (the layout passes `Chat`); a client component that uses another namespace needs it added there, or its text shows as `Namespace.key`.
+- German public paths are translated from internal paths by `src/i18n/paths.ts`. Add new German segments there, not in the proxy.
 - Media is stored on local disk (server volume). Never store private files in `media`. PNG and JPEG uploads are converted to WebP (only WebP is stored); SVG is kept. Render images with `ResponsiveImage`/`MediaImage` (`src/components/site/media-image.tsx`), which use the generated WebP sizes.
 - Public pages are cached (ISR + one `website` cache tag). New collections or globals that the website reads need the `revalidate` hooks from `src/hooks/revalidate.ts`.
 - The website has one dark theme (dark olive, cream text, sage accents; no theme switch). Use only the color tokens from `src/app/(frontend)/globals.css` (`bg-background`, `bg-tint`, `bg-surface`, `bg-chip`, `text-muted`, `border-border`, `shadow-card`, ...), never fixed colors. Layers step up from page → section panel → card.
@@ -61,4 +62,4 @@ Before finishing a change, run typecheck, lint, the relevant tests and, for cros
 
 ## Product context
 
-The site is for a small software and AI studio. Customers are businesses only (freelancers, small companies, shops, restaurants; §14 BGB). Keep running costs low: one Hetzner VPS, no background workers, no external storage. Payments go live only after the business registration, so Stripe stays in test mode until then.
+The site is for a small software and AI studio. Customers are businesses only (freelancers, small companies, shops, restaurants, and mid-sized companies for websites and software; §14 BGB). Keep running costs low: one Hetzner VPS, no background workers, no external storage. Payments go live only after the business registration, so Stripe stays in test mode until then.

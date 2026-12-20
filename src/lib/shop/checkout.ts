@@ -1,16 +1,35 @@
-import type { Payload, PayloadRequest } from 'payload'
+import type { Payload, PayloadRequest, RequiredDataFromCollectionSlug } from 'payload'
 
 import { localizedPath } from '@/i18n/routing'
+import { authTransaction } from '@/lib/customer-auth/transaction'
 import { orderSelectionPath } from '@/lib/pages'
-import type { Customer, Order } from '@/payload-types'
-import type { CheckoutError } from './checkout-state'
+import type { Customer, DiscountCode, Order } from '@/payload-types'
+import { discountProblemError, type CheckoutError } from './checkout-state'
 import { orderingConfig, readShopSettings, vatRateOf } from './config'
+import type { DiscountTerms } from './discount'
+import {
+  dateProblem,
+  relationId,
+  findDiscountCode,
+  lockDiscountCode,
+  orderHasMoney,
+  termsOf,
+  usedBy,
+} from './discount-codes'
 import { chargeLabels } from './labels'
-import { chargeFor, quoteMaintenance, quoteOrder, unansweredQuestions } from './pricing'
+import {
+  chargeFor,
+  hostingPrices,
+  quoteMaintenance,
+  quoteOrder,
+  unansweredQuestions,
+  vatFor,
+} from './pricing'
 import type { StripeGateway } from './stripe'
 import {
   OfferChangedError,
   type Answers,
+  type Charge,
   type MaintenancePlan,
   type MaintenanceQuote,
   type OrderQuote,
@@ -27,6 +46,10 @@ export type CheckoutInput = { customer: Customer; locale: 'de' | 'en'; origin: s
       /** Question ID → answer ID. Every active question needs one. */
       answers?: Answers
       termsAccepted: boolean
+      maintenanceAuthorized?: boolean
+      authorizedMonthly?: number
+      /** As typed by the customer; checked and priced on the server. */
+      discountCode?: string
     }
   | { kind: 'balance'; orderId: number }
 )
@@ -49,6 +72,7 @@ function quoteFromSnapshot(order: Order): OrderQuote {
     answers: [],
     vatRate: vatRateOf(String(snapshot.vatRate ?? 0)),
     subtotal: snapshot.subtotal ?? 0,
+    discount: null,
     depositPercent: snapshot.depositPercent ?? 0,
     depositNet: snapshot.depositNet ?? 0,
     vat: snapshot.vat ?? 0,
@@ -95,7 +119,7 @@ async function openSession(
   input: CheckoutInput,
   order: Order,
   kind: PaymentKind,
-  lines: { name: string; amount: number }[],
+  charge: Pick<Charge, 'lines' | 'discount' | 'total'>,
   cancelPath: string,
 ) {
   const now = deps.now?.() ?? new Date()
@@ -104,7 +128,9 @@ async function openSession(
   const session = await deps.stripe.createCheckoutSession(
     {
       stripeCustomerId,
-      lines,
+      lines: charge.lines,
+      discount: charge.discount,
+      saveForMaintenance: input.kind === 'new' && Boolean(order.maintenanceBilling?.authorizedAt),
       reference: { type: 'order', id: order.id },
       kind,
       locale: input.locale,
@@ -123,7 +149,7 @@ async function openSession(
         {
           kind,
           status: 'open',
-          amount: lines.reduce((sum, line) => sum + line.amount, 0),
+          amount: charge.total,
           refunded: 0,
           checkoutSessionId: session.id,
           checkoutUrl: session.url,
@@ -154,17 +180,48 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
   })
   const service = docs[0]
   if (!service) return { error: 'offerChanged' } as const
+  const now = deps.now?.() ?? new Date()
+
+  // The code's dates now; whether a single-use code is still free is checked under a lock below.
+  let code: DiscountCode | null = null
+  let terms: DiscountTerms | null = null
+  if (input.discountCode?.trim()) {
+    code = await findDiscountCode(deps.payload, input.discountCode)
+    const problem = dateProblem(code, now)
+    if (problem || !code) return { error: discountProblemError(problem ?? 'invalid') }
+    terms = termsOf(code)
+  }
+
   let quote: OrderQuote
   let maintenance: MaintenanceQuote | null
+  let hosting: ReturnType<typeof hostingPrices>
+  let monthlyNet: number
+  let basicOffer: number | null
+  let plusOffer: number | null
   try {
     const config = orderingConfig(service)
     const answers = input.answers ?? {}
-    quote = quoteOrder(config, input.extraIds, settings.vatRate, answers)
+    quote = quoteOrder(config, input.extraIds, settings.vatRate, answers, terms)
     // A question the customer has not seen (added after the page loaded) counts as a change too.
     if (unansweredQuestions(config, answers).length)
       throw new OfferChangedError('Order questions are unanswered')
     // A plan the service no longer offers counts as a changed offer, like a removed extra.
     maintenance = quoteMaintenance(config, input.extraIds, input.maintenance ?? 'none')
+    hosting = hostingPrices(quote.answers)
+    monthlyNet = (maintenance?.monthly ?? 0) + hosting.monthly
+    basicOffer =
+      config.maintenance.basic === null
+        ? null
+        : (quoteMaintenance(config, input.extraIds, 'basic')?.monthly ?? null)
+    plusOffer =
+      config.maintenance.plus === null
+        ? null
+        : (quoteMaintenance(config, input.extraIds, 'plus')?.monthly ?? null)
+    if (
+      input.maintenanceAuthorized &&
+      (!monthlyNet || input.authorizedMonthly !== monthlyNet + vatFor(monthlyNet, settings.vatRate))
+    )
+      throw new OfferChangedError('The monthly price changed')
   } catch (error) {
     if (error instanceof OfferChangedError) return { error: 'offerChanged' } as const
     throw error
@@ -172,55 +229,78 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
 
   if (!deps.stripe) return { error: 'unavailable' } as const
   const ready = deps as ReadyDeps
-  const now = deps.now?.() ?? new Date()
-  const order = await deps.payload.create({
-    collection: 'orders',
-    data: {
-      customer: input.customer.id,
-      locale: input.locale,
-      status: 'awaiting_payment',
-      termsAcceptedAt: now.toISOString(),
-      snapshot: {
-        serviceId: service.id,
-        serviceSlug: service.slug,
-        serviceTitle: service.title,
-        baseName: quote.lines[0].title,
-        basePrice: quote.lines[0].net,
-        baseDays: quote.lines[0].days,
-        extras: quote.lines
-          .filter((line) => line.kind === 'extra')
-          .map((line) => ({
-            extraId: line.id,
-            title: line.title,
-            price: line.net,
-            days: line.days,
-          })),
-        subtotal: quote.subtotal,
-        vatRate: quote.vatRate,
-        vat: quote.vat,
-        total: quote.total,
-        depositPercent: quote.depositPercent,
-        depositNet: quote.depositNet,
-        deliveryDays: quote.deliveryDays,
-        // One-off prices are in this order's lines; recurring ones are billed after launch.
-        answers: quote.answers.map((answer) => ({
-          questionId: answer.questionId,
-          question: answer.question,
-          answerId: answer.answerId,
-          answer: answer.label,
-          price: answer.price,
-          days: answer.days,
-          recurringPrice: answer.recurring?.amount ?? null,
-          recurringInterval: answer.recurring?.interval ?? null,
+  const data: RequiredDataFromCollectionSlug<'orders'> = {
+    customer: input.customer.id,
+    ...(code ? { discountCode: code.id } : {}),
+    locale: input.locale,
+    status: 'awaiting_payment',
+    termsAcceptedAt: now.toISOString(),
+    ...(input.maintenanceAuthorized
+      ? {
+          maintenanceBilling: {
+            plan: maintenance?.plan ?? null,
+            monthlyNet,
+            authorizedAt: now.toISOString(),
+            status: 'authorized',
+          },
+        }
+      : {}),
+    snapshot: {
+      serviceId: service.id,
+      serviceSlug: service.slug,
+      serviceTitle: service.title,
+      baseName: quote.lines[0].title,
+      basePrice: quote.lines[0].net,
+      baseDays: quote.lines[0].days,
+      extras: quote.lines
+        .filter((line) => line.kind === 'extra')
+        .map((line) => ({
+          extraId: line.id,
+          title: line.title,
+          price: line.net,
+          days: line.days,
         })),
-        // Saved for billing after launch; never part of this payment.
-        maintenancePlan: maintenance?.plan ?? 'none',
-        maintenanceMonthly: maintenance?.monthly ?? null,
-        maintenancePlusHours: maintenance?.plusHours ?? null,
-      },
+      subtotal: quote.subtotal,
+      vatRate: quote.vatRate,
+      vat: quote.vat,
+      total: quote.total,
+      depositPercent: quote.depositPercent,
+      depositNet: quote.depositNet,
+      discount: quote.discount
+        ? {
+            code: quote.discount.code,
+            percent: quote.discount.percent,
+            maxAmount: quote.discount.maxAmount,
+            amount: quote.discount.amount,
+          }
+        : undefined,
+      deliveryDays: quote.deliveryDays,
+      // One-off prices are in this order's lines; recurring ones are billed after launch.
+      answers: quote.answers.map((answer) => ({
+        questionId: answer.questionId,
+        question: answer.question,
+        answerId: answer.answerId,
+        answer: answer.label,
+        price: answer.price,
+        days: answer.days,
+        recurringPrice: answer.recurring?.amount ?? null,
+        recurringInterval: answer.recurring?.interval ?? null,
+      })),
+      // Saved for billing after launch; never part of this payment.
+      hostingMonthly: hosting.monthly || null,
+      hostingYearly: hosting.yearly || null,
+      maintenanceBasicOffer: basicOffer,
+      maintenancePlusOffer: plusOffer,
+      maintenancePlan: maintenance?.plan ?? 'none',
+      maintenanceMonthly: maintenance?.monthly ?? null,
+      maintenancePlusHours: maintenance?.plusHours ?? null,
     },
-    ...system,
-  })
+  }
+  const order =
+    code?.usage === 'single'
+      ? await createWithSingleUseCode(ready, input.customer.id, code, now, data)
+      : await deps.payload.create({ collection: 'orders', data, ...system })
+  if (!order) return { error: 'discountUsed' } as const
   const kind: PaymentKind = quote.depositPercent ? 'deposit' : 'full'
   const charge = chargeFor(quote, kind, {
     orderNumber: order.number ?? `#${order.id}`,
@@ -233,14 +313,43 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
     input,
     order,
     kind,
-    charge.lines,
+    charge,
     orderSelectionPath(
       service.slug,
       extras,
       maintenance?.plan ?? 'none',
       Object.fromEntries(quote.answers.map((answer) => [answer.questionId, answer.answerId])),
+      quote.discount?.code ?? null,
     ),
   )
+}
+
+/**
+ * Creates the order while holding the code's lock, so two checkouts never both take one code.
+ * Another customer's order or a sent bill holding it means "used" (null). The customer's own
+ * unpaid attempt (they came back from Stripe to change something) gives way: its payment page is
+ * closed first, so only one of them can be paid.
+ */
+async function createWithSingleUseCode(
+  deps: ReadyDeps,
+  customerId: number,
+  code: DiscountCode,
+  now: Date,
+  data: RequiredDataFromCollectionSlug<'orders'>,
+): Promise<Order | null> {
+  return authTransaction(deps.payload, async (req) => {
+    await lockDiscountCode(req, code.id)
+    const holders = await usedBy(deps.payload, code.id, now, {}, req)
+    const own = holders.orders.filter(
+      (order) => relationId(order.customer) === customerId && !orderHasMoney(order),
+    )
+    if (holders.bills.length || holders.orders.length > own.length) return null
+    for (const attempt of own)
+      for (const payment of attempt.payments ?? [])
+        if (payment.status === 'open' && payment.checkoutSessionId)
+          await deps.stripe.expireCheckoutSession(payment.checkoutSessionId)
+    return deps.payload.create({ collection: 'orders', data, req, ...system })
+  })
 }
 
 async function startBalance(
@@ -283,7 +392,7 @@ async function startBalance(
     input,
     order,
     'balance',
-    charge.lines,
+    charge,
     `/account/orders/${order.id}`,
   )
 }

@@ -6,6 +6,7 @@ import { getPayload } from 'payload'
 import { allowAuthRequest } from '@/lib/customer-auth/rate-limit'
 import { customerRequest } from '@/lib/customer-auth/request'
 import { normalizeEmail } from '@/lib/customer-auth/validation/fields'
+import { deferEnquiryDraft } from '@/lib/enquiry-assistant/request'
 import { contactEmail, contactTopics } from './contact'
 
 export type ContactState = {
@@ -45,11 +46,12 @@ export async function submitEnquiry(locale: string, form: FormData): Promise<Con
     )
       return { status: 'rateLimited' }
 
-    await payload.create({
+    const submission = await payload.create({
       collection: 'form-submissions',
       data: { name, email, company, topic, message, locale, status: 'new' },
       overrideAccess: true,
     })
+    await deferEnquiryDraft(payload, 'form-submissions', submission.id)
     return { status: 'sent' }
   } catch {
     console.error('Could not save contact form submission')

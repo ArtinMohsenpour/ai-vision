@@ -146,6 +146,18 @@ test('plays a Websites highlight only while hovered with motion enabled', async 
 
 const serviceLoops = [
   {
+    pageName: 'E-Rechnung KI',
+    route: '/en/services/e-rechnung-ki',
+    features: [
+      ['Read XRechnung and ZUGFeRD', 'e-invoice-read'],
+      ['Validate e-invoices', 'e-invoice-validate'],
+      ['Extract data from PDFs and scans', 'e-invoice-extract'],
+      ['Create XML and ZUGFeRD PDFs', 'e-invoice-generate'],
+      ['Review and approve as a team', 'e-invoice-approve'],
+      ['Website integration or standalone app', 'e-invoice-integrate'],
+    ],
+  },
+  {
     pageName: 'Online Shop',
     route: '/en/services/online-shop',
     features: [
@@ -193,19 +205,37 @@ const serviceLoops = [
       ['Maintenance after launch', 'maintenance-after-launch'],
     ],
   },
-  {
-    pageName: 'SEO and AI Search',
-    route: '/en/services/seo-und-ki-suche',
-    features: [
-      ['Technical SEO review', 'technical-seo-review'],
-      ['Visibility on Google', 'google-visibility'],
-      ['Local search', 'local-search'],
-      ['Map listings', 'map-listings'],
-      ['Content that answers questions', 'answers-real-questions'],
-      ['Visibility in AI search', 'ai-search-visibility'],
-    ],
-  },
 ]
+
+test('shows six e-invoicing highlights and replaces SEO in the public catalog', async ({ page, request }) => {
+  for (const [services, title, highlightLabel] of [
+    ['/leistungen', 'E-Rechnung KI', 'Leistungsmerkmale'],
+    ['/en/services', 'AI e-invoicing', 'Service features'],
+  ]) {
+    const english = services === '/en/services'
+    const url = `${services}/e-rechnung-ki`
+    await page.goto(url)
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+    const highlights = page.getByRole('list', { name: highlightLabel }).getByRole('listitem')
+    await expect(highlights).toHaveCount(6)
+    await expect(highlights.locator('img')).toHaveCount(6)
+    const offer = page.locator('[data-offer="extras"]')
+    await expect(offer).toContainText(english ? 'E-invoicing app' : 'E-Rechnungssoftware')
+    await expect(offer).toContainText(english ? 'Team approvals' : 'Teamfreigaben')
+    for (const suffix of ['', '/order', '/quote']) {
+      expect((await request.get(`${services}/seo-und-ki-suche${suffix}`)).status()).toBe(404)
+    }
+
+    await page.goto(services)
+    await expect(page.locator(`[data-service-cards] a[href="${url}"]`)).toHaveCount(1)
+    await expect(page.locator(`footer a[href="${url}"]`)).toBeVisible()
+    await expect(page.locator('a[href*="/seo-und-ki-suche"]')).toHaveCount(0)
+  }
+  const sitemap = await (await request.get('/sitemap.xml')).text()
+  expect(sitemap).toContain('/leistungen/e-rechnung-ki')
+  expect(sitemap).toContain('/en/services/e-rechnung-ki')
+  expect(sitemap).not.toContain('seo-und-ki-suche')
+})
 
 for (const { pageName, route, features } of serviceLoops) {
   test(`plays all six ${pageName} loops on hover and keeps their posters on touch`, async ({

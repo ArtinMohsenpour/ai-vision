@@ -7,13 +7,24 @@ export function chargeLabels(
   vatRate: VatRate,
 ): Omit<ChargeNames, 'orderNumber' | 'serviceTitle'> {
   return locale === 'de'
-    ? { vatLabel: `USt. ${vatRate} %`, depositLabel: 'Anzahlung', balanceLabel: 'Restbetrag' }
-    : { vatLabel: `VAT ${vatRate}%`, depositLabel: 'Deposit', balanceLabel: 'Remaining balance' }
+    ? {
+        vatLabel: `USt. ${vatRate} %`,
+        depositLabel: 'Anzahlung',
+        balanceLabel: 'Restbetrag',
+        discountLabel: 'Rabattcode',
+      }
+    : {
+        vatLabel: `VAT ${vatRate}%`,
+        depositLabel: 'Deposit',
+        balanceLabel: 'Remaining balance',
+        discountLabel: 'Discount code',
+      }
 }
 
 export type BillLabels = {
   vatLabel: string
   remainingLabel: string
+  discountLabel: string
   formatHours: (hours: number) => string
   formatRate: (cents: number) => string
 }
@@ -31,6 +42,7 @@ export function billLabels(locale: 'de' | 'en', vatRate: VatRate): BillLabels {
   return {
     vatLabel: chargeLabels(locale, vatRate).vatLabel,
     remainingLabel: locale === 'de' ? 'Restbetrag' : 'Remaining amount',
+    discountLabel: chargeLabels(locale, vatRate).discountLabel,
     formatHours: (value) => `${hours.format(value)} h`,
     formatRate: (cents) => rate.format(cents / 100),
   }

@@ -12,7 +12,9 @@ import { orderSelectionPath } from '@/lib/pages'
 import config from '@/payload.config'
 import { createBillCheckout } from './bill-checkout'
 import { createCheckout, type CheckoutInput } from './checkout'
-import type { CheckoutState } from './checkout-state'
+import { discountProblemError, type CheckoutState, type DiscountPreview } from './checkout-state'
+import { normalizeDiscountCode } from './discount'
+import { checkDiscountCode } from './discount-codes'
 import { parseAnswers, parseExtraIds, parseMaintenancePlan } from './pricing'
 import type { Answers, MaintenancePlan } from './types'
 import { stripeGateway } from './stripe'
@@ -25,6 +27,9 @@ type Request =
       maintenance: MaintenancePlan
       answers: Answers
       termsAccepted: boolean
+      maintenanceAuthorized?: boolean
+      authorizedMonthly?: number
+      discountCode?: string
     }
   | { kind: 'balance'; orderId: number }
   | { kind: 'bill'; billId: number; termsAccepted: boolean }
@@ -75,6 +80,8 @@ export async function startCheckout(
   const extraIds = parseExtraIds(form.get('extras'))
   const maintenance = parseMaintenancePlan(form.get('maintenance'))
   const answers = parseAnswers(form.get('answers'))
+  const typedCode = form.get('discountCode')
+  const discountCode = typeof typedCode === 'string' ? typedCode.trim().slice(0, 40) : ''
   return checkout(
     locale,
     {
@@ -84,9 +91,36 @@ export async function startCheckout(
       maintenance,
       answers,
       termsAccepted: form.get('terms') === 'accepted',
+      maintenanceAuthorized: form.get('maintenanceAuthorization') === 'yes',
+      authorizedMonthly: Number(form.get('maintenanceAmount')),
+      discountCode,
     },
-    orderSelectionPath(slug, extraIds, maintenance, answers),
+    orderSelectionPath(slug, extraIds, maintenance, answers, normalizeDiscountCode(discountCode)),
   )
+}
+
+/**
+ * "Apply" next to the discount code field on the order page. Shows the customer the terms so the
+ * page can display the discount; checkout checks the code again and prices it on the server.
+ * Rate-limited, because it tells whether a code exists.
+ */
+export async function previewDiscountCode(value: string): Promise<DiscountPreview> {
+  const origin = await customerRequest()
+  if (!origin) return { ok: false, error: 'unavailable' }
+  const code = normalizeDiscountCode(value)
+  if (!code) return { ok: false, error: 'discountInvalid' }
+  const payload = await getPayload({ config })
+  const session = await getCustomerSession()
+  if (
+    !(await allowAuthRequest(payload, 'discount-code', origin.requestHeaders, session?.user.email))
+  )
+    return { ok: false, error: 'rateLimited' }
+  // The customer's own unpaid attempt does not count: their next checkout closes it.
+  const result = await checkDiscountCode(payload, code, new Date(), {
+    customerId: session?.user.id,
+  })
+  if (!result.ok) return { ok: false, error: discountProblemError(result.problem) }
+  return { ok: true, ...result.terms }
 }
 
 /** "Pay remaining balance" on an order in the customer account. */

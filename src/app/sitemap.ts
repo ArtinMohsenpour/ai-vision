@@ -2,7 +2,8 @@ import type { MetadataRoute } from 'next'
 
 import { localizedPath, routing } from '@/i18n/routing'
 import { servicePath, websitePages } from '@/lib/pages'
-import { loadPage, loadServices } from '@/lib/website/load'
+import { guideDates, guidePath, indexable } from '@/lib/website/guides'
+import { loadGuides, loadPage, loadServices } from '@/lib/website/load'
 import { siteOrigin } from '@/lib/website/metadata'
 
 // Fetch the published index on request, sharing the same CMS cache and publish invalidation as pages.
@@ -12,7 +13,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = siteOrigin()
   const localized = await Promise.all(
     routing.locales.map(async (locale) => {
-      const [pages, services] = await Promise.all([
+      // loadGuides lists a guide only in the languages it exists in (it can be German only).
+      const [pages, services, guides] = await Promise.all([
         Promise.all(
           websitePages.map(async ({ slug, path }) => ({
             path,
@@ -20,17 +22,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           })),
         ),
         loadServices(locale),
+        loadGuides(locale),
       ])
       return {
         locale,
         entries: [
           ...pages,
           ...services.map((service) => ({ path: servicePath(service.slug), content: service })),
-        ].flatMap(({ path, content }) =>
-          content && !content.seo?.noIndex
-            ? [{ path, lastModified: content.updatedAt ?? undefined }]
-            : [],
-        ),
+        ]
+          .flatMap(({ path, content }) =>
+            content && !content.seo?.noIndex
+              ? [{ path, lastModified: content.updatedAt ?? undefined }]
+              : [],
+          )
+          .concat(
+            guides.filter(indexable).map((guide) => ({
+              path: guidePath(guide.slug),
+              lastModified: guideDates(guide).modified,
+            })),
+          ),
       }
     }),
   )

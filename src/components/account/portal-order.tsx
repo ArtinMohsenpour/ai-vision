@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react'
 import { getFormatter, getTranslations } from 'next-intl/server'
 
 import { Link } from '@/i18n/navigation'
+import { paymentKeyFor } from '@/lib/invoices/issue'
 import { payBalance } from '@/lib/shop/actions'
 import { formatEuros } from '@/lib/shop/money'
 import { awaitingStripe, balancePayable } from '@/lib/shop/order-visibility'
@@ -8,16 +10,22 @@ import type { Order } from '@/payload-types'
 import { CheckoutReturn } from './checkout-return'
 import { PaymentBadge } from './order-status'
 import { PayBalance } from './pay-balance'
+import { invoicePdfHref } from './portal-invoices'
 import styles from './portal.module.css'
 
 export async function PortalOrder({
   order,
   locale,
   returning,
+  projectMaintenance,
+  invoices = {},
 }: {
   order: Order
   locale: 'de' | 'en'
   returning: boolean
+  projectMaintenance?: ReactNode
+  /** The order's invoices by payment key (`paymentKeyFor`). */
+  invoices?: Record<string, { id: number; number: string }>
 }) {
   const t = await getTranslations('CustomerPortal')
   const format = await getFormatter()
@@ -40,6 +48,7 @@ export async function PortalOrder({
         status: t(`entryStatus.${payment.status}`),
         amount: payment.amount,
         date: date(payment.paidAt),
+        invoice: invoices[paymentKeyFor({ type: 'order', doc: order }, payment, false)] ?? null,
       })),
     ...(order.manualPayments ?? []).map((payment) => ({
       key: payment.id ?? payment.date,
@@ -47,6 +56,7 @@ export async function PortalOrder({
       status: t('entryStatus.paid'),
       amount: payment.amount,
       date: date(payment.date),
+      invoice: invoices[paymentKeyFor({ type: 'order', doc: order }, payment, true)] ?? null,
     })),
   ]
   const billing = order.billing
@@ -64,7 +74,8 @@ export async function PortalOrder({
     <section className={styles.card} aria-labelledby="order-heading">
       {returning && (
         <CheckoutReturn
-          paid={order.paymentStatus !== 'unpaid' && !awaitingStripe(order)}
+          paid={order.payments?.at(-1)?.status === 'paid'}
+          failed={['failed', 'expired'].includes(order.payments?.at(-1)?.status ?? '')}
           serviceSlug={snapshot.serviceSlug}
         />
       )}
@@ -89,6 +100,8 @@ export async function PortalOrder({
         />
       )}
 
+      {projectMaintenance && <div className="mt-6">{projectMaintenance}</div>}
+
       <h3 className="mt-8 text-sm font-semibold tracking-wide text-muted uppercase">
         {t('items')}
       </h3>
@@ -109,6 +122,17 @@ export async function PortalOrder({
             <dd className="tabular-nums">{euros(extra.price)}</dd>
           </div>
         ))}
+        {(snapshot.discount?.amount ?? 0) > 0 && (
+          <div data-order-discount="" className="flex justify-between gap-4 text-primary">
+            <dt>
+              {t('discount', {
+                code: snapshot.discount?.code ?? '',
+                percent: snapshot.discount?.percent ?? 0,
+              })}
+            </dt>
+            <dd className="tabular-nums">−{euros(snapshot.discount?.amount)}</dd>
+          </div>
+        )}
         {(snapshot.vat ?? 0) > 0 && (
           <div className="flex justify-between gap-4 text-muted">
             <dt>{t('vat', { rate: snapshot.vatRate ?? 0 })}</dt>
@@ -175,23 +199,11 @@ export async function PortalOrder({
             ))}
           </dl>
           <p className="mt-1 text-xs text-muted">{t('recurringBilled')}</p>
+          {Boolean(snapshot.hostingYearly) && (
+            <p className="mt-1 text-xs text-muted">{t('annualHostingBilled')}</p>
+          )}
         </div>
       )}
-      {(snapshot.maintenancePlan === 'basic' || snapshot.maintenancePlan === 'plus') && (
-        <div data-order-maintenance="" className="mt-3 rounded-2xl bg-accent p-3 text-sm">
-          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
-            <span>{t('maintenance')}</span>
-            <span className="font-semibold tabular-nums">
-              {t('perMonth', {
-                plan: t(`maintenancePlans.${snapshot.maintenancePlan}`),
-                price: euros(snapshot.maintenanceMonthly),
-              })}
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-muted">{t('maintenanceBilled')}</p>
-        </div>
-      )}
-
       {payments.length > 0 && (
         <>
           <h3 className="mt-8 text-sm font-semibold tracking-wide text-muted uppercase">
@@ -205,6 +217,16 @@ export async function PortalOrder({
                   {payment.date && <span className="text-muted"> · {payment.date}</span>}
                 </span>
                 <span className="tabular-nums">{euros(payment.amount)}</span>
+                {payment.invoice && (
+                  <a
+                    href={invoicePdfHref(payment.invoice.id)}
+                    download
+                    data-invoice-download=""
+                    className="basis-full font-medium text-primary underline underline-offset-2 hover:text-foreground"
+                  >
+                    {t('downloadInvoice', { number: payment.invoice.number })}
+                  </a>
+                )}
               </li>
             ))}
           </ul>

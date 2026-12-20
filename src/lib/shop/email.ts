@@ -1,9 +1,11 @@
 import type { Payload } from 'payload'
 
 import { localizedPath } from '@/i18n/routing'
+import { invoiceStatus, invoiceStatusText } from '@/lib/invoices/issue'
 import { accountOrigin } from '@/lib/customer-auth/email'
 import type { Order } from '@/payload-types'
 import { readShopSettings } from './config'
+import { maintenanceOffer, projectBillingName } from './maintenance'
 import { formatEuros } from './money'
 
 export const escapeHtml = (value: string) =>
@@ -48,6 +50,15 @@ function lineItems(order: Order) {
     ...(order.snapshot.extras ?? []).map(
       (extra) => [`+ ${extra.title ?? ''}`, extra.price] as const,
     ),
+    // The discount code comes off the net subtotal (negative amount).
+    ...((order.snapshot.discount?.amount ?? 0) > 0
+      ? [
+          [
+            `${locale === 'de' ? 'Rabatt' : 'Discount'} ${order.snapshot.discount?.code ?? ''} (−${order.snapshot.discount?.percent ?? 0} %)`,
+            -(order.snapshot.discount?.amount ?? 0),
+          ] as const,
+        ]
+      : []),
   ] as const
   const list = rows
     .map(([name, price]) => `<li>${escapeHtml(String(name))}: ${euros(price as number)}</li>`)
@@ -87,14 +98,19 @@ function answersBlock(order: Order, locale: 'de' | 'en') {
 
 /** The maintenance plan chosen with the order (billed after launch), or '' when none. */
 function maintenanceLine(order: Order, locale: 'de' | 'en') {
-  const { maintenancePlan: plan, maintenanceMonthly: monthly } = order.snapshot
-  if ((plan !== 'basic' && plan !== 'plus') || !monthly) return ''
+  const offer = maintenanceOffer(order)
+  if (!offer) return ''
   const de = locale === 'de'
-  const name = plan === 'plus' ? (de ? 'Wartung Plus' : 'Maintenance Plus') : de ? 'Wartung' : 'Maintenance'
-  const price = formatEuros(monthly, locale)
+  const name = projectBillingName(offer, locale)
+  const price = formatEuros(offer.total, locale)
+  if (order.maintenanceBilling?.authorizedAt && order.maintenanceBilling.status === 'authorized') {
+    return de
+      ? `${name} für ${price} pro Monat. Die automatische Abrechnung beginnt nach Projektübergabe und vollständiger Zahlung.`
+      : `${name} at ${price} per month. Automatic billing starts once the project is delivered and paid in full.`
+  }
   return de
-    ? `Wartung ab dem Start: ${name}, ${price} / Monat. Wird nach dem Start monatlich abgerechnet, nicht mit dieser Bestellung.`
-    : `Maintenance from launch: ${name}, ${price} / month. Billed monthly after launch, not part of this order.`
+    ? `${name} für ${price} pro Monat. Sie können die automatische Zahlung nach Lieferung und vollständiger Zahlung in Ihrem Konto aktivieren.`
+    : `${name} at ${price} per month. You can activate automatic payments in your account once the project is delivered and paid in full.`
 }
 
 /** "Payment received" to the customer and a short note to the owner. */
@@ -138,11 +154,15 @@ export async function sendPaymentEmails(payload: Payload, order: Order) {
     const summary = `${number} · ${order.snapshot.serviceTitle ?? ''} · paid ${formatEuros(order.amountPaid ?? 0, 'en')}${balance ? ` · balance ${formatEuros(balance, 'en')}` : ''}`
     const care = maintenanceLine(order, 'en')
     const answers = answersBlock(order, 'en')
+    // The invoice of each payment, or why there is none.
+    const invoices = (await invoiceStatus(payload, { type: 'order', doc: order })).map(
+      invoiceStatusText,
+    )
     await payload.sendEmail({
       to: orderNotificationEmail,
       subject: `Rheino – Payment received: ${number}`,
-      html: `<p>${escapeHtml(summary)}</p>${items.list}${answers.html}${care ? `<p>${escapeHtml(care)}</p>` : ''}<p><a href="${admin}">Open the order in the admin</a></p>`,
-      text: `${summary}\n\n${items.text}${answers.text ? `\n\n${answers.text}` : ''}${care ? `\n${care}` : ''}\n\n${admin}`,
+      html: `<p>${escapeHtml(summary)}</p>${items.list}${answers.html}${care ? `<p>${escapeHtml(care)}</p>` : ''}${invoices.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}<p><a href="${admin}">Open the order in the admin</a></p>`,
+      text: `${summary}\n\n${items.text}${answers.text ? `\n\n${answers.text}` : ''}${care ? `\n${care}` : ''}${invoices.length ? `\n\n${invoices.join('\n')}` : ''}\n\n${admin}`,
     })
   }
 }

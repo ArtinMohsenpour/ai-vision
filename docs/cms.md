@@ -6,12 +6,77 @@ Every public page, the navigation and the footer are edited in Payload at `/admi
 
 | Group         | Contents                                                                                                        |
 | ------------- | --------------------------------------------------------------------------------------------------------------- |
-| Pages         | Service pages (collection), Home, Services overview, Packages & pricing, About us, How we work, FAQ, Contact, Legal notice (Impressum), Privacy policy, Terms and conditions (AGB) |
+| Pages         | Service pages (collection), Home, Services overview, Packages & pricing, About us, How we work, FAQ, Contact, Legal notice (Impressum), Privacy policy, Terms and conditions (AGB), Guides overview, Guides |
 | Media         | Media library                                                                                                   |
 | Shop, Admin   | Customers, orders, shop settings (see `docs/shop.md`), admins                                                   |
-| Site settings | Navigation, Footer                                                                                              |
+| Site settings | Navigation, Footer, Authors                                                                                              |
 
 Groups are defined in `ADMIN_GROUPS` (`src/lib/cms.ts`). Payload lists groups that contain collections first, so the order of `collections` in `src/payload.config.ts` sets the order. Every page, including service pages, has the same tabs: **Heading** (Home: **Hero**), **Content** and **SEO**. Service pages also have an **Ordering** tab for prices, order questions (for example design or hosting, asked first on the order page) and extras (`docs/shop.md`).
+
+### Live preview (Home and service pages)
+
+Click the eye button beside **Save Draft** to see the page beside the form (on a phone it replaces the form; click again to go back). Changes save as a draft by themselves about 2 seconds after you stop typing, and the preview shows them a moment later. Choose **Phone**, **Tablet** or **Desktop** in the bar above the preview; the language follows the language selector. Nothing is live until you publish. Only admins can open a preview, and autosaves add no extra versions (Save Draft and Publish still do). Other pages may get a preview later: two lines in their config (`src/lib/preview.ts`).
+
+### Homepage portfolio
+
+Open **Pages → Home → Portfolio** to add a project. Each project becomes a case study above the footer: the **Screenshot** in a browser frame (shown from the top at 16:10; visitors can open it in full) beside its **Category**, **Status badge** ("Live", "New version in progress"), **Our role**, **Explanation**, up to six **Highlights**, **Technology** tags (comma-separated) and an optional **Project website** link that opens in a new tab. Rows alternate sides on wide screens and stack on phones. A screenshot about 1600 px wide works best; crop away test or placeholder content first.
+
+Only show work you may show, and say honestly what your part was. med·today and patients·today belong to art tempi, so their role reads "Lead development in the art tempi team"; keep that wording unless the arrangement changes.
+
+Under **Project video**, an MP4 or WebM screen recording can replace the still: it plays muted inside the frame while visible, with a pause button, and never for visitors who prefer reduced motion (they see the screenshot). Opening the project shows the recording with controls.
+
+All published projects appear in the order shown in the CMS. Drag rows to change that order and publish Home. Both languages share the media, website address, technology and order. Translate the texts (including highlights) with the locale selector. Removing all rows hides the section. The starter projects come from `src/migrations/data/portfolio-projects.ts`.
+
+## Ratgeber (guides)
+
+Guides are German-first articles for specific searches, at `/ratgeber/<slug>` (English `/en/guides/<slug>`). The list is the **Guides overview** page (`/ratgeber`), an ordinary page global with the guides listed below its sections. Edit guides under **Pages → Guides** and authors under **Site settings → Authors**.
+
+**Upgrading an existing install.** The migration creates the Guides overview page empty. Before publishing the first guide, run `pnpm content:seed` (it fills only empty pages) or publish **Pages → Guides overview**. Until then the index shows a plain heading from the messages ("Ratgeber"/"Guides") with no sections, and it is not in the sitemap.
+
+**Guide fields**
+
+- **Guide tab:** title (H1), summary, body, related service, author, optional cover image. The body editor offers H2 and H3 headings, bold, italic, lists, quotes, inline code, links to web addresses (no internal document links), images from Media and tables: only what the guide page renders.
+- **Extras tab:** optional n8n template URL, questions and answers (also published as `FAQPage` data; answers use the body's editor without headings and tables), sources (title and URL), and the SEO tab for meta title and description.
+- **Hide from search engines** (SEO tab) also keeps the guide out of the sitemap, `/llms.txt`, IndexNow pings and the chat assistant's knowledge. The guide page and the website's guide lists still show it.
+- **Sidebar:** slug (shared by both languages), published date (set on first publish), last reviewed date.
+- Guides use drafts and versions. Publishing or unpublishing refreshes the website cache and pings IndexNow; saving a draft does neither.
+- **Authors** hold a name, photo, role, bio and profile links. Role and bio are localized. The author is shown on the guide and in its structured data. Fill in the English role and bio; until then English guide pages show the German text.
+
+**Dates.** "Aktualisiert am" shows only when the last-reviewed date is later than the published date (`guideDates` in `src/lib/website/guides.ts`). The structured data `dateModified` and the sitemap use the same rule.
+
+**English only when translated.** A guide has an English page only when its English title, summary and body all exist (the same rule applies to German: a guide written only in English has no German page and is not in the German lists or `/llms.txt`). Otherwise `/en/guides/<slug>` answers a 307 redirect to `/en/guides`, and the guide is left out of the English index, the sitemap, hreflang and `llms.txt`. (On the first uncached production response Next's `redirect()` may send the `Location` header twice; browsers handle that.) English guide pages show the service name with German fallback if the service is not translated. Guides also appear on their related service page, in the chat assistant's knowledge and in `/llms.txt`.
+
+**Draft workflow**
+
+1. Write the guide as Markdown with front matter (`slug`, `title`, `summary`, `serviceSlug`, `authorSlug`, optional `templateUrl`, `faq`, `sources`, `seo`) in `content/drafts/` (git-ignored). The body goes below the front matter.
+2. Send it: `pnpm guide:draft content/drafts/<file>.md [--target <origin>]`. The target defaults to `RHEINO_DRAFT_TARGET`, otherwise `http://localhost:3000`. The script refuses plain `http` except to localhost and never prints the token.
+3. The endpoint `POST /api/guides/draft` creates an unpublished German draft and nothing else. It never publishes or updates, refuses an existing slug, and rejects unknown or extra fields (`_status`, `publishedAt`, `id`) and unknown author or service slugs.
+4. Open the draft in the admin, edit, add the English version if wanted, and publish. After the import, the admin is the only copy that counts.
+
+Endpoint rules:
+
+- Off unless `GUIDE_DRAFT_TOKEN` is set to at least 32 printable characters (bearer token, constant-time compare). Set it in the local `.env` and on the server that receives drafts.
+- The related service must be published.
+- The body may use `##` and `###` headings, lists, links, tables, inline code and quotes. Fenced code blocks, images, autolinks, horizontal rules, other heading levels and lines over 5,000 characters are refused, because the body editor has no nodes for them.
+- FAQ answers may use the same, except headings and tables, which are refused.
+- Body size is capped at 200 KB, and at most 20 drafts per hour are accepted.
+- In production, Caddy should also restrict `/api/guides/draft` to the owner's network (deploy repo, not this one).
+
+**Drafting rules**
+
+- Facts come only from the sources listed in the draft.
+- Prices come only from published service prices.
+- No numbers, clients or results that aren't real.
+- At least one link to the related service page.
+- Write for the reader's actual question, not for keywords.
+
+Code: `src/collections/Guides.ts`, `src/collections/Authors.ts`, `src/lib/website/guides.ts`, `src/endpoints/`, `scripts/guide-draft.ts`.
+
+## Search settings
+
+- `SITE_INDEXING` must equal `on` for `/robots.txt` to allow crawling (everything except `/admin` and `/api`; images under `/api/media/file/` stay allowed); otherwise it disallows everything. `INDEXNOW_KEY` enables IndexNow and serves the key at `/indexnow.txt`. Both are read per request, so changing them needs no rebuild.
+- Sitewide Organization and WebSite structured data come from the Footer (business details). Service pages add Service and Offer data. `/llms.txt` gives a short summary of Rheino, the published services with their summaries and starting prices, and the published guides with their summaries (German URLs; guides hidden from search engines are left out).
+- German public paths come from `src/i18n/paths.ts`; old German paths redirect with 308.
 
 ## Editing on a phone
 
@@ -19,42 +84,46 @@ The admin works at phone width. Dashboard cards are compact, inputs use 16 px te
 
 ## Pages and routes
 
-Each page has its own route folder under `src/app/(frontend)/[locale]/` and its own global with the same model. German pages have no language prefix (`/about`); English pages start with `/en` (`/en/about`). The language is never guessed from the browser: `/` is always German. Old `/de/...` URLs redirect to the unprefixed path. The German Services overview is at `/leistungen`; old German `/services` links redirect permanently. Service detail and order paths still use `/services/<slug>`.
+Each page has its own route folder under `src/app/(frontend)/[locale]/` and its own global with the same model. German pages have no language prefix (`/ueber-uns`); English pages start with `/en` (`/en/about`). Internal paths stay English; `src/i18n/paths.ts` translates them to German public paths. The language is never guessed from the browser: `/` is always German. Old `/de/...` URLs redirect to the unprefixed path. Old German paths (`/about`, `/services/<slug>`, ...) redirect permanently (308).
 
 | Page                 | Global              | Path            |
 | -------------------- | ------------------- | --------------- |
 | Home                 | `home`              | `/`             |
 | Services overview    | `services-overview` | `/leistungen` · `/en/services` |
-| Service pages        | `services` (collection) | `/services/<slug>` |
-| Packages & pricing   | `pricing`           | `/pricing`      |
-| About us             | `about`             | `/about`        |
-| How we work          | `how-it-works`      | `/how-it-works` |
-| FAQ                  | `faq`               | `/faq`          |
-| Contact              | `contact`           | `/contact`      |
-| Legal notice         | `impressum`         | `/impressum`    |
-| Privacy policy       | `privacy`           | `/privacy`      |
-| Terms and conditions | `terms`             | `/terms`        |
+| Service pages        | `services` (collection) | `/leistungen/<slug>` · `/en/services/<slug>` |
+| Packages & pricing   | `pricing`           | `/preise` · `/en/pricing` |
+| About us             | `about`             | `/ueber-uns` · `/en/about` |
+| How we work          | `how-it-works`      | `/so-arbeiten-wir` · `/en/how-it-works` |
+| FAQ                  | `faq`               | `/faq` · `/en/faq` |
+| Contact              | `contact`           | `/kontakt` · `/en/contact` |
+| Legal notice         | `impressum`         | `/impressum` · `/en/impressum` |
+| Privacy policy       | `privacy`           | `/datenschutz` · `/en/privacy` |
+| Terms and conditions | `terms`             | `/agb` · `/en/terms` |
+| Guides overview      | `guides-overview`   | `/ratgeber` · `/en/guides` |
+| Guides               | `guides` (collection) | `/ratgeber/<slug>` · `/en/guides/<slug>` |
 
 To add a fixed page: add it to `websitePages` in `src/lib/pages.ts`, add a route folder with a `page.tsx` like `about/page.tsx`, then create and apply a migration (see `CLAUDE.md`). The page then appears in the admin, in the link picker and on the website.
 
 An unpublished page returns 404, except Home, which shows a short placeholder from `messages/*.json` until it is published.
 
+In **Pages → Service pages**, change **Active on website** and publish to show or hide a service in both languages. Inactive services stay editable in the CMS. Their public pages, listings, and links are hidden, and the site pauses new orders and quote requests for them. Existing orders and requests remain available in customer accounts.
+
 ## Editing a page
 
 1. Choose the language with the locale selector. German is the default; English falls back to German.
 2. **Heading**: eyebrow, page title (H1), subtitle and up to two buttons. On Home, published service links surround the Rheino wordmark over the Rhine. The eyebrow appears under the name, and the title and subtitle provide additional screen-reader context. Buttons sit in the fade below the service map. **Hero artwork** optionally replaces the landscape in each language. The links follow the titles and sort order of published service pages. Visitors can pause the moving light trails, and reduced-motion preferences show a static map.
-3. **Content**: add sections and choose **100%**, **50% / 50%** or **33% / 33% / 33%**. **Title position** puts the section title above the content, or beside it on wide screens (1280 px and up; Home uses this for "Why work with us"). Each column holds content items:
-   - **Rich text**: headings H2–H4, lists, quotes, bold, italic, links. Local links like `/about` get `/en` on English pages.
+3. **Content**: add sections and choose **100%**, **50% / 50%** or **33% / 33% / 33%**. **Title position** puts the section title above the content, or beside it on wide screens (1280 px and up; Home uses this for "Why Rheino"). Each column holds content items:
+   - **Rich text**: headings H2–H4, lists, quotes, bold, italic, links. Local links like `/about` are shown as the German public path (`/ueber-uns`) on German pages and get `/en` on English pages.
    - **Image** from the media library, with original, 4:3 or square crop and a caption.
-   - **Cards**: short highlights, optionally numbered for process steps, or each with an icon (feature grid). Wrap key words in the card text in `**double asterisks**` to show them **bold** (also in pricing extra cards). An optional **tag** adds a short proof line at the bottom of a card ("Servers in Germany"). Optional **logos** add a small row of brand logos. Four or eight cards sit in rows of four on large screens.
+   - **Cards**: short highlights, optionally numbered for process steps, or each with an icon (feature grid). Wrap key words in the card text in `**double asterisks**` to show them **bold** (also in pricing extra cards). An optional **tag** adds a short proof line at the bottom of a card ("Servers in Germany"). Optional **logos** add a small row of brand logos. Four or eight cards sit in rows of four on large screens. **Card style → Open** drops the boxes: icon, title and one short line in columns divided by thin lines (rows on phones), without tags or logos; the services overview uses it for "What you'll know before we start", and every service page for "who it is for" and the advantages; there the card's **tag** shows as a small sage proof label above the title ("24/7", "Fixed price"). **Card style → Highlight** is for a page's key selling points (Home uses it for "Why Rheino"): larger cards with a filled icon, a bigger title, the tag as a badge at the top and a soft glow, two per row (three for 3, 6 or 9 cards). Use it once per page so it stands out, and keep every claim provable – no "faster or cheaper than anyone" wording.
    - **Timeline (steps)**: 2–8 process steps with an optional short note ("online"), icon (shown in the circle, the number moves to a badge) and logos, joined by a line. Vertical on phones and in narrow columns, horizontal on large screens in a full-width section (up to six steps).
-    **Show steps as → Detailed steps** turns each step into a card with "Step 2 of 7", its note, text and up to three boxes: **Your part** (what the customer does), **Our part** (what we do) and **Result** (shown as "You get", highlighted). The three fields appear in the admin only for this layout; `**bold**` works in them. Wide screens get a numbered overview of all steps that links to each card (`#section-3-step-2`). Used on the How we work page (`src/components/site/process-steps.tsx`).
-   - **Key facts**: 2–4 short values with a label ("1 year · Domain and hosting included"). Use real facts only.
+    **Show steps as → Detailed steps** turns each step into a card with "Step 2 of 7", its note, text and up to three boxes: **Your part** (what the customer does), **Our part** (what we do) and **Result** (shown as "You get", highlighted). The three fields appear in the admin only for this layout; `**bold**` works in them. Wide screens get a numbered overview of all steps that links to each card (`#section-3-step-2`). Used on the How we work page (`src/components/site/process-steps.tsx`). **Show steps as → Numbered flow** shows 3–5 steps side by side (stacked on phones) on a faint dot grid, without cards: each step is a large outlined number, its title, one short line and the optional **note**, centered in its column. Side by side, one line runs across the section's full width through every step; stacked, it runs down beside them. With motion allowed the line draws as visitors scroll, and each step lights up and its number fills in as the line reaches it. Keep each step to one sentence; the flow shows no logos. Home uses this for "Four steps to your solution" (`src/components/site/process-flow.tsx`).
+   - **Key facts**: 2–4 short values with a label ("1 year · Domain and hosting included"), shown without boxes as large sage values between thin lines. Use real facts only.
    - **FAQ**: expandable questions that slide open, also published as schema.org `FAQPage` data. Each question gets a link made from its text (`/faq#wie-lange-dauert-es`), so renaming a question changes its link. On the FAQ page, titled sections with questions also appear as topic links under the heading (named by their eyebrow), and its search data adds the breadcrumb, website and organization.
-   - **Media library**: images (PNG, JPEG, WebP, SVG) and short videos (MP4, WebM). Videos are stored as uploaded and can only be used as an extra's preview on the order page (Ordering tab → extra → **Image or video**); every other image field accepts images only.
+   - **Media library** accepts images (PNG, JPEG, WebP, SVG) and videos (MP4, WebM). Videos are stored as uploaded and can be selected in **Home → Portfolio → Project video** or **Ordering → Extra → Image or video**.
    - **Logos** (on cards, steps and use cases): pick from a curated list of single-color brand logos (`src/fields/brands.ts`, SVGs from Simple Icons). Use only tools and services Rheino really uses or connects to; a logo is a factual reference, not a partnership or endorsement. Wordmark-only logos are left out because they are unreadable at this size. To add one, add it to `src/fields/brands.ts` and `src/components/site/brand-marks.tsx`.
    - **Testimonials**: customer quotes with name, role or business and an optional photo (initials otherwise). Real, approved feedback only: invented or paid reviews are not allowed. The starter quotes on Home are marked placeholders and must be replaced or removed before launch. Code: `src/components/site/testimonials.tsx`.
-   - **Who we help (use cases)**: one card per kind of business with its typical problem, what we build and an optional matching service, linked by the service's title. Optional logos show the apps a solution connects to. The link disappears while that service is unpublished. Code: `src/components/site/use-cases.tsx`.
+   - **Who we help (use cases)**: one card per kind of business with its typical problem, what we build and an optional matching service, linked by the service's title. Optional logos show the apps a solution connects to. The link disappears while that service is unpublished. **Show use cases as → Highlighted list** drops the cards: each business is a large row between hairlines with its icon, one line of what we build and an arrow, and the whole row links to its service (no problem text, no logos). Home uses it for "Who we build for". Code: `src/components/site/use-cases.tsx`, `src/components/site/use-case-list.tsx`.
    - **Package and price**: pick a service; shows the live base package, "from" price, delivery days, included points and (optionally) the extras with prices, all read from that service's Ordering tab, so prices are never typed into the page. "Show": package with extras, package only, or price and button only (for a closing call to action). The button is "Configure and order" while online ordering is open, otherwise a contact button with a "closed" note; quote services show "Price on request". Code: `src/components/site/offer.tsx`, `src/lib/shop/offer.ts`.
    - **Service cards**: chosen service pages, or all published ones when left empty. Enable **Show live package prices and actions** to show the price, VAT wording, estimated delivery and the appropriate order or inquiry link from Ordering and Shop settings.
    - **Pricing table**: live packages from the services' Ordering tabs (all orderable and quote services, or the ones you choose), plus up to three **Extra cards** for offers without an online price, such as "Maintenance & care" or "Custom project" (title, price text, text, points, button). See `docs/shop.md`.

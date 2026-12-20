@@ -30,6 +30,7 @@ German uses `/leistungen` and English uses `/en/services`. Each has a self-canon
 
 ## Structured data
 
+- `Organization` and `WebSite` (with the business details from the Footer) are added sitewide, so every page references the same organization.
 - `BreadcrumbList` links Home and the overview.
 - `Organization` → `OfferCatalog` → `Offer` → `Service` reflects the selected published service cards. Price specifications use the same published Ordering values as the visible cards. Quote-only offers omit the amount.
 - `FAQPage` reflects the visible CMS answers. [Google no longer displays FAQ rich results](https://developers.google.com/search/updates).

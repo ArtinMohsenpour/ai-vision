@@ -21,6 +21,32 @@ import * as migration_20261128_194558_quote_requests_and_bills from './20261128_
 import * as migration_20261129_192347_bill_vat_choices from './20261129_192347_bill_vat_choices';
 import * as migration_20261130_082339_form_submissions from './20261130_082339_form_submissions';
 import * as migration_20261130_083713_contact_reply_templates from './20261130_083713_contact_reply_templates';
+import * as migration_20261130_150410_home_portfolio from './20261130_150410_home_portfolio';
+import * as migration_20261130_215808_portfolio_video from './20261130_215808_portfolio_video';
+import * as migration_20261201_145146_maintenance_subscriptions from './20261201_145146_maintenance_subscriptions';
+import * as migration_20261201_153225_standalone_maintenance from './20261201_153225_standalone_maintenance';
+import * as migration_20261201_170252_project_maintenance_and_checkout from './20261201_170252_project_maintenance_and_checkout';
+import * as migration_20261201_193843_maintenance_offers from './20261201_193843_maintenance_offers';
+import * as migration_20261201_200715_order_project_labels from './20261201_200715_order_project_labels';
+import * as migration_20261201_225716_quote_projects from './20261201_225716_quote_projects';
+import * as migration_20261202_112028_service_visibility from './20261202_112028_service_visibility';
+import * as migration_20261202_120000_e_invoice_pricing from './20261202_120000_e_invoice_pricing';
+import * as migration_20261202_130000_service_language_and_theme_extras from './20261202_130000_service_language_and_theme_extras';
+import * as migration_20261202_140000_project_hosting_billing from './20261202_140000_project_hosting_billing';
+import * as migration_20261207_155518_discount_codes from './20261207_155518_discount_codes';
+import * as migration_20261207_171150_invoices from './20261207_171150_invoices';
+import * as migration_20261215_193831_guides from './20261215_193831_guides';
+import * as migration_20261218_235500_home_selling_points from './20261218_235500_home_selling_points';
+import * as migration_20261219_001500_portfolio_case_studies from './20261219_001500_portfolio_case_studies';
+import * as migration_20261219_002000_portfolio_real_projects from './20261219_002000_portfolio_real_projects';
+import * as migration_20261219_010000_home_process_flow from './20261219_010000_home_process_flow';
+import * as migration_20261219_020000_home_audience_list from './20261219_020000_home_audience_list';
+import * as migration_20261219_030000_services_overview_open_layout from './20261219_030000_services_overview_open_layout';
+import * as migration_20261219_040000_service_pages_open_layout from './20261219_040000_service_pages_open_layout';
+import * as migration_20261219_125427_enquiry_drafts from './20261219_125427_enquiry_drafts';
+import * as migration_20261219_143000_portfolio_enquiry_assistant from './20261219_143000_portfolio_enquiry_assistant';
+import * as migration_20261220_010603_customer_messages from './20261220_010603_customer_messages';
+import * as migration_20261220_114033_live_preview_autosave from './20261220_114033_live_preview_autosave';
 
 export const migrations = [
   {
@@ -136,6 +162,136 @@ export const migrations = [
   {
     up: migration_20261130_083713_contact_reply_templates.up,
     down: migration_20261130_083713_contact_reply_templates.down,
-    name: '20261130_083713_contact_reply_templates'
+    name: '20261130_083713_contact_reply_templates',
+  },
+  {
+    up: migration_20261130_150410_home_portfolio.up,
+    down: migration_20261130_150410_home_portfolio.down,
+    name: '20261130_150410_home_portfolio',
+  },
+  {
+    up: migration_20261130_215808_portfolio_video.up,
+    down: migration_20261130_215808_portfolio_video.down,
+    name: '20261130_215808_portfolio_video',
+  },
+  {
+    up: migration_20261201_145146_maintenance_subscriptions.up,
+    down: migration_20261201_145146_maintenance_subscriptions.down,
+    name: '20261201_145146_maintenance_subscriptions',
+  },
+  {
+    up: migration_20261201_153225_standalone_maintenance.up,
+    down: migration_20261201_153225_standalone_maintenance.down,
+    name: '20261201_153225_standalone_maintenance',
+  },
+  {
+    up: migration_20261201_170252_project_maintenance_and_checkout.up,
+    down: migration_20261201_170252_project_maintenance_and_checkout.down,
+    name: '20261201_170252_project_maintenance_and_checkout',
+  },
+  {
+    up: migration_20261201_193843_maintenance_offers.up,
+    down: migration_20261201_193843_maintenance_offers.down,
+    name: '20261201_193843_maintenance_offers',
+  },
+  {
+    up: migration_20261201_200715_order_project_labels.up,
+    down: migration_20261201_200715_order_project_labels.down,
+    name: '20261201_200715_order_project_labels',
+  },
+  {
+    up: migration_20261201_225716_quote_projects.up,
+    down: migration_20261201_225716_quote_projects.down,
+    name: '20261201_225716_quote_projects',
+  },
+  {
+    up: migration_20261202_112028_service_visibility.up,
+    down: migration_20261202_112028_service_visibility.down,
+    name: '20261202_112028_service_visibility',
+  },
+  {
+    up: migration_20261202_120000_e_invoice_pricing.up,
+    down: migration_20261202_120000_e_invoice_pricing.down,
+    name: '20261202_120000_e_invoice_pricing',
+  },
+  {
+    up: migration_20261202_130000_service_language_and_theme_extras.up,
+    down: migration_20261202_130000_service_language_and_theme_extras.down,
+    name: '20261202_130000_service_language_and_theme_extras',
+  },
+  {
+    up: migration_20261202_140000_project_hosting_billing.up,
+    down: migration_20261202_140000_project_hosting_billing.down,
+    name: '20261202_140000_project_hosting_billing',
+  },
+  {
+    up: migration_20261207_155518_discount_codes.up,
+    down: migration_20261207_155518_discount_codes.down,
+    name: '20261207_155518_discount_codes',
+  },
+  {
+    up: migration_20261207_171150_invoices.up,
+    down: migration_20261207_171150_invoices.down,
+    name: '20261207_171150_invoices',
+  },
+  {
+    up: migration_20261215_193831_guides.up,
+    down: migration_20261215_193831_guides.down,
+    name: '20261215_193831_guides',
+  },
+  {
+    up: migration_20261218_235500_home_selling_points.up,
+    down: migration_20261218_235500_home_selling_points.down,
+    name: '20261218_235500_home_selling_points',
+  },
+  {
+    up: migration_20261219_001500_portfolio_case_studies.up,
+    down: migration_20261219_001500_portfolio_case_studies.down,
+    name: '20261219_001500_portfolio_case_studies',
+  },
+  {
+    up: migration_20261219_002000_portfolio_real_projects.up,
+    down: migration_20261219_002000_portfolio_real_projects.down,
+    name: '20261219_002000_portfolio_real_projects',
+  },
+  {
+    up: migration_20261219_010000_home_process_flow.up,
+    down: migration_20261219_010000_home_process_flow.down,
+    name: '20261219_010000_home_process_flow',
+  },
+  {
+    up: migration_20261219_020000_home_audience_list.up,
+    down: migration_20261219_020000_home_audience_list.down,
+    name: '20261219_020000_home_audience_list',
+  },
+  {
+    up: migration_20261219_030000_services_overview_open_layout.up,
+    down: migration_20261219_030000_services_overview_open_layout.down,
+    name: '20261219_030000_services_overview_open_layout',
+  },
+  {
+    up: migration_20261219_040000_service_pages_open_layout.up,
+    down: migration_20261219_040000_service_pages_open_layout.down,
+    name: '20261219_040000_service_pages_open_layout',
+  },
+  {
+    up: migration_20261219_125427_enquiry_drafts.up,
+    down: migration_20261219_125427_enquiry_drafts.down,
+    name: '20261219_125427_enquiry_drafts',
+  },
+  {
+    up: migration_20261219_143000_portfolio_enquiry_assistant.up,
+    down: migration_20261219_143000_portfolio_enquiry_assistant.down,
+    name: '20261219_143000_portfolio_enquiry_assistant',
+  },
+  {
+    up: migration_20261220_010603_customer_messages.up,
+    down: migration_20261220_010603_customer_messages.down,
+    name: '20261220_010603_customer_messages',
+  },
+  {
+    up: migration_20261220_114033_live_preview_autosave.up,
+    down: migration_20261220_114033_live_preview_autosave.down,
+    name: '20261220_114033_live_preview_autosave'
   },
 ];

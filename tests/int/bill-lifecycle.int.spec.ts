@@ -62,6 +62,8 @@ const customerData = (label: string) => ({
   firstName: 'Test',
   lastName: `Customer ${label}`,
   businessConfirmedAt: new Date().toISOString(),
+  // Business customers in another EU country need a VAT ID for reverse-charge bills.
+  vatId: 'ATU12345678',
   _verified: true,
 })
 
@@ -120,6 +122,7 @@ async function createRequest(customer: Customer): Promise<QuoteRequest> {
     data: {
       customer: customer.id,
       status: 'answered',
+      projectStatus: 'quote_only',
       serviceTitle: 'Website',
       serviceSlug: 'websites',
       locale: 'de',

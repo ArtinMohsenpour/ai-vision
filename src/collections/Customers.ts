@@ -3,6 +3,8 @@ import {
   APIError,
   AuthenticationError,
   type CollectionConfig,
+  type CollectionSlug,
+  type JoinField,
   type PayloadRequest,
   type Where,
 } from 'payload'
@@ -26,6 +28,28 @@ const customerRecordAccess: typeof isAdminOrSelf = async (args) =>
   (await hasGrantedCustomerSession(args.req)) ? isAdminOrSelf(args) : false
 
 /**
+ * A list of the customer's records in another collection (admin only). The website never reads
+ * these: the Customers `beforeOperation` hook skips joins unless an admin reads.
+ */
+function join(
+  name: string,
+  collection: CollectionSlug,
+  label: string,
+  admin: { description?: string; defaultColumns: string[]; allowCreate?: boolean },
+): JoinField {
+  return {
+    name,
+    type: 'join',
+    collection,
+    on: 'customer',
+    label,
+    defaultSort: '-createdAt',
+    access: { read: isAdminField },
+    admin,
+  }
+}
+
+/**
  * Website customer accounts. Customers log in on the website's own pages, never in /admin:
  * payload.config.ts sets `admin.user` to `users`, so a customer session cannot open the admin.
  * Business customers only (§14 BGB): registration requires business confirmation.
@@ -35,7 +59,7 @@ export const Customers: CollectionConfig = {
   admin: {
     useAsTitle: 'email',
     defaultColumns: ['email', 'company', 'firstName', 'lastName', 'createdAt', 'suspended'],
-    group: ADMIN_GROUPS.shop,
+    group: ADMIN_GROUPS.customers,
   },
   auth: {
     verify: {
@@ -110,9 +134,14 @@ export const Customers: CollectionConfig = {
           req.payload.logger.info(
             `Deleted ${moved.rowCount} old bill version(s) of customer ${id} whose bill now belongs to another customer`,
           )
-        // What is left (draft bills and quote requests) goes with the customer, deleted as the
+        // What is left (messages, draft bills and quote requests) goes with the customer, deleted as the
         // system. The bill delete names drafts itself, so a sent bill could never be caught by it.
-        const leftovers: { collection: 'bills' | 'quote-requests'; where: Where }[] = [
+        const leftovers: {
+          collection: 'customer-messages' | 'bills' | 'quote-requests'
+          where: Where
+        }[] = [
+          // Messages are updates only; they go with the customer.
+          { collection: 'customer-messages', where: { customer: { equals: id } } },
           {
             collection: 'bills',
             where: {
@@ -196,6 +225,11 @@ export const Customers: CollectionConfig = {
       async ({ args, req, operation, overrideAccess }) => {
         if (operation === 'login' && typeof args.data.email === 'string')
           await captureCredentialEpoch(req, args.data.email)
+        // The related lists (orders, bills, messages, …) are for the admin. Skip their queries on
+        // every other read, above all the session check that loads the customer on each request.
+        // (The hook's `args` type is shared by every operation; find and findByID take `joins`.)
+        if (operation === 'read' && req.user?.collection !== 'users')
+          Object.assign(args, { joins: false })
         if (operation !== 'update' && operation !== 'updateByID') return args
         // Filter before Payload reads the password, email or internal auth fields for an update.
         if (!overrideAccess && req.user?.collection === 'customers') {
@@ -213,57 +247,151 @@ export const Customers: CollectionConfig = {
       },
     ],
   },
+  // Unnamed tabs only arrange the form: the data keeps its top-level names. Payload shows the
+  // sign-in block (email, password, verified) above the tabs.
   fields: [
-    { name: 'firstName', type: 'text', ...profileFieldRules.firstName },
-    { name: 'lastName', type: 'text', ...profileFieldRules.lastName },
     {
-      name: 'company',
-      type: 'text',
-      ...profileFieldRules.company,
-      label: 'Company or trade name',
-      hooks: {
-        beforeValidate: [({ value }) => (typeof value === 'string' ? value.trim() || null : value)],
-      },
-    },
-    {
-      name: 'address',
-      type: 'group',
-      fields: [
-        { name: 'street', type: 'text' },
-        { name: 'postalCode', type: 'text' },
-        { name: 'city', type: 'text' },
-        { name: 'country', type: 'text', defaultValue: 'DE' },
+      type: 'tabs',
+      tabs: [
+        {
+          label: 'Profile',
+          description: 'The contact person and how to reach them.',
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                { name: 'firstName', type: 'text', ...profileFieldRules.firstName },
+                { name: 'lastName', type: 'text', ...profileFieldRules.lastName },
+              ],
+            },
+            {
+              name: 'company',
+              type: 'text',
+              ...profileFieldRules.company,
+              label: 'Company or trade name',
+              hooks: {
+                beforeValidate: [
+                  ({ value }) => (typeof value === 'string' ? value.trim() || null : value),
+                ],
+              },
+            },
+            { name: 'phone', type: 'text' },
+          ],
+        },
+        {
+          label: 'Business & tax',
+          description: 'Printed on invoices. Customers order as businesses only (§14 BGB).',
+          fields: [
+            {
+              name: 'address',
+              type: 'group',
+              label: 'Business address',
+              fields: [
+                { name: 'street', type: 'text' },
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'postalCode', type: 'text' },
+                    { name: 'city', type: 'text' },
+                    { name: 'country', type: 'text', defaultValue: 'DE' },
+                  ],
+                },
+              ],
+            },
+            { name: 'vatId', type: 'text', label: 'VAT ID (optional)' },
+            {
+              name: 'businessConfirmedAt',
+              label: 'Business confirmed at',
+              type: 'date',
+              required: true,
+              admin: {
+                description:
+                  'When the customer confirmed ordering as a business (set by the registration form).',
+              },
+            },
+          ],
+        },
+        {
+          label: 'Projects',
+          description: 'Packages the customer ordered and the projects they requested a quote for.',
+          fields: [
+            join('orders', 'orders', 'Orders', {
+              description: 'Package orders and their payments.',
+              defaultColumns: ['number', 'status', 'paymentStatus', 'balanceDue', 'createdAt'],
+            }),
+            join('quoteRequests', 'quote-requests', 'Quote requests', {
+              description: 'Requests from the website, with your reply and the project status.',
+              defaultColumns: ['number', 'serviceTitle', 'status', 'projectStatus', 'createdAt'],
+              allowCreate: false,
+            }),
+          ],
+        },
+        {
+          label: 'Billing',
+          description: 'What the customer pays: monthly maintenance, separate bills and invoices.',
+          fields: [
+            join(
+              'maintenanceSubscriptions',
+              'maintenance-enrollments',
+              'Maintenance subscriptions',
+              {
+                description:
+                  'Use Add new to assign maintenance. The customer activates it in Payments.',
+                defaultColumns: [
+                  'title',
+                  'monthlyNet',
+                  'offerStatus',
+                  'maintenanceBilling.status',
+                  'maintenanceBilling.renewsAt',
+                ],
+              },
+            ),
+            join('directBills', 'bills', 'Bills', {
+              description:
+                'Payment requests for quoted or extra work. Add a separate one if needed.',
+              defaultColumns: ['number', 'title', 'status', 'total', 'paymentStatus'],
+            }),
+            join('invoices', 'invoices', 'Invoices', {
+              description: 'Issued automatically for every payment and kept for 8 years.',
+              defaultColumns: ['number', 'kind', 'amount', 'issuedAt'],
+              allowCreate: false,
+            }),
+          ],
+        },
+        {
+          label: 'Messages',
+          description: 'Updates sent to this customer by email and in their account.',
+          fields: [
+            join('messages', 'customer-messages', 'Messages', {
+              defaultColumns: ['subject', 'status', 'sentAt', 'readAt'],
+            }),
+          ],
+        },
       ],
     },
-    { name: 'vatId', type: 'text', label: 'VAT ID (optional)' },
-    { name: 'phone', type: 'text' },
-    {
-      name: 'businessConfirmedAt',
-      type: 'date',
-      required: true,
-      admin: {
-        description:
-          'When the customer confirmed ordering as a business (set by the registration form).',
-      },
-    },
-    {
-      name: 'stripeCustomerId',
-      type: 'text',
-      access: { read: isAdminField, create: isAdminField, update: isAdminField },
-      admin: { position: 'sidebar', readOnly: true },
-    },
+    // Admin controls in the sidebar.
     {
       name: 'suspended',
       type: 'checkbox',
       defaultValue: false,
       access: { read: isAdminField, create: isAdminField, update: isAdminField },
-      admin: { position: 'sidebar' },
+      admin: {
+        position: 'sidebar',
+        description: 'Blocks sign-in and ends every session of this customer.',
+      },
     },
     {
       name: 'adminNotes',
       type: 'textarea',
       access: { read: isAdminField, create: isAdminField, update: isAdminField },
-      admin: { position: 'sidebar' },
+      admin: { position: 'sidebar', description: 'Only visible here, never to the customer.' },
+    },
+    {
+      name: 'stripeCustomerId',
+      label: 'Stripe customer ID',
+      type: 'text',
+      access: { read: isAdminField, create: isAdminField, update: isAdminField },
+      admin: { position: 'sidebar', readOnly: true },
     },
   ],
 }

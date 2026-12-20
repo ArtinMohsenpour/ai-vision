@@ -46,6 +46,7 @@ describe('billTotals', () => {
     expect(billTotals(lines, 19)).toEqual({
       lineTotals: [28000, 1001],
       subtotal: 29001,
+      discount: null,
       vat: 5510,
       total: 34511,
     })

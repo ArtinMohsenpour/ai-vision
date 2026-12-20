@@ -27,6 +27,8 @@ const customerData = (label: string) => ({
   firstName: 'Test',
   lastName: 'Customer',
   businessConfirmedAt: new Date().toISOString(),
+  // Business customers in another EU country need a VAT ID for reverse-charge bills.
+  vatId: 'ATU12345678',
   _verified: true,
 })
 
@@ -42,6 +44,7 @@ async function createRequest(customer: Customer) {
     data: {
       customer: customer.id,
       status: 'new',
+      projectStatus: 'quote_only',
       serviceTitle: 'Website',
       serviceSlug: 'websites',
       locale: 'de',
@@ -282,6 +285,7 @@ describe('quote requests and bills access', () => {
         data: {
           customer: customerA.id,
           status: 'new',
+          projectStatus: 'quote_only',
           description: 'A request written by the customer directly.',
         },
         ...denied,

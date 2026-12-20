@@ -3,10 +3,13 @@ import type Stripe from 'stripe'
 
 import { authTransaction } from '@/lib/customer-auth/transaction'
 import type { Order } from '@/payload-types'
+import { startAuthorizedProjectMaintenance } from './automatic-project-maintenance'
 import { sendBillPaymentEmails } from './bill-email'
 import { applyBillRefund, applyBillSessionEvent } from './bill-webhook'
 import { deferAfterCommit } from './defer'
 import { sendPaymentEmails } from './email'
+import { applyMaintenanceChargeEvent, applyMaintenanceEvent } from './maintenance-webhook'
+import { lockMaintenance, maintenanceCanStart } from './maintenance'
 import { billingFrom, settlePayment } from './settle-payment'
 
 type Outcome = 'processed' | 'duplicate' | 'ignored'
@@ -23,6 +26,7 @@ const processed: Applied = { outcome: 'processed', confirmedOrder: null, confirm
 async function orderForSession(req: PayloadRequest, session: Stripe.Checkout.Session) {
   const id = Number(session.metadata?.orderId)
   if (!Number.isSafeInteger(id) || id < 1) return null
+  await lockMaintenance(req, id)
   // Only a missing order counts as "unknown"; database errors must reach the route's 500.
   const order = await req.payload
     .findByID({ collection: 'orders', id, depth: 0, req, overrideAccess: true })
@@ -109,11 +113,19 @@ export async function handleStripeEvent(payload: Payload, event: Stripe.Event): 
         req,
         overrideAccess: true,
       })
+      if (await applyMaintenanceEvent(req, event)) return processed
       if (event.type.startsWith('checkout.session.'))
         return isBillSession(event)
           ? { ...(await applyBillSessionEvent(req, event)), confirmedOrder: null }
           : applySessionEvent(req, event)
-      if (event.type === 'charge.refunded') return applyRefund(req, event)
+      if (event.type === 'charge.refunded') {
+        const refund = await applyRefund(req, event)
+        if (refund.outcome === 'processed') return refund
+      }
+      if (event.type === 'charge.refunded' || event.type === 'charge.dispute.created' ||
+          event.type === 'radar.early_fraud_warning.created') {
+        return (await applyMaintenanceChargeEvent(req, event)) ? processed : ignored
+      }
       return ignored
     })
   } catch (error) {
@@ -140,6 +152,11 @@ export async function handleStripeEvent(payload: Payload, event: Stripe.Event): 
       overrideAccess: true,
     })
     await deferAfterCommit(() => sendPaymentEmails(payload, order), payload.logger)
+    if (order.maintenanceBilling?.status === 'authorized' && maintenanceCanStart(order)) {
+      await deferAfterCommit(async () => {
+        await startAuthorizedProjectMaintenance(payload, order.id)
+      }, payload.logger)
+    }
   }
   if (result.confirmedBill) {
     const bill = await payload.findByID({

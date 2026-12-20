@@ -1,0 +1,422 @@
+/*
+ * Numbered process flow (src/components/site/process-flow.tsx): open steps on a faint dot grid, no
+ * cards. Each step is a node on a dotted line, a large outlined number, a title and one short line.
+ * Without motion (reduced motion or no scroll-driven animation support) everything shows in its
+ * final state: numbers filled, nodes lit, lines drawn. With motion, the line draws and each step
+ * lights up and its number fills in as it scrolls into view; on wide screens the row shares one
+ * timeline, so the steps play one after another.
+ */
+.flow {
+  --node: 2.75rem;
+  --row-gap: 2.75rem;
+  --col-gap: 2rem;
+  position: relative;
+  isolation: isolate;
+  padding-block: 1.25rem 0.75rem;
+}
+
+/* Dot grid, fading out toward the edges; it reaches into the page gutter but never past it. */
+.flow::before {
+  content: '';
+  position: absolute;
+  inset: -3.5rem -1rem;
+  z-index: -1;
+  background-image: radial-gradient(color-mix(in srgb, var(--primary) 34%, transparent) 1.2px, transparent 1.5px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 72% 68% at 50% 45%, black 20%, transparent 78%);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+@media (min-width: 640px) {
+  .flow::before {
+    inset-inline: -1.5rem;
+  }
+}
+
+/* A soft sage glow in the middle. */
+.flow::after {
+  content: '';
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  z-index: -1;
+  width: min(80%, 44rem);
+  aspect-ratio: 2.2;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 12%, transparent), transparent);
+  filter: blur(32px);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.list {
+  display: grid;
+  gap: var(--row-gap) var(--col-gap);
+  view-timeline: --flow block;
+}
+
+/* Phones and tablets: the node beside the step, the line running down. */
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--node) minmax(0, 1fr);
+  column-gap: 1.25rem;
+}
+
+.step:not(:last-child)::before,
+.step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--node) + 0.5rem);
+  left: calc(var(--node) / 2 - 1px);
+  width: 2px;
+  height: calc(100% + var(--row-gap) - var(--node) - 1rem);
+  border-radius: 2px;
+}
+
+/* The dotted track and the solid line drawn over it. */
+.step:not(:last-child)::before {
+  background-image: linear-gradient(var(--border) 55%, transparent 0);
+  background-size: 2px 7px;
+}
+
+.step:not(:last-child)::after {
+  background: linear-gradient(var(--primary), color-mix(in srgb, var(--primary) 35%, transparent));
+  transform-origin: top;
+}
+
+.node {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--node);
+  height: var(--node);
+  border: 1px solid color-mix(in srgb, var(--primary) 70%, transparent);
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.875rem;
+  font-weight: 700;
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--primary) 14%, transparent),
+    0 12px 30px -10px color-mix(in srgb, var(--primary) 70%, transparent);
+}
+
+.body {
+  min-width: 0;
+}
+
+/* Without an icon the node shows a dot: the large number below already counts the step. */
+.dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Large outlined number; it fills in when the step lights up. */
+.number {
+  display: block;
+  color: var(--primary);
+  font-family: Didot, 'Bodoni MT', Georgia, serif;
+  font-size: 3.75rem;
+  font-style: italic;
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+  -webkit-text-stroke: 1px var(--primary);
+  transition: text-shadow 0.4s;
+}
+
+.step:hover .number {
+  text-shadow: 0 0 28px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+
+.title {
+  margin-top: 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.text {
+  margin-top: 0.45rem;
+  color: var(--muted);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.note {
+  margin-top: 0.6rem;
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/*
+ * Wide screens with more than five steps (or a narrow column): the steps stay stacked, each as one
+ * wide row: number, title and text side by side, the line running down the nodes. Everything in a
+ * row hangs from one lead line as tall as the node: the node sits on it, the number and the title
+ * are set in a line box exactly that tall, and the text's first line is centred on it. Rows share a
+ * minimum height, so the nodes are evenly spaced, and a hairline divides them.
+ */
+@media (min-width: 1024px) {
+  /* Every row as tall as the tallest one, so the nodes are evenly spaced. */
+  .list:not([data-across]) {
+    --row-gap: 0px;
+    --pad: 1.4rem;
+    grid-auto-rows: 1fr;
+  }
+
+  .list:not([data-across]) .step {
+    min-height: 7rem;
+    align-items: start;
+    padding-top: var(--pad);
+  }
+
+  .list:not([data-across]) .step:not(:last-child)::before,
+  .list:not([data-across]) .step:not(:last-child)::after {
+    top: calc(var(--pad) + var(--node) + 0.5rem);
+    height: calc(100% - var(--node) - 1rem);
+  }
+
+  .list:not([data-across]) .body {
+    position: relative;
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 15rem) minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    align-self: stretch;
+    column-gap: 2rem;
+    padding-bottom: var(--pad);
+  }
+
+  /* The hairline under each row, from the number to the right edge. */
+  .list:not([data-across]) .step:not(:last-child) .body::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), color-mix(in srgb, var(--border) 30%, transparent));
+    transform-origin: left;
+  }
+
+  .list:not([data-across]) .number {
+    grid-row: span 2;
+    height: var(--node);
+    font-size: 3.25rem;
+    line-height: var(--node);
+  }
+
+  /* Number and title span both grid rows, so the note follows the text directly. */
+  .list:not([data-across]) .title {
+    grid-row: span 2;
+    margin-top: 0;
+    line-height: var(--node);
+    transition: color 0.3s;
+  }
+
+  .list:not([data-across]) .step:hover .title {
+    color: var(--primary);
+  }
+
+  .list:not([data-across]) .text {
+    margin-top: calc((var(--node) - 1lh) / 2);
+  }
+
+  .list:not([data-across]) .note {
+    grid-column: 3;
+    margin-top: 0.4rem;
+  }
+}
+
+/*
+ * Wide screens: up to five steps side by side, each centered in its column under its node. One line
+ * runs across the whole row, fading out at both ends, so the flow spans the section's full width.
+ */
+@media (min-width: 1024px) {
+  .list[data-across] {
+    position: relative;
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  }
+
+  .list[data-across]::before,
+  .list[data-across]::after {
+    content: '';
+    position: absolute;
+    top: calc(var(--node) / 2 - 1px);
+    right: 0;
+    left: 0;
+    height: 2px;
+    mask-image: linear-gradient(90deg, transparent, black 9%, black 91%, transparent);
+    pointer-events: none;
+  }
+
+  .list[data-across]::before {
+    background-image: linear-gradient(90deg, var(--border) 55%, transparent 0);
+    background-size: 7px 2px;
+  }
+
+  .list[data-across]::after {
+    background: var(--primary);
+    transform-origin: left;
+  }
+
+  /* The row's line replaces the per-step connectors used in the stacked layout. */
+  .list[data-across] .step:not(:last-child)::before,
+  .list[data-across] .step:not(:last-child)::after {
+    content: none;
+  }
+
+  .list[data-across] .step {
+    grid-template-rows: var(--node) auto;
+    grid-template-columns: none;
+    justify-items: center;
+    row-gap: 1.75rem;
+    text-align: center;
+  }
+
+  .list[data-across] .number {
+    font-size: clamp(5rem, 8vw, 7rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    /*
+     * Stacked, each step plays as it scrolls in: the whole row (node, number and text together, so
+     * they never drift apart) rises while it enters, lights up as it becomes fully visible and the
+     * line to the next step draws right after.
+     */
+    .step {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 75%;
+    }
+
+    .node {
+      animation: light linear both;
+      animation-timeline: view();
+      animation-range: entry 40% entry 100%;
+    }
+
+    .number {
+      animation: ink linear both;
+      animation-timeline: view();
+      animation-range: entry 40% entry 100%;
+    }
+
+    .step:not(:last-child)::after {
+      animation: draw-down linear both;
+      animation-timeline: view();
+      animation-range: entry 90% cover 55%;
+    }
+
+    /* Wide stacked rows: the hairline draws in and the title brightens as the step lights up. */
+    @media (min-width: 1024px) {
+      .list:not([data-across]) .step:not(:last-child) .body::after {
+        animation: draw-across linear both;
+        animation-timeline: view();
+        animation-range: entry 60% cover 45%;
+      }
+
+      .list:not([data-across]) .title {
+        animation: brighten linear both;
+        animation-timeline: view();
+        animation-range: entry 40% entry 100%;
+      }
+    }
+
+    /*
+     * Side by side, everything follows the list's timeline: the line sweeps across the row and each
+     * step lights up as the line reaches the middle of its column ((i + 0.5) / count of the width).
+     * The whole row has played by the time the list's top passes the middle of the viewport.
+     */
+    @media (min-width: 1024px) {
+      .list[data-across] {
+        --start: 6%;
+        --span: 34%;
+      }
+
+      .list[data-across] .step {
+        --at: calc(var(--start) + var(--span) * (var(--i) + 0.5) / var(--count));
+      }
+
+      .list[data-across]::after {
+        animation: draw-across linear both;
+        animation-timeline: --flow;
+        animation-range: cover var(--start) cover calc(var(--start) + var(--span));
+      }
+
+      .list[data-across] .step {
+        animation: none;
+      }
+
+      .list[data-across] .body {
+        animation: rise linear both;
+      }
+
+      .list[data-across] .body,
+      .list[data-across] .node,
+      .list[data-across] .number {
+        animation-timeline: --flow;
+      }
+
+      .list[data-across] .body {
+        animation-range: cover calc(var(--at) - 10%) cover calc(var(--at) + 2%);
+      }
+
+      .list[data-across] .node,
+      .list[data-across] .number {
+        animation-range: cover calc(var(--at) - 2%) cover calc(var(--at) + 2%);
+      }
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+@keyframes light {
+  from {
+    border-color: var(--border);
+    background-color: var(--chip);
+    color: var(--primary);
+    box-shadow:
+      0 0 0 0 transparent,
+      0 0 0 0 transparent;
+  }
+}
+
+@keyframes brighten {
+  from {
+    color: var(--muted);
+  }
+}
+
+@keyframes ink {
+  from {
+    color: transparent;
+  }
+}
+
+@keyframes draw-down {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes draw-across {
+  from {
+    transform: scaleX(0);
+  }
+}

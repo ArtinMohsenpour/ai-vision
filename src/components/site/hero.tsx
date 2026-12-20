@@ -25,6 +25,7 @@ const servicePaths: Record<string, string> = {
     'M2 9h6v6H2z M16 2h6v6h-6z M16 16h6v6h-6z M8 12h2a3 3 0 0 0 3-3V8a3 3 0 0 1 3-3 M10 12a3 3 0 0 1 3 3v1a3 3 0 0 0 3 3',
   websites: 'M2 4h20v16H2z M2 9h20 M5 6.5h1m2 0h1',
   'seo-und-ki-suche': 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0z M15 15l6 6 M7 12l3-4 3 1',
+  'e-rechnung-ki': 'M5 3h9l5 5v13H5z M14 3v5h5 M8 12h8 M8 16h3m2 1 1 1 3-3',
   'software-und-apps': 'm7 6-6 6 6 6m10-12 6 6-6 6m-3-15-4 18',
   'online-shop': 'M5 8h14l-1.2 13H6.2z M9 10V6.5a3 3 0 0 1 6 0V10',
 }

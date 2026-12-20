@@ -231,7 +231,7 @@ test.describe('Account orders', () => {
     await expect(later).toContainText('€150 / year')
   })
 
-  test('shows the balance button only after the balance is requested', async ({ page }) => {
+  test('shows the requested balance under Open payments until it is paid', async ({ page }) => {
     const { customer, password } = await seedCustomer(payload)
     customers.push(customer.id)
     const order = await seedOrder(payload, customer, {
@@ -242,10 +242,96 @@ test.describe('Account orders', () => {
     await page.goto(`/en/account/orders/${order.id}`)
     await expect(page.getByText('Deposit paid').first()).toBeVisible()
     await expect(page.getByRole('button', { name: /Pay remaining/ })).toHaveCount(0)
+    await page.goto('/en/account/payments')
+    const openPayments = page.getByRole('region', { name: 'Open payments' })
+    const balance = openPayments.getByRole('link', { name: /View order payment.*Website/ })
+    await expect(balance).toHaveCount(0)
 
-    await payload.update({ collection: 'orders', id: order.id, data: { balanceRequested: true } })
+    await payload.update({
+      collection: 'orders',
+      id: order.id,
+      data: { status: 'delivered', balanceRequested: true },
+    })
     await page.reload()
+    await expect(balance).toBeVisible()
+    await expect(openPayments.getByText('€458.15')).toBeVisible()
+    await balance.click()
     await expect(page.getByRole('button', { name: 'Pay remaining €458.15' })).toBeVisible()
+
+    await payload.update({
+      collection: 'orders',
+      id: order.id,
+      data: {
+        manualPayments: [
+          { amount: 45815, date: new Date().toISOString(), method: 'bank_transfer' },
+        ],
+      },
+    })
+    await page.goto('/en/account/payments')
+    await expect(balance).toHaveCount(0)
+  })
+
+  test('shows the deposit in payment history and filters it by its Berlin payment date', async ({
+    page,
+  }) => {
+    const { customer, password } = await seedCustomer(payload)
+    const other = await seedCustomer(payload)
+    customers.push(customer.id, other.customer.id)
+    const deposit = { ...payment('paid', 19635, 'deposit'), paidAt: '2025-12-31T23:30:00.000Z' }
+    const order = await seedOrder(payload, customer, {
+      snapshot: {
+        ...snapshot,
+        serviceTitle: 'Online shop',
+        serviceSlug: 'online-shop',
+        depositPercent: 30,
+      },
+      payments: [deposit, payment('expired', 45815)],
+    })
+    await seedOrder(payload, customer, {
+      balanceRequested: true,
+      manualPayments: [
+        { amount: 10000, method: 'bank_transfer', date: '2025-06-15T12:00:00.000Z' },
+      ],
+    })
+    await seedOrder(payload, other.customer, {
+      snapshot: { ...snapshot, serviceTitle: 'Another customer’s order' },
+      payments: [{ ...deposit, checkoutSessionId: `cs_test_${randomUUID()}` }],
+    })
+
+    await signIn(page, customer.email, password)
+    await page.goto('/en/account/payments')
+    const history = page.getByRole('region', { name: 'Payment history' })
+    const depositLink = history.getByRole('link', { name: /Deposit · Online shop/ })
+    await expect(depositLink).toHaveAttribute('href', `/en/account/orders/${order.id}`)
+    const depositRow = history.getByRole('listitem').filter({
+      has: page.getByRole('link', { name: /Deposit · Online shop/ }),
+    })
+    await expect(depositRow).toContainText('€196.35')
+    await expect(depositRow).toContainText('Jan 1, 2026')
+    await expect(history.getByRole('listitem')).toHaveCount(2)
+    await expect(history.getByText('Another customer’s order')).toHaveCount(0)
+
+    await history.getByLabel('Year', { exact: true }).selectOption('2026')
+    await history.getByLabel('Month', { exact: true }).selectOption({ label: 'January' })
+    await history.getByRole('button', { name: 'Apply filters' }).click()
+    await expect(depositLink).toBeVisible()
+    await expect(history.getByRole('listitem')).toHaveCount(1)
+    const historyToggle = history.locator('summary')
+    await historyToggle.click()
+    await expect(depositLink).toBeHidden()
+    await expect(history.getByLabel('Month', { exact: true })).toBeHidden()
+    await historyToggle.press('Enter')
+    await expect(depositLink).toBeVisible()
+    await expect(history.getByLabel('Month', { exact: true })).toHaveValue('1')
+    await expect(page.getByRole('region', { name: 'Open payments' })).toContainText(
+      'Remaining balance · Website',
+    )
+
+    await history.getByLabel('Month', { exact: true }).selectOption({ label: 'February' })
+    await history.getByRole('button', { name: 'Apply filters' }).click()
+    await expect(history.getByText('No payments match this period.')).toBeVisible()
+    await history.getByRole('link', { name: 'Clear filters' }).click()
+    await expect(history.getByRole('listitem')).toHaveCount(2)
   })
 
   test('after a balance payment the return page still waits for Stripe', async ({ page }) => {

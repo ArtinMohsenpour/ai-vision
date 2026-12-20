@@ -23,12 +23,14 @@ type SectionHeading = {
 
 export const text = (source: string): Item => ({ type: 'text', text: richText(source) })
 
+/** Cards: title, text, then an optional icon, tag and logos. `highlight` is for key selling points. */
 export const cards = (
   entries: [string, string, SiteIconName?, string?, BrandName[]?][],
-  numbered = false,
+  { numbered = false, style = 'standard' }: { numbered?: boolean; style?: 'standard' | 'highlight' | 'open' } = {},
 ): Item => ({
   type: 'cards',
   numbered,
+  cardStyle: style,
   cards: entries.map(([title, body, icon, tag, logos]) => ({
     title,
     text: body,
@@ -47,6 +49,13 @@ export const steps = (entries: [string, string, SiteIconName?, BrandName[]?][]):
     ...(icon ? { icon } : {}),
     ...(logos ? { logos } : {}),
   })),
+})
+
+/** Numbered flow: open steps with a large number, a title, one short line and an icon. */
+export const processFlow = (entries: { title: string; text: string; icon: SiteIconName }[]): Item => ({
+  type: 'steps',
+  stepsLayout: 'flow',
+  steps: entries.map(({ title, text, icon }) => ({ title, text, icon })),
 })
 
 type DetailedStep = {
@@ -89,6 +98,20 @@ export const whoWeHelp = (
     solution,
     icon,
     ...(logos ? { logos } : {}),
+    ...(serviceId ? { service: serviceId } : {}),
+  })),
+})
+
+/** "Who we build for" as a highlighted list: business, one line of what we build, icon, service. */
+export const whoWeHelpList = (
+  entries: { title: string; solution: string; icon: SiteIconName; serviceId?: number }[],
+): Item => ({
+  type: 'useCases',
+  useCasesLayout: 'list',
+  useCases: entries.map(({ title, solution, icon, serviceId }) => ({
+    title,
+    solution,
+    icon,
     ...(serviceId ? { service: serviceId } : {}),
   })),
 })

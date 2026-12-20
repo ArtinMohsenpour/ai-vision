@@ -126,7 +126,7 @@ test('verifies a new account, revokes sessions on reset, and signs out', async (
   )
   const sessionStatus = await page.request.get(`${origin}/api/customer-session`)
   expect(sessionStatus.headers()['cache-control']).toBe('private, no-store')
-  expect(await sessionStatus.json()).toEqual({ authenticated: true })
+  expect(await sessionStatus.json()).toEqual({ authenticated: true, unreadMessages: 0 })
   const original = (await page.context().cookies()).find(
     (cookie) => cookie.name === 'rheino-customer',
   )
@@ -184,6 +184,7 @@ test('verifies a new account, revokes sessions on reset, and signs out', async (
   await expect(page).toHaveURL(`${origin}/en/login`)
   expect(await (await page.request.get(`${origin}/api/customer-session`)).json()).toEqual({
     authenticated: false,
+    unreadMessages: 0,
   })
 })
 
@@ -359,6 +360,7 @@ test('edits a profile, enables an authenticator, changes the password and uses r
   await expect(page.locator('#error-login-factor')).toContainText('Please fill in this field.')
   expect(await (await page.request.get(`${origin}/api/customer-session`)).json()).toEqual({
     authenticated: false,
+    unreadMessages: 0,
   })
   await verify(enrollmentCode)
   await expect(page.locator('#error-login-factor')).toContainText('That code couldn’t be verified')
@@ -380,6 +382,7 @@ test('edits a profile, enables an authenticator, changes the password and uses r
   await page.context().addCookies([session])
   expect(await (await page.request.get(`${origin}/api/customer-session`)).json()).toEqual({
     authenticated: false,
+    unreadMessages: 0,
   })
   await signIn(password)
   await expect(page.getByRole('main').getByRole('alert')).toContainText('We couldn’t sign you in')

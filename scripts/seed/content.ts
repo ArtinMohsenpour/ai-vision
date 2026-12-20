@@ -4,6 +4,8 @@
  * legal texts are invented: those must come from the company and are marked as placeholders.
  */
 import { aboutData } from './about'
+import { E_INVOICE_SLUG, eInvoiceContent, eInvoiceOrdering, eInvoiceSeed, eInvoiceSeo } from './e-invoice'
+import { catalogExtras } from './service-extras'
 import { faqData } from './faq'
 import { howItWorksData } from './how-it-works'
 import { serviceContent } from './service-content'
@@ -20,12 +22,12 @@ import {
   offer,
   page,
   pricingTable,
+  processFlow,
   service,
-  steps,
   testimonials,
   text,
   twoColumns,
-  whoWeHelp,
+  whoWeHelpList,
 } from './builders'
 
 export type Locale = 'de' | 'en'
@@ -85,6 +87,7 @@ export const serviceSeeds = [
   {
     slug: 'seo-und-ki-suche',
     sortOrder: 40,
+    active: false,
     de: {
       title: 'SEO und KI-Suche',
       summary:
@@ -97,6 +100,7 @@ export const serviceSeeds = [
       points: ['Technical review of your website', 'Content that answers real questions', 'Local visibility'],
     },
   },
+  eInvoiceSeed,
   {
     slug: 'software-und-apps',
     sortOrder: 50,
@@ -149,13 +153,17 @@ export function serviceData(
   }
   const t = pick(locale)
   const copy = seed[locale]
-  const content = serviceContent[seed.slug]
+  const content = seed.slug === E_INVOICE_SLUG ? eInvoiceContent : serviceContent[seed.slug]
   const tr = ([de, en]: [string, string]) => t(de, en)
   const base = {
     slug: seed.slug,
     sortOrder: seed.sortOrder,
     title: copy.title,
     summary: copy.summary,
+    ...('active' in seed ? { active: seed.active } : {}),
+    ...(seed.slug === E_INVOICE_SLUG
+      ? { ordering: eInvoiceOrdering(locale), seo: eInvoiceSeo[locale] }
+      : { ordering: { extras: Object.values(catalogExtras(seed.slug, locale)) } }),
   }
   if (!content) {
     return {
@@ -179,7 +187,7 @@ export function serviceData(
               [t('Angebot', 'Quote'), t('Fester Umfang, fester Preis.', 'A fixed scope at a fixed price.')],
               [t('Umsetzung', 'Delivery'), t('Schrittweise, mit Zwischenständen.', 'In steps, with regular previews.')],
             ],
-            true,
+            { numbered: true },
           ),
         ],
       ),
@@ -204,14 +212,15 @@ export function serviceData(
     ...base,
     keyPoints: content.points.map((point) => ({ text: tr(point) })),
     sections: [
+      // Open columns and the numbered flow instead of card grids (see design.md).
       fullWidth(heading(content.audience), [
-        cards(content.audience.cards.map(([title, body, icon]) => [tr(title), tr(body), icon])),
+        cards(content.audience.cards.map(([title, body, icon]) => [tr(title), tr(body), icon]), { style: 'open' }),
       ]),
       fullWidth({ ...heading(content.benefits), tone: 'surface', headingPosition: 'beside' }, [
-        cards(content.benefits.cards.map(([title, body, icon, tag]) => [tr(title), tr(body), icon, tr(tag)])),
+        cards(content.benefits.cards.map(([title, body, icon, tag]) => [tr(title), tr(body), icon, tr(tag)]), { style: 'open' }),
       ]),
       fullWidth(heading(content.steps), [
-        steps(content.steps.steps.map(([title, body, icon]) => [tr(title), tr(body), icon])),
+        processFlow(content.steps.steps.map(([title, body, icon]) => ({ title: tr(title), text: tr(body), icon }))),
         buttons([[t('Unser Ablauf im Detail', 'Our process in detail'), page('how-it-works'), 'secondary']]),
       ]),
       ...(selfId
@@ -248,6 +257,148 @@ const legalPlaceholder = (locale: Locale, title: string) => {
   }
 }
 
+/**
+ * Home: the key selling points, as highlight cards. Every claim must stay provable (UWG): the
+ * delivery time matches the how-it-works facts, and no "faster or cheaper than others" wording.
+ * Also written to existing databases by the 20261218_235500_home_selling_points migration.
+ */
+export function whyRheinoSection(locale: Locale) {
+  const t = pick(locale)
+  // Non-breaking spaces keep each short sentence of the title on one line when it wraps.
+  const lines = (...sentences: string[]) => sentences.map((sentence) => sentence.replaceAll(' ', '\u00a0')).join(' ')
+  return fullWidth(
+    {
+      eyebrow: t('Warum Rheino', 'Why Rheino'),
+      title: t(
+        lines('Schnell umgesetzt.', 'Fair im Preis.', 'Sicher betrieben.'),
+        lines('Built fast.', 'Fairly priced.', 'Run securely.'),
+      ),
+      subtitle: t(
+        'Ein kleines Studio aus Köln für kleine Unternehmen: Preis und Lieferzeit kennen Sie, bevor Sie bestellen.',
+        'A small studio in Cologne for small businesses: you know the price and delivery time before you order.',
+      ),
+      tone: 'surface',
+      headingPosition: 'beside',
+    },
+    [
+      cards(
+        [
+          [
+            t('Schnell live', 'Quick to launch'),
+            t(
+              'Eine **Starter-Website** ist in etwa 3 Werktagen fertig, sobald Ihre Inhalte da sind. Unterwegs sehen Sie regelmäßig Zwischenstände.',
+              'A **starter website** is ready in about 3 working days once we have your content. You see regular previews along the way.',
+            ),
+            'speed',
+            t('ca. 3 Werktage', 'About 3 working days'),
+          ],
+          [
+            t('Feste Preise', 'Fixed prices'),
+            t(
+              'Der Preis steht fest, bevor wir anfangen – auch für jedes Extra. Paketpreise stehen **öffentlich auf unserer Website**.',
+              'The price is set before we start, for every extra too. Package prices are **public on our website**.',
+            ),
+            'tag',
+            t('Festpreis pro Paket', 'Fixed price per package'),
+          ],
+          [
+            t('Sicher in Deutschland', 'Secure, hosted in Germany'),
+            t(
+              'Hosting in Deutschland mit **SSL-Verschlüsselung und Backups**, datensparsam umgesetzt. Mit Wartung sind Sicherheitsupdates inklusive.',
+              'Hosting in Germany with **SSL encryption and backups**, built with privacy in mind. Security updates are included with maintenance.',
+            ),
+            'shield',
+            t('Server bei Hetzner', 'Hetzner servers'),
+          ],
+          [
+            t('Für kleine Unternehmen', 'Built for small businesses'),
+            t(
+              'Läden, Restaurants und Selbstständige bekommen Lösungen in ihrer Größe – mit kurzen Wegen und **ohne den Apparat einer großen Agentur**.',
+              'Shops, restaurants and freelancers get solutions sized for them, with direct contact and **without the overhead of a big agency**.',
+            ),
+            'shop',
+            t('Klare Sprache', 'Plain language'),
+          ],
+        ],
+        { style: 'highlight' },
+      ),
+    ],
+  )
+}
+
+/**
+ * Home: the process as an open, numbered flow: four steps, one short line each.
+ * Also written to existing databases by the 20261219_010000_home_process_flow migration.
+ */
+export function processSection(locale: Locale) {
+  const t = pick(locale)
+  return fullWidth(
+    {
+      eyebrow: t('Ablauf', 'Process'),
+      title: t('In vier Schritten zu Ihrer Lösung', 'Four steps to your solution'),
+    },
+    [
+      processFlow([
+        { title: t('Gespräch', 'Conversation'), text: t('Wir klären Ziel und Umfang.', 'We clarify goals and scope.'), icon: 'chatbot' },
+        { title: t('Paket oder Angebot', 'Package or quote'), text: t('Der Preis steht vorher fest.', 'The price is fixed up front.'), icon: 'payment' },
+        { title: t('Umsetzung', 'Build'), text: t('Mit regelmäßigen Zwischenständen.', 'With regular previews.'), icon: 'code' },
+        { title: t('Start und Betreuung', 'Launch and care'), text: t('Live gehen, auf Wunsch mit Wartung.', 'Go live, with maintenance if you like.'), icon: 'launch' },
+      ]),
+      buttons([[t('Ablauf im Detail', 'The process in detail'), page('how-it-works'), 'secondary']]),
+    ],
+  )
+}
+
+/**
+ * Home: who we build for, as a highlighted list from the café to the mid-sized company, each row
+ * linking to its service. Also written to existing databases by the
+ * 20261219_020000_home_audience_list migration.
+ */
+export function audienceSection(locale: Locale, serviceId: (slug: string) => number | undefined) {
+  const t = pick(locale)
+  return fullWidth(
+    {
+      eyebrow: t('Für wen', 'Who we help'),
+      title: t('Für wen wir bauen', 'Who we build for'),
+      subtitle: t('Vom Café um die Ecke bis zum Mittelständler.', 'From the café round the corner to the mid-sized company.'),
+    },
+    [
+      whoWeHelpList([
+        {
+          title: t('Restaurants & Cafés', 'Restaurants & cafés'),
+          solution: t('Ein KI-Assistent nimmt Anrufe an und **bucht Reservierungen**.', 'An AI assistant answers calls and **takes bookings**.'),
+          icon: 'restaurant',
+          serviceId: serviceId('ki-telefon-und-chat-assistenten'),
+        },
+        {
+          title: t('Läden & Onlineshops', 'Shops & online stores'),
+          solution: t('Ein Onlineshop, der **bei Google gefunden** wird – mit Abholung im Laden.', 'An online store **people find on Google**, with in-store pickup.'),
+          icon: 'shop',
+          serviceId: serviceId('online-shop'),
+        },
+        {
+          title: t('Selbstständige', 'Freelancers'),
+          solution: t('Automatisierungen erledigen **Angebote, Rechnungen und E-Mails**.', 'Automations handle **quotes, invoices and emails**.'),
+          icon: 'people',
+          serviceId: serviceId('ki-automatisierung'),
+        },
+        {
+          title: t('Handwerk', 'Trades'),
+          solution: t('Eine App, in der **alle Aufträge und Termine** an einem Ort sind.', 'An app that keeps **every job and appointment** in one place.'),
+          icon: 'tools',
+          serviceId: serviceId('software-und-apps'),
+        },
+        {
+          title: t('Mittelständische Unternehmen', 'Mid-sized companies'),
+          solution: t('Unternehmenswebsites, Kundenportale und **Software, die mitwächst**.', 'Company websites, customer portals and **software that grows with you**.'),
+          icon: 'briefcase',
+          serviceId: serviceId('software-und-apps'),
+        },
+      ]),
+    ],
+  )
+}
+
 export function pageData(locale: Locale, services: ServiceRef[] = []): Record<string, Record<string, unknown>> {
   const t = pick(locale)
   const serviceId = (slug: string) => services.find((entry) => entry.slug === slug)?.id
@@ -264,41 +415,8 @@ export function pageData(locale: Locale, services: ServiceRef[] = []): Record<st
         action(t('Kontakt', 'Contact'), page('contact'), 'secondary'),
       ],
       sections: [
-        fullWidth(
-          {
-            eyebrow: t('Warum Rheino', 'Why Rheino'),
-            title: t('Warum mit uns arbeiten', 'Why work with us'),
-            subtitle: t(
-              'Ein kleines Studio mit festen Preisen, klarer Sprache und Servern in Deutschland.',
-              'A small studio with fixed prices, plain language and servers in Germany.',
-            ),
-            tone: 'surface',
-            headingPosition: 'beside',
-          },
-          [
-            cards([
-              [t('Feste Preise', 'Fixed prices'), t('Sie wissen vorher, was es kostet.', 'You know the cost before we start.'), 'payment', t('Festpreis pro Paket', 'Fixed price per package')],
-              [t('Für kleine Unternehmen', 'Built for small businesses'), t('Lösungen in einer Größe, die zu Ihnen passt.', 'Solutions sized to fit your business.'), 'shop', t('Läden · Restaurants · Selbstständige', 'Shops · restaurants · freelancers')],
-              [t('Daten in Deutschland', 'Data in Germany'), t('Hosting in Deutschland, datensparsam umgesetzt.', 'Hosted in Germany, built with privacy in mind.'), 'shield', t('Server bei Hetzner in Deutschland', 'Hetzner servers in Germany')],
-            ]),
-          ],
-        ),
-        fullWidth(
-          {
-            eyebrow: t('Ablauf', 'Process'),
-            title: t('So arbeiten wir', 'How we work'),
-            subtitle: t('Vom ersten Gespräch bis nach dem Start – in vier klaren Schritten.', 'From the first conversation to after launch, in four clear steps.'),
-          },
-          [
-            steps([
-              [t('Gespräch', 'Conversation'), t('Sie beschreiben Ihr Vorhaben, wir klären Ziele und Umfang.', 'You describe your project; we clarify goals and scope.'), 'chatbot', ['googlemeet', 'whatsapp']],
-              [t('Paket oder Angebot', 'Package or quote'), t('Sie bestellen ein Paket oder erhalten ein Angebot zum Festpreis.', 'You order a package or receive a fixed-price quote.'), 'payment', ['stripe']],
-              [t('Umsetzung', 'Delivery'), t('Wir setzen um und zeigen Ihnen regelmäßig Zwischenstände.', 'We build it and show you regular previews.'), 'code', ['nextdotjs', 'payloadcms', 'n8n']],
-              [t('Start und Betreuung', 'Launch and care'), t('Gemeinsamer Test, dann live. Auf Wunsch übernehmen wir die Wartung.', 'We test together, then go live. If you like, we handle maintenance.'), 'launch', ['hetzner']],
-            ]),
-            buttons([[t('Ablauf im Detail', 'The process in detail'), page('how-it-works'), 'secondary']]),
-          ],
-        ),
+        whyRheinoSection(locale),
+        processSection(locale),
         fullWidth(
           {
             eyebrow: t('Kundenstimmen', 'Testimonials'),
@@ -326,45 +444,7 @@ export function pageData(locale: Locale, services: ServiceRef[] = []): Record<st
             ]),
           ],
         ),
-        fullWidth(
-          {
-            eyebrow: t('Für wen', 'Who we help'),
-            title: t('Was wir für Unternehmen wie Ihres bauen', 'What we build for businesses like yours'),
-            subtitle: t('Typische Aufgaben aus dem Alltag – und wie wir sie lösen.', 'Everyday problems, and how we solve them.'),
-          },
-          [
-            whoWeHelp([
-              [
-                t('Restaurants', 'Restaurants'),
-                t('Das Telefon klingelt im Service, Reservierungen gehen verloren.', 'The phone rings during service and bookings get lost.'),
-                t('Ein KI-Assistent beantwortet Fragen und nimmt Reservierungen an – rund um die Uhr.', 'An AI assistant answers questions and takes bookings, day and night.'),
-                'restaurant',
-                serviceId('ki-telefon-und-chat-assistenten'),
-              ],
-              [
-                t('Läden', 'Shops'),
-                t('Kundinnen und Kunden finden Sie online nicht.', "Customers can't find you online."),
-                t('Eine schnelle Website mit Öffnungszeiten und lokaler Suchmaschinenoptimierung.', 'A fast website with opening hours and local search optimisation.'),
-                'shop',
-                serviceId('websites'),
-              ],
-              [
-                t('Selbstständige', 'Freelancers'),
-                t('Angebote, Rechnungen und E-Mails kosten jeden Abend Zeit.', 'Quotes, invoices and emails eat your evenings.'),
-                t('Automatisierungen erledigen wiederkehrende Aufgaben im Hintergrund.', 'Automations handle the repetitive work in the background.'),
-                'briefcase',
-                serviceId('ki-automatisierung'),
-              ],
-              [
-                t('Handwerk', 'Trades'),
-                t('Aufträge und Termine stehen auf Zetteln und in Chats.', 'Jobs and appointments live on paper and in chats.'),
-                t('Eine einfache App, in der alle Aufträge an einem Ort sind.', 'A simple app that keeps every job in one place.'),
-                'tools',
-                serviceId('software-und-apps'),
-              ],
-            ]),
-          ],
-        ),
+        audienceSection(locale, serviceId),
         contactCta(locale),
       ],
     },
@@ -657,6 +737,14 @@ export function pageData(locale: Locale, services: ServiceRef[] = []): Record<st
     about: aboutData(locale),
     'how-it-works': howItWorksData(locale),
     faq: faqData(locale),
+    'guides-overview': {
+      eyebrow: t('Wissen', 'Knowledge'),
+      title: t('Ratgeber', 'Guides'),
+      subtitle: t(
+        'Praktische Ratgeber zu Automatisierung, E-Rechnung und KI für kleine Unternehmen.',
+        'Practical guides on automation, e-invoicing and AI for small businesses.',
+      ),
+    },
     contact: {
       eyebrow: t('Kontakt', 'Contact'),
       title: t('Sprechen wir über Ihr Projekt', "Let's talk about your project"),
@@ -674,7 +762,7 @@ export function pageData(locale: Locale, services: ServiceRef[] = []): Record<st
                 [t('Wir melden uns', 'We get back to you'), t('Mit Rückfragen oder einem Terminvorschlag.', 'With questions or a suggested call.')],
                 [t('Sie erhalten ein Angebot', 'You receive a quote'), t('Mit festem Umfang und Preis.', 'With a fixed scope and price.')],
               ],
-              true,
+              { numbered: true },
             ),
           ],
         ),

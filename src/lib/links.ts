@@ -1,3 +1,4 @@
+import { internalPath } from '@/i18n/paths'
 import { localizedPath } from '@/i18n/routing'
 
 import { servicePath, websitePage } from './pages'
@@ -57,7 +58,10 @@ export function resolveLink(link: StoredLink | null | undefined): ResolvedLink |
   return null
 }
 
-/** Links inside rich text: local paths get the language prefix (none for German); mailto, tel and http(s) stay as they are. */
+/**
+ * Links inside rich text: local paths become public paths (German segments translated, /en for
+ * English, see `localizedPath`); mailto, tel and http(s) stay as they are.
+ */
 export function richTextHref(value: unknown, locale: string): string | null {
   if (typeof value !== 'string') return null
   const trimmed = value.trim()
@@ -66,4 +70,17 @@ export function richTextHref(value: unknown, locale: string): string | null {
   const local = internalHref(trimmed.startsWith('/') ? trimmed : null)
   if (local) return localizedPath(locale, local)
   return externalHref(trimmed)
+}
+
+/**
+ * The slug of the service a rich-text link points at: its page, order or quote form, by the
+ * internal path (/services/<slug>) or the German public one (/leistungen/<slug>). English public
+ * paths (/en/...) are not valid rich-text links (see `internalHref`), so they never match.
+ */
+export function serviceLinkSlug(url: unknown): string | undefined {
+  const href = internalHref(url)
+  if (!href) return undefined
+  return internalPath(href).match(
+    /^\/services\/([a-z0-9-]+)(?:\/(?:order|quote))?\/?(?:[?#]|$)/,
+  )?.[1]
 }

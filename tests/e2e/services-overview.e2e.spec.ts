@@ -26,7 +26,10 @@ test('the shared Service cards block displays live prices only when enabled', as
     })
     await shop.settings({ orderingEnabled: true, vatRate: '19' })
     await page.goto(`/en/services/${host.slug}`)
-    const [plain, priced] = await page.locator('[data-service-cards]').all()
+    const cards = page.locator('[data-service-cards]')
+    await expect(cards).toHaveCount(2)
+    const plain = cards.nth(0)
+    const priced = cards.nth(1)
     await expect(plain.locator('[data-service-package]')).toHaveCount(0)
     await expect(priced.locator('[data-service-package="order"]')).toContainText('from €200')
     await expect(priced.locator('[data-service-package="order"]')).toContainText('plus 19% VAT')
@@ -47,6 +50,16 @@ test('the shared Service cards block displays live prices only when enabled', as
     await expect(
       priced.getByRole('link', { name: 'Request a quote · Live package test' }),
     ).toHaveAttribute('href', `/en/services/${target.slug}/quote`)
+
+    await shop.updateService(quote.id, { active: false })
+    await page.reload()
+    await expect(priced.getByRole('link', { name: 'Learn more · Live package test' })).toBeVisible()
+    await expect(priced.getByRole('link', { name: 'Learn more · Quote package test' })).toHaveCount(0)
+    expect((await request.get(`/en/services/${quote.slug}`)).status()).toBe(404)
+
+    await shop.updateService(quote.id, { active: true })
+    await page.reload()
+    await expect(priced.getByRole('link', { name: 'Request a quote · Quote package test' })).toBeVisible()
   } finally {
     await shop.cleanup()
   }

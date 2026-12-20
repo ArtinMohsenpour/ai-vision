@@ -12,6 +12,7 @@ import { ownCustomerRecords } from '@/access/customer-records'
 import { moneyField, readOnlyMoneyField, storedEuroAmount } from '@/fields/money'
 import { lockBill } from '@/lib/shop/bill-lock'
 import { rowLabel } from '@/fields/row-label'
+import { issueInvoices } from '@/lib/invoices/issue'
 import { ADMIN_GROUPS } from '@/lib/cms'
 import {
   billAfterChange,
@@ -80,7 +81,7 @@ export const Bills: CollectionConfig = {
   slug: 'bills',
   labels: { singular: 'Bill', plural: 'Bills' },
   admin: {
-    group: ADMIN_GROUPS.shop,
+    group: ADMIN_GROUPS.sales,
     useAsTitle: 'number',
     defaultColumns: [
       'number',
@@ -117,7 +118,12 @@ export const Bills: CollectionConfig = {
     ],
     beforeValidate: [billBeforeValidate],
     beforeChange: [billBeforeChange],
-    afterChange: [billAfterChange],
+    afterChange: [
+      billAfterChange,
+      // Invoices for payments confirmed or transfers ticked in this change, in its transaction.
+      async ({ doc, previousDoc, req }) =>
+        (await issueInvoices(req, { type: 'bill', doc }, previousDoc)).doc,
+    ],
     beforeDelete: [billBeforeDelete],
   },
   fields: [
@@ -182,6 +188,33 @@ export const Bills: CollectionConfig = {
           access: lockedOnceSent,
           admin: { description: 'Optional context the customer sees above the itemized charges.' },
         },
+        {
+          name: 'servicePeriod',
+          label: 'Service period',
+          type: 'group',
+          access: lockedOnceSent,
+          admin: {
+            description:
+              'Printed on the invoice. Leave empty to use the dates of the lines; without dates the invoice date is the service date.',
+          },
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'from',
+                  type: 'date',
+                  admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'dd.MM.yyyy' } },
+                },
+                {
+                  name: 'until',
+                  type: 'date',
+                  admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'dd.MM.yyyy' } },
+                },
+              ],
+            },
+          ],
+        },
       ],
     },
     {
@@ -234,6 +267,31 @@ export const Bills: CollectionConfig = {
                 { name: 'lineTotal', type: 'number', defaultValue: 0, admin: { hidden: true } },
               ],
             },
+          ],
+        },
+        {
+          name: 'discountCode',
+          label: 'Discount code',
+          type: 'relationship',
+          relationTo: 'discount-codes',
+          index: true,
+          access: { ...lockedOnceSent, read: isAdminField },
+          hooks: onDuplicate(() => null),
+          filterOptions: { active: { equals: true } },
+          admin: {
+            description:
+              'Optional. Takes the code’s percentage off the net total, up to its limit. Checked again when you save and when you send the bill.',
+          },
+        },
+        {
+          name: 'discount',
+          type: 'group',
+          admin: { hidden: true },
+          fields: [
+            { name: 'code', type: 'text' },
+            { name: 'percent', type: 'number' },
+            { name: 'maxAmount', type: 'number' },
+            { name: 'amount', type: 'number', defaultValue: 0 },
           ],
         },
         {
@@ -326,6 +384,28 @@ export const Bills: CollectionConfig = {
               ],
             },
             {
+              type: 'row',
+              fields: [
+                {
+                  name: 'issueInvoice',
+                  label: 'Issue invoice',
+                  type: 'checkbox',
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      'Tick and save when the amount and date are right. The invoice is final; the row is then locked.',
+                  },
+                },
+                {
+                  name: 'invoice',
+                  type: 'relationship',
+                  relationTo: 'invoices',
+                  admin: { readOnly: true, condition: (_, row) => Boolean(row?.invoice) },
+                },
+                { name: 'testMode', type: 'checkbox', admin: { hidden: true } },
+              ],
+            },
+            {
               name: 'note',
               label: 'Internal payment note',
               type: 'text',
@@ -334,6 +414,20 @@ export const Bills: CollectionConfig = {
           ],
         },
       ],
+    },
+    {
+      name: 'invoiceStatus',
+      type: 'ui',
+      admin: { components: { Field: '/components/admin/invoice-status' } },
+    },
+    {
+      name: 'invoices',
+      label: 'Invoices',
+      type: 'join',
+      collection: 'invoices',
+      on: 'bill',
+      access: { read: isAdminField },
+      admin: { allowCreate: false, defaultColumns: ['number', 'kind', 'amount', 'issuedAt'] },
     },
     {
       type: 'collapsible',

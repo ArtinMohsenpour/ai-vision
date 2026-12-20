@@ -5,13 +5,121 @@ import {
   faq,
   fullWidth,
   page,
+  processFlow,
   serviceCards,
-  steps,
   whoWeHelp,
+  whoWeHelpList,
 } from './builders'
 import type { WebsiteLocale } from '../../src/lib/pages'
+import { E_INVOICE_SLUG } from './e-invoice'
 
 type ServiceRef = { id: number; slug: string }
+
+export const invoiceUseCase = (locale: WebsiteLocale, id: number | undefined) => {
+  const t = (de: string, en: string) => (locale === 'de' ? de : en)
+  return [
+    t('Teams mit Rechnungseingang', 'Teams that receive invoices'),
+    t('Lieferanten schicken XML-Dateien, ZUGFeRD-PDFs und Scans. Ihr Team braucht eine lesbare Ansicht und klare Prüfergebnisse.', 'Suppliers send XML files, ZUGFeRD PDFs and scans. Your team needs a readable view and clear validation results.'),
+    t('Eine E-Rechnungsanwendung zeigt die Rechnungsdaten, bündelt Prüfergebnisse und hält die Originaldatei zum Abgleich bereit.', 'An e-invoicing app displays invoice data, collects validation results and keeps the original file available for review.'),
+    'briefcase',
+    id,
+  ] satisfies Parameters<typeof whoWeHelp>[0][number]
+}
+
+export const servicesOverviewDescription = {
+  de: 'Websites, individuelle Software, KI-Assistenten und E-Rechnungen für kleine Unternehmen. Leistungen vergleichen oder ein Angebot bei Rheino anfragen.',
+  en: 'Compare websites, custom software, AI assistants, automation and e-invoicing for small businesses. See package prices or request a quote from Rheino in Cologne.',
+}
+
+/** Short intros for the page heading and the price section (shared with the 20261219_030000 migration). */
+export const servicesOverviewIntro = {
+  de: {
+    subtitle:
+      'Ein Studio aus Köln für Selbstständige, Läden, Gastronomie, Handwerk und den Mittelstand. Umfang, Einstiegspreis und Lieferzeit sehen Sie vor der Bestellung.',
+    prices: 'Die Grundpakete im Vergleich. Den Preis für Ihre Auswahl zeigt der Konfigurator.',
+  },
+  en: {
+    subtitle:
+      'A Cologne studio for freelancers, shops, restaurants, trades and mid-sized companies. See the scope, starting price and delivery time before you order.',
+    prices: 'The base packages side by side. The configurator shows the price for your selection.',
+  },
+}
+
+/** Where to start: a highlighted list, one line per business, each linking to its service. */
+export function startingPointsSection(locale: WebsiteLocale, serviceId: (slug: string) => number | undefined) {
+  const t = (de: string, en: string) => (locale === 'de' ? de : en)
+  return fullWidth(
+    {
+      title: t('Wo Sie anfangen können', 'Where you could start'),
+      subtitle: t('Fünf Beispiele aus dem Alltag.', 'Five everyday examples.'),
+    },
+    [
+      whoWeHelpList([
+        {
+          title: t('Handwerksbetriebe', 'Trades'),
+          solution: t('Ein KI-Telefonassistent nimmt Anliegen und **Rückrufnummer** auf, während Sie arbeiten.', 'An AI phone assistant takes the request and **callback number** while you work.'),
+          icon: 'support',
+          serviceId: serviceId('ki-telefon-und-chat-assistenten'),
+        },
+        {
+          title: t('Restaurants und Cafés', 'Restaurants and cafés'),
+          solution: t('Eine Website fürs Handy mit **Speisekarte, Öffnungszeiten und Anfahrt**.', 'A phone-friendly website with **menu, opening hours and directions**.'),
+          icon: 'restaurant',
+          serviceId: serviceId('websites'),
+        },
+        {
+          title: t('Teams mit Rechnungseingang', 'Teams that receive invoices'),
+          solution: t('E-Rechnungen **lesbar anzeigen und prüfen**, mit der Originaldatei zum Abgleich.', 'E-invoices **shown clearly and validated**, with the original file for review.'),
+          icon: 'mail',
+          serviceId: serviceId(E_INVOICE_SLUG),
+        },
+        {
+          title: t('Selbstständige und kleine Teams', 'Freelancers and small teams'),
+          solution: t('Ein n8n-Ablauf überträgt Anfragen **automatisch** zwischen E-Mail, Tabelle und Kalender.', 'An n8n workflow moves enquiries **automatically** between email, spreadsheet and calendar.'),
+          icon: 'automation',
+          serviceId: serviceId('ki-automatisierung'),
+        },
+        {
+          title: t('Mittelständische Unternehmen', 'Mid-sized companies'),
+          solution: t('Kundenportale und **Web-Apps mit Zugriffsrechten** für Ihr Team.', 'Customer portals and **web apps with user permissions** for your team.'),
+          icon: 'briefcase',
+          serviceId: serviceId('software-und-apps'),
+        },
+      ]),
+    ],
+  )
+}
+
+/** What you know before we start: four short assurances in open columns, no cards. */
+export function assurancesSection(locale: WebsiteLocale) {
+  const t = (de: string, en: string) => (locale === 'de' ? de : en)
+  return fullWidth({ title: t('Was Sie vor dem Start wissen', 'What you’ll know before we start') }, [
+    cards(
+      [
+        [t('Festpreis und Lieferzeit', 'Fixed price and delivery time'), t('Paket, Extras und Werktage sehen Sie vor der Bestellung.', 'You see the package, extras and working days before you order.'), 'payment'],
+        [t('Fürs Handy gebaut', 'Built for phones'), t('Wir testen die wichtigen Abläufe am Handy und am Desktop.', 'We test the key tasks on phones and desktops.'), 'mobile'],
+        [t('Hosting in Deutschland', 'Hosting in Germany'), t('Welche weiteren Dienste beteiligt sind, klären wir vorab.', 'We agree up front which other services are involved.'), 'server'],
+        [t('Wartung nach dem Start', 'Maintenance after launch'), t('Updates und Sicherheitskorrekturen, wenn Sie möchten.', 'Updates and security fixes, if you like.'), 'tools'],
+      ],
+      { style: 'open' },
+    ),
+    buttons([[t('Pakete und Wartung ansehen', 'View packages and maintenance'), page('pricing'), 'secondary']]),
+  ])
+}
+
+/** From brief to handover: the numbered flow, one short line per step. */
+export function handoverSection(locale: WebsiteLocale) {
+  const t = (de: string, en: string) => (locale === 'de' ? de : en)
+  return fullWidth({ title: t('Vom ersten Briefing bis zur Übergabe', 'From brief to handover') }, [
+    processFlow([
+      { title: t('Bedarf beschreiben', 'Describe what you need'), text: t('Sie schildern eine Aufgabe aus Ihrem Alltag.', 'You describe one task from your day.'), icon: 'edit' },
+      { title: t('Umfang festlegen', 'Agree on the scope'), text: t('Paket mit Extras oder Angebot zum Festpreis.', 'A package with extras or a fixed-price quote.'), icon: 'check' },
+      { title: t('Bauen und testen', 'Build and test'), text: t('Sie prüfen das Ergebnis an echten Aufgaben.', 'You try the result on real tasks.'), icon: 'tools' },
+      { title: t('Übergeben und betreuen', 'Hand over and support'), text: t('Verständlich erklärt, Betreuung auf Wunsch.', 'Explained in plain words, support if you like.'), icon: 'launch' },
+    ]),
+    buttons([[t('Mehr zur Zusammenarbeit', 'More about how we work'), page('how-it-works'), 'secondary']]),
+  ])
+}
 
 export function servicesOverviewData(locale: WebsiteLocale, services: ServiceRef[]) {
   const t = (de: string, en: string) => (locale === 'de' ? de : en)
@@ -23,193 +131,26 @@ export function servicesOverviewData(locale: WebsiteLocale, services: ServiceRef
       'Websites, Software und KI für kleine Unternehmen',
       'Websites, software and AI for small businesses',
     ),
-    subtitle: t(
-      'Rheino ist ein Studio aus Köln für Selbstständige, Läden, Gastronomie und Handwerk. Lassen Sie Ihre Website fürs Handy bauen, fangen Sie verpasste Anrufe auf oder automatisieren Sie Arbeitsschritte. Bei unseren Paketen sehen Sie Umfang, Einstiegspreis und geschätzte Lieferzeit vor der Bestellung.',
-      'Rheino is a Cologne studio for freelancers, shops, restaurants and trades. Get a website built for phones, pick up missed calls or automate repetitive work. See what each package includes, its starting price and its estimated delivery time before you order.',
-    ),
+    subtitle: servicesOverviewIntro[locale].subtitle,
     actions: [action(t('Pakete und Preise', 'Packages and pricing'), page('pricing'), 'secondary')],
     seo: {
       title: t(
         'Websites, Software & KI für kleine Unternehmen in Köln | Rheino',
         'Web Design, Software & AI for Small Businesses in Cologne | Rheino',
       ),
-      description: t(
-        'Websites, individuelle Software, KI-Assistenten und SEO für kleine Unternehmen. Leistungen und Festpreise vergleichen oder ein Angebot bei Rheino anfragen.',
-        'Compare websites, custom software, AI assistants, automation and SEO for small businesses. See package prices or request a custom quote from Rheino in Cologne.',
-      ),
+      description: servicesOverviewDescription[locale],
     },
     sections: [
       fullWidth(
         {
           title: t('Leistungen und Einstiegspreise', 'Services and starting prices'),
-          subtitle: t(
-            'Vergleichen Sie die Grundpakete. Die Leistungsseiten erklären den Umfang, der Konfigurator zeigt den Preis und die Lieferzeit für Ihre Auswahl.',
-            'Compare the base packages. The service pages explain what’s included, and the configurator shows the price and delivery estimate for your selection.',
-          ),
+          subtitle: servicesOverviewIntro[locale].prices,
         },
         [serviceCards(true)],
       ),
-      fullWidth(
-        {
-          title: t(
-            'Was möchten Sie in Ihrem Betrieb verbessern?',
-            'What would you like to improve in your business?',
-          ),
-          subtitle: t(
-            'Vier Beispiele für einen passenden Einstieg.',
-            'Four examples of where you could start.',
-          ),
-          tone: 'surface',
-        },
-        [
-          whoWeHelp([
-            [
-              t('Handwerksbetriebe', 'Trades'),
-              t(
-                'Auf der Baustelle können Sie Anrufe nicht immer annehmen.',
-                'You can’t always answer the phone on a job.',
-              ),
-              t(
-                'Ein KI-Telefonassistent nimmt nach Ihren Vorgaben das Anliegen und die Rückrufnummer auf. Ihr Team entscheidet, wen es zuerst zurückruft.',
-                'An AI phone assistant follows your instructions to capture what the caller needs and their callback number. Your team decides who to call back first.',
-              ),
-              'support',
-              serviceId('ki-telefon-und-chat-assistenten'),
-            ],
-            [
-              t('Restaurants und Cafés', 'Restaurants and cafés'),
-              t(
-                'Gäste suchen Speisekarte, Öffnungszeiten und den Weg dorthin oft unterwegs.',
-                'Guests often look for the menu, opening hours and directions while they’re out.',
-              ),
-              t(
-                'Eine fürs Handy gebaute Website bringt diese Infos auf eine Seite. Ein Anruf oder eine Reservierungsanfrage ist von dort schnell erreichbar.',
-                'A phone-friendly website puts that information in one place, with a clear way to call or request a table.',
-              ),
-              'restaurant',
-              serviceId('websites'),
-            ],
-            [
-              t('Läden vor Ort', 'Local shops'),
-              t(
-                'Wer in der Nähe nach Ihren Produkten sucht, soll Standort und Sortiment finden können.',
-                'People searching nearby should be able to find your location and what you sell.',
-              ),
-              t(
-                'Ein SEO-Check zeigt, welche Angaben auf Ihrer Website und in Ihrem Google-Unternehmensprofil fehlen oder voneinander abweichen.',
-                'An SEO check identifies missing or inconsistent information on your website and Google Business Profile.',
-              ),
-              'shop',
-              serviceId('seo-und-ki-suche'),
-            ],
-            [
-              t('Selbstständige und kleine Teams', 'Freelancers and small teams'),
-              t(
-                'Dieselbe Anfrage wird aus der E-Mail in eine Tabelle und dann in den Kalender übertragen.',
-                'The same enquiry gets copied from an email to a spreadsheet and then to a calendar.',
-              ),
-              t(
-                'Ein n8n-Ablauf überträgt die vereinbarten Daten automatisch. Wenn Sie eine eigene Oberfläche mit Zugriffsrechten brauchen, kommt eine Web-App infrage.',
-                'An n8n workflow can pass the agreed details between tools. If you need a dedicated interface with user permissions, a web app may be a better fit.',
-              ),
-              'automation',
-              serviceId('ki-automatisierung'),
-            ],
-          ]),
-        ],
-      ),
-      fullWidth({ title: t('Was Sie vor dem Start wissen', 'What you’ll know before we start') }, [
-        cards([
-          [
-            t('Festpreis und Lieferzeit', 'Fixed price and delivery estimate'),
-            t(
-              'Sie sehen Grundpaket, Extras und geschätzte Werktage vor der Bestellung. Bei individuellen Projekten halten wir Umfang und Preis im Angebot fest.',
-              'You see the base package, extras and estimated working days before ordering. For custom projects, we put the scope and price in your quote.',
-            ),
-            'payment',
-          ],
-          [
-            t('Für die Nutzung am Handy', 'Built to use on a phone'),
-            t(
-              'Bei Websites und Web-Apps prüfen wir die vereinbarten Abläufe am Handy und am Desktop. Menüs, Formulare und wichtige Aktionen sollen auf beiden leicht bedienbar sein.',
-              'For websites and web apps, we test the agreed tasks on phones and desktops, including menus, forms and the actions your customers use most.',
-            ),
-            'mobile',
-          ],
-          [
-            t('Hosting in Deutschland', 'Hosting in Germany'),
-            t(
-              'Für von uns gehostete Websites ist ein Betrieb in Deutschland möglich. Welche externen Dienste etwa bei Telefonie oder KI beteiligt sind, klären wir vor dem Start.',
-              'We can host websites we manage in Germany. For phone or AI integrations, we agree which third-party providers are involved before we start.',
-            ),
-            'server',
-          ],
-          [
-            t('Wartung nach dem Start', 'Maintenance after launch'),
-            t(
-              'Auf Wunsch kümmern wir uns auch nach der Übergabe um Updates und Sicherheitskorrekturen. Welche Änderungen und Extras der Wartungsplan umfasst, steht beim jeweiligen Angebot.',
-              'Optional maintenance can cover updates and security fixes after handover. The relevant offer explains which changes and add-ons the plan covers.',
-            ),
-            'tools',
-          ],
-        ]),
-        buttons([
-          [
-            t('Pakete und Wartung ansehen', 'View packages and maintenance'),
-            page('pricing'),
-            'secondary',
-          ],
-        ]),
-      ]),
-      fullWidth(
-        {
-          title: t('Vom ersten Briefing bis zur Übergabe', 'From brief to handover'),
-          tone: 'surface',
-        },
-        [
-          steps([
-            [
-              t('Bedarf beschreiben', 'Describe what you need'),
-              t(
-                'Schildern Sie eine Aufgabe: etwa wie Anfragen heute eingehen oder welche Infos Ihre Gäste suchen.',
-                'Describe one task, such as how enquiries arrive today or what guests need to find.',
-              ),
-              'edit',
-            ],
-            [
-              t('Umfang festlegen', 'Agree on the scope'),
-              t(
-                'Sie wählen ein Paket mit Extras oder erhalten ein Angebot. Wir klären, welche Inhalte, Zugänge und Freigaben wir brauchen.',
-                'Choose a package with any extras or get a quote. We agree what content, access and approvals are needed.',
-              ),
-              'check',
-            ],
-            [
-              t('Bauen und testen', 'Build and test'),
-              t(
-                'Wir setzen die vereinbarten Abläufe um. Sie prüfen das Ergebnis an typischen Aufgaben aus Ihrem Alltag.',
-                'We build the agreed workflows and you try them on tasks from your day-to-day work.',
-              ),
-              'tools',
-            ],
-            [
-              t('Übergeben und betreuen', 'Hand over and support'),
-              t(
-                'Wir erklären in verständlicher Sprache, wie Sie die Lösung benutzen und welche Betreuung Sie bei Bedarf dazubuchen können.',
-                'We explain in plain language how to use what we built and what ongoing support you can add.',
-              ),
-              'launch',
-            ],
-          ]),
-          buttons([
-            [
-              t('Mehr zur Zusammenarbeit', 'More about how we work'),
-              page('how-it-works'),
-              'secondary',
-            ],
-          ]),
-        ],
-      ),
+      startingPointsSection(locale, serviceId),
+      assurancesSection(locale),
+      handoverSection(locale),
       fullWidth({ title: t('Häufige Fragen vor dem Start', 'Questions before you get started') }, [
         faq([
           [

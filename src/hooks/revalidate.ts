@@ -25,7 +25,7 @@ function revalidateWebsite(req: PayloadRequest) {
 
 type Status = { _status?: string | null } | null | undefined
 // Draft saves do not change what visitors see; publishing or unpublishing does.
-const affectsPublicContent = (doc: Status, previousDoc: Status) =>
+export const affectsPublicContent = (doc: Status, previousDoc: Status) =>
   !doc?._status || doc._status === 'published' || previousDoc?._status === 'published'
 
 export const revalidateGlobal: GlobalAfterChangeHook = ({ doc, previousDoc, req }) => {

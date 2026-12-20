@@ -96,7 +96,7 @@ export type ContentItem =
                 )
               | null;
             /**
-             * Optional short proof at the bottom of the card, for example "Servers in Germany".
+             * Optional short proof, for example "Servers in Germany". Standard cards show it at the bottom, highlight cards as a badge at the top.
              */
             tag?: string | null;
             /**
@@ -144,6 +144,10 @@ export type ContentItem =
         | null;
       numbered?: boolean | null;
       /**
+       * Highlight shows larger cards with a filled icon, a bigger title and the tag as a badge at the top. Use it once per page, for your most important points. Open drops the cards: icon, title and one short line in columns divided by thin lines; the tag shows as a small sage label above the title.
+       */
+      cardStyle?: ('standard' | 'highlight' | 'open') | null;
+      /**
        * Process steps in order, shown as a connected timeline.
        */
       steps?:
@@ -154,11 +158,11 @@ export type ContentItem =
              */
             text?: string | null;
             /**
-             * Optional short label next to the step, for example "online".
+             * Optional short label next to the step, for example "online". The numbered flow shows it as a small line under the text.
              */
             note?: string | null;
             /**
-             * Optional. Shown in the step circle, with the step number beside it.
+             * Optional. Shown in the step circle.
              */
             icon?:
               | (
@@ -254,9 +258,9 @@ export type ContentItem =
           }[]
         | null;
       /**
-       * Detailed steps show each step as a card with what the customer does, what we do and what they have afterwards, with a step overview on wide screens.
+       * Detailed steps show each step as a card with what the customer does, what we do and what they have afterwards, with a step overview on wide screens. The numbered flow shows 3–5 steps side by side as large numbers with a title and one short line, joined by a line that draws as visitors scroll; meant for the home page. Keep each step to one sentence.
        */
-      stepsLayout?: ('timeline' | 'detailed') | null;
+      stepsLayout?: ('timeline' | 'detailed' | 'flow') | null;
       /**
        * A row of short values with a label, for example "DE · EN" and "Two languages". Use real facts only.
        */
@@ -329,7 +333,10 @@ export type ContentItem =
                   | 'check'
                 )
               | null;
-            problem: string;
+            /**
+             * Shown on cards only; the highlighted list leaves it out.
+             */
+            problem?: string | null;
             /**
              * Wrap key words in **double asterisks** to show them bold.
              */
@@ -382,6 +389,10 @@ export type ContentItem =
           }[]
         | null;
       /**
+       * The highlighted list shows each business as a large row with one line of what we build and an arrow to its service; no problem text and no logos. Keep "What we build" to one short sentence.
+       */
+      useCasesLayout?: ('cards' | 'list') | null;
+      /**
        * Shows the live base price, included points, delivery time and extras from this service's Ordering tab, with its order button. While online ordering is closed, a contact button replaces it.
        */
       offerService?: (number | null) | Service;
@@ -422,6 +433,7 @@ export type ContentItem =
                       | 'about'
                       | 'how-it-works'
                       | 'faq'
+                      | 'guides-overview'
                       | 'contact'
                       | 'impressum'
                       | 'privacy'
@@ -508,6 +520,7 @@ export type ContentItem =
                     | 'about'
                     | 'how-it-works'
                     | 'faq'
+                    | 'guides-overview'
                     | 'contact'
                     | 'impressum'
                     | 'privacy'
@@ -591,12 +604,20 @@ export interface Config {
   };
   collections: {
     services: Service;
+    guides: Guide;
+    authors: Author;
     media: Media;
     customers: Customer;
-    orders: Order;
+    'customer-messages': CustomerMessage;
     'quote-requests': QuoteRequest;
-    bills: Bill;
     'form-submissions': FormSubmission;
+    'enquiry-drafts': EnquiryDraft;
+    orders: Order;
+    bills: Bill;
+    invoices: Invoice;
+    'discount-codes': DiscountCode;
+    'maintenance-plans': MaintenancePlan;
+    'maintenance-enrollments': MaintenanceEnrollment;
     users: User;
     'stripe-events': StripeEvent;
     'payload-kv': PayloadKv;
@@ -605,18 +626,45 @@ export interface Config {
     'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {
+    customers: {
+      orders: 'orders';
+      quoteRequests: 'quote-requests';
+      maintenanceSubscriptions: 'maintenance-enrollments';
+      directBills: 'bills';
+      invoices: 'invoices';
+      messages: 'customer-messages';
+    };
     'quote-requests': {
+      bills: 'bills';
+      maintenanceOffers: 'maintenance-enrollments';
+    };
+    orders: {
+      invoices: 'invoices';
+    };
+    bills: {
+      invoices: 'invoices';
+    };
+    'discount-codes': {
+      orders: 'orders';
       bills: 'bills';
     };
   };
   collectionsSelect: {
     services: ServicesSelect<false> | ServicesSelect<true>;
+    guides: GuidesSelect<false> | GuidesSelect<true>;
+    authors: AuthorsSelect<false> | AuthorsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     customers: CustomersSelect<false> | CustomersSelect<true>;
-    orders: OrdersSelect<false> | OrdersSelect<true>;
+    'customer-messages': CustomerMessagesSelect<false> | CustomerMessagesSelect<true>;
     'quote-requests': QuoteRequestsSelect<false> | QuoteRequestsSelect<true>;
-    bills: BillsSelect<false> | BillsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
+    'enquiry-drafts': EnquiryDraftsSelect<false> | EnquiryDraftsSelect<true>;
+    orders: OrdersSelect<false> | OrdersSelect<true>;
+    bills: BillsSelect<false> | BillsSelect<true>;
+    invoices: InvoicesSelect<false> | InvoicesSelect<true>;
+    'discount-codes': DiscountCodesSelect<false> | DiscountCodesSelect<true>;
+    'maintenance-plans': MaintenancePlansSelect<false> | MaintenancePlansSelect<true>;
+    'maintenance-enrollments': MaintenanceEnrollmentsSelect<false> | MaintenanceEnrollmentsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'stripe-events': StripeEventsSelect<false> | StripeEventsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -635,6 +683,7 @@ export interface Config {
     about: About;
     'how-it-works': HowItWork;
     faq: Faq;
+    'guides-overview': GuidesOverview;
     contact: Contact;
     impressum: Impressum;
     privacy: Privacy;
@@ -650,6 +699,7 @@ export interface Config {
     about: AboutSelect<false> | AboutSelect<true>;
     'how-it-works': HowItWorksSelect<false> | HowItWorksSelect<true>;
     faq: FaqSelect<false> | FaqSelect<true>;
+    'guides-overview': GuidesOverviewSelect<false> | GuidesOverviewSelect<true>;
     contact: ContactSelect<false> | ContactSelect<true>;
     impressum: ImpressumSelect<false> | ImpressumSelect<true>;
     privacy: PrivacySelect<false> | PrivacySelect<true>;
@@ -723,7 +773,7 @@ export interface FullWidthSection {
   blockType: 'fullWidth';
 }
 /**
- * Public website images (PNG, JPEG, WebP or SVG) and short videos (MP4 or WebM) for the order page previews. Photos are converted to WebP and resized automatically; videos are stored as uploaded, so keep them short and small. Never upload private documents here.
+ * Public website images (PNG, JPEG, WebP or SVG) and videos (MP4 or WebM) for portfolio projects and order previews. Images are resized automatically. Videos are stored as uploaded.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
@@ -773,7 +823,7 @@ export interface Media {
   };
 }
 /**
- * Each service has its own page at /services/<slug> and appears in service cards. Save a draft while editing, then publish. Switch the language at the top.
+ * Active, published services appear on the website. Changes save as a draft by themselves and show in Live Preview; publish to make them live. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "services".
@@ -781,9 +831,13 @@ export interface Media {
 export interface Service {
   id: number;
   /**
-   * Shared by both languages: /services/<slug> and /en/services/<slug>. Avoid changing it after publishing.
+   * Shared by both languages: /leistungen/<slug> (German) and /en/services/<slug> (English). Avoid changing it after publishing.
    */
   slug: string;
+  /**
+   * Turn off and publish to hide this service in both languages and pause new orders and quote requests.
+   */
+  active?: boolean | null;
   /**
    * Lower numbers appear first.
    */
@@ -853,7 +907,7 @@ export interface Service {
      */
     maintenancePrice?: number | null;
     /**
-     * Optional. Covers every extra. Empty = no Plus plan for this service.
+     * Enter 200 to offer Plus. New project offers use €200 net and cover every extra. Leave empty to hide Plus.
      */
     maintenancePlusPrice?: number | null;
     /**
@@ -870,6 +924,10 @@ export interface Service {
            */
           question: string;
           active?: boolean | null;
+          /**
+           * Monthly answers use automatic billing after launch. Annual answers are billed manually. Enter prices on the answers below.
+           */
+          isHosting?: boolean | null;
           /**
            * Optional line under the question.
            */
@@ -1015,6 +1073,131 @@ export interface ThreeColumnSection {
   blockType: 'threeColumns';
 }
 /**
+ * Published guides appear on the website. Publish changes to make them live. Switch the language at the top.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "guides".
+ */
+export interface Guide {
+  id: number;
+  /**
+   * Shared by both languages: /ratgeber/<slug> and /en/guides/<slug>. Avoid changing it after publishing.
+   */
+  slug: string;
+  /**
+   * Set automatically on first publish. Edit to change the shown date.
+   */
+  publishedAt?: string | null;
+  /**
+   * Set when you have checked the guide is still correct.
+   */
+  reviewedAt?: string | null;
+  title: string;
+  /**
+   * Lead paragraph and card text.
+   */
+  summary: string;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * The service this guide leads to.
+   */
+  service: number | Service;
+  author: number | Author;
+  /**
+   * Optional image on the guide card and page.
+   */
+  cover?: (number | null) | Media;
+  /**
+   * Optional link to a public n8n workflow template.
+   */
+  templateUrl?: string | null;
+  faq?:
+    | {
+        question: string;
+        answer: {
+          root: {
+            type: string;
+            children: {
+              type: any;
+              version: number;
+              [k: string]: unknown;
+            }[];
+            direction: ('ltr' | 'rtl') | null;
+            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            indent: number;
+            version: number;
+          };
+          [k: string]: unknown;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  sources?:
+    | {
+        title: string;
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  seo?: {
+    /**
+     * Optional. Falls back to the page title and the site name.
+     */
+    title?: string | null;
+    /**
+     * Optional search-result text (about 120–160 characters). Falls back to the subtitle.
+     */
+    description?: string | null;
+    image?: (number | null) | Media;
+    noIndex?: boolean | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Authors are named on guides and in their structured data.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authors".
+ */
+export interface Author {
+  id: number;
+  name: string;
+  /**
+   * Used in links to this author. Avoid changing it after publishing.
+   */
+  slug: string;
+  role: string;
+  photo?: (number | null) | Media;
+  bio: string;
+  /**
+   * Public profiles such as LinkedIn or GitHub.
+   */
+  profiles?:
+    | {
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "customers".
  */
@@ -1023,6 +1206,7 @@ export interface Customer {
   firstName: string;
   lastName: string;
   company?: string | null;
+  phone?: string | null;
   address?: {
     street?: string | null;
     postalCode?: string | null;
@@ -1030,14 +1214,64 @@ export interface Customer {
     country?: string | null;
   };
   vatId?: string | null;
-  phone?: string | null;
   /**
    * When the customer confirmed ordering as a business (set by the registration form).
    */
   businessConfirmedAt: string;
-  stripeCustomerId?: string | null;
+  /**
+   * Package orders and their payments.
+   */
+  orders?: {
+    docs?: (number | Order)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Requests from the website, with your reply and the project status.
+   */
+  quoteRequests?: {
+    docs?: (number | QuoteRequest)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Use Add new to assign maintenance. The customer activates it in Payments.
+   */
+  maintenanceSubscriptions?: {
+    docs?: (number | MaintenanceEnrollment)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Payment requests for quoted or extra work. Add a separate one if needed.
+   */
+  directBills?: {
+    docs?: (number | Bill)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Issued automatically for every payment and kept for 8 years.
+   */
+  invoices?: {
+    docs?: (number | Invoice)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  messages?: {
+    docs?: (number | CustomerMessage)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Blocks sign-in and ends every session of this customer.
+   */
   suspended?: boolean | null;
+  /**
+   * Only visible here, never to the customer.
+   */
   adminNotes?: string | null;
+  stripeCustomerId?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -1068,6 +1302,7 @@ export interface Customer {
  */
 export interface Order {
   id: number;
+  projectLabel?: string | null;
   customer: number | Customer;
   /**
    * Update this as work progresses. Customers see the status in their account.
@@ -1081,7 +1316,7 @@ export interface Order {
   balanceDue?: number | null;
   amountRefunded?: number | null;
   /**
-   * After a deposit is paid, select this and save to email the customer a link to pay the balance.
+   * After a deposit is paid, select this and save to show the balance in Open payments and email the customer a payment link.
    */
   balanceRequested?: boolean | null;
   balanceRequestedAt?: string | null;
@@ -1093,6 +1328,12 @@ export interface Order {
         amount?: number | null;
         method: 'bank_transfer' | 'other';
         date: string;
+        /**
+         * Tick and save when the amount and date are right. The invoice is final; the row is then locked.
+         */
+        issueInvoice?: boolean | null;
+        invoice?: (number | null) | Invoice;
+        testMode?: boolean | null;
         note?: string | null;
         id?: string | null;
       }[]
@@ -1122,6 +1363,15 @@ export interface Order {
     total: number;
     depositPercent?: number | null;
     depositNet?: number | null;
+    /**
+     * Taken off the net subtotal before VAT and the deposit. Maintenance and hosting are never discounted.
+     */
+    discount?: {
+      code?: string | null;
+      percent?: number | null;
+      maxAmount?: number | null;
+      amount?: number | null;
+    };
     deliveryDays?: number | null;
     /**
      * Answers to the order questions. One-off prices are part of this order; recurring prices are billed after launch.
@@ -1140,11 +1390,50 @@ export interface Order {
         }[]
       | null;
     /**
+     * Included in the project’s automatic monthly subscription.
+     */
+    hostingMonthly?: number | null;
+    /**
+     * Create a manual payment request under Shop → Bills for each year of service.
+     */
+    hostingYearly?: number | null;
+    /**
+     * Basic monthly price with the selected extras.
+     */
+    maintenanceBasicOffer?: number | null;
+    /**
+     * Plus monthly price for this project.
+     */
+    maintenancePlusOffer?: number | null;
+    /**
      * Chosen at checkout. Billed monthly after launch, not charged with this order.
      */
     maintenancePlan?: ('none' | 'basic' | 'plus') | null;
     maintenanceMonthly?: number | null;
     maintenancePlusHours?: number | null;
+  };
+  discountCode?: (number | null) | DiscountCode;
+  /**
+   * Subscription and latest renewal status synchronized from Stripe.
+   */
+  maintenanceBilling?: {
+    sessionId?: string | null;
+    attempt?: string | null;
+    subscriptionId?: string | null;
+    plan?: ('basic' | 'plus') | null;
+    monthlyNet?: number | null;
+    authorizedAt?: string | null;
+    consentedAt?: string | null;
+    status?: string | null;
+    renewsAt?: string | null;
+    endsAt?: string | null;
+    invoiceStatus?: string | null;
+    invoiceUrl?: string | null;
+  };
+  invoices?: {
+    docs?: (number | Invoice)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
   };
   /**
    * Expand an attempt to see its status, amount and Stripe references.
@@ -1187,53 +1476,52 @@ export interface Order {
   createdAt: string;
 }
 /**
- * Sent by customers from a service’s quote page. Answer here and create a bill from the request.
+ * Created automatically for every payment. Issued invoices are kept unchanged for 8 years and cannot be edited or deleted.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "quote-requests".
+ * via the `definition` "invoices".
  */
-export interface QuoteRequest {
+export interface Invoice {
   id: number;
-  serviceTitle?: string | null;
+  number: string;
+  kind: 'invoice' | 'deposit' | 'final';
   /**
-   * The customer’s own words.
+   * This payment.
    */
-  description: string;
-  answers?:
-    | {
-        questionId?: string | null;
-        question?: string | null;
-        answerId?: string | null;
-        answer?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  serviceSlug?: string | null;
-  /**
-   * Saving publishes your reply in the customer account. A new request or one in review moves to Answered.
-   */
-  reply?: string | null;
-  repliedAt?: string | null;
-  /**
-   * Create a bill here for each instalment or piece of work. Open each bill, choose Sent and save to make it available in the customer account.
-   */
-  bills?: {
-    docs?: (number | Bill)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  /**
-   * Visible only to the admin team.
-   */
-  adminNotes?: string | null;
-  status: 'new' | 'in_review' | 'answered' | 'declined';
-  number?: string | null;
+  amount: number;
+  issuedAt: string;
+  paidAt: string;
+  paymentMethod: 'stripe' | 'bank_transfer' | 'other';
   customer: number | Customer;
-  service?: (number | null) | Service;
+  order?: (number | null) | Order;
+  bill?: (number | null) | Bill;
   /**
-   * The language the customer wrote in.
+   * The payment this invoice is for.
    */
-  locale?: ('de' | 'en') | null;
+  paymentKey: string;
+  locale: 'de' | 'en';
+  /**
+   * Issued while Stripe ran in test mode. Not valid.
+   */
+  testMode?: boolean | null;
+  /**
+   * Everything printed on the invoice, as issued.
+   */
+  data:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  pdf?: {
+    fileName?: string | null;
+    sha256?: string | null;
+    size?: number | null;
+    renderedAt?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -1266,6 +1554,13 @@ export interface Bill {
    */
   description?: string | null;
   /**
+   * Printed on the invoice. Leave empty to use the dates of the lines; without dates the invoice date is the service date.
+   */
+  servicePeriod?: {
+    from?: string | null;
+    until?: string | null;
+  };
+  /**
    * Add a fixed price or hours and an hourly rate. Enter prices in euros before VAT.
    */
   lines: {
@@ -1279,6 +1574,16 @@ export interface Bill {
     lineTotal?: number | null;
     id?: string | null;
   }[];
+  /**
+   * Optional. Takes the code’s percentage off the net total, up to its limit. Checked again when you save and when you send the bill.
+   */
+  discountCode?: (number | null) | DiscountCode;
+  discount?: {
+    code?: string | null;
+    percent?: number | null;
+    maxAmount?: number | null;
+    amount?: number | null;
+  };
   /**
    * Applies to every line on this bill. Sending fixes the rate and amounts.
    */
@@ -1302,10 +1607,21 @@ export interface Bill {
         amount?: number | null;
         method: 'bank_transfer' | 'other';
         date: string;
+        /**
+         * Tick and save when the amount and date are right. The invoice is final; the row is then locked.
+         */
+        issueInvoice?: boolean | null;
+        invoice?: (number | null) | Invoice;
+        testMode?: boolean | null;
         note?: string | null;
         id?: string | null;
       }[]
     | null;
+  invoices?: {
+    docs?: (number | Invoice)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   /**
    * Expand an attempt to see its status, amount and Stripe references.
    */
@@ -1351,6 +1667,258 @@ export interface Bill {
    * Updated by Stripe and recorded payments.
    */
   paymentStatus?: ('unpaid' | 'deposit_paid' | 'paid' | 'refunded' | 'partially_refunded') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Answer quote requests, assign bills and maintenance offers, and track the work as a customer project.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quote-requests".
+ */
+export interface QuoteRequest {
+  id: number;
+  requestLabel?: string | null;
+  serviceTitle?: string | null;
+  /**
+   * The customer’s own words.
+   */
+  description: string;
+  answers?:
+    | {
+        questionId?: string | null;
+        question?: string | null;
+        answerId?: string | null;
+        answer?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  serviceSlug?: string | null;
+  /**
+   * Saving publishes your reply in the customer account. A new request or one in review moves to Answered.
+   */
+  reply?: string | null;
+  repliedAt?: string | null;
+  /**
+   * Choose a work status when the project goes ahead. Saving adds it to the customer’s My Projects page. Quote only keeps it in Requests.
+   */
+  projectStatus: 'quote_only' | 'planned' | 'in_progress' | 'delivered' | 'completed' | 'cancelled';
+  /**
+   * Optional. Shown in My Projects and quote pickers. Defaults to the requested service.
+   */
+  projectName?: string | null;
+  /**
+   * Create a bill here for each instalment or piece of work. Open each bill, choose Sent and save to make it available in the customer account.
+   */
+  bills?: {
+    docs?: (number | Bill)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Create a standalone monthly offer from this request. Sending puts it in the customer’s open payments.
+   */
+  maintenanceOffers?: {
+    docs?: (number | MaintenanceEnrollment)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Visible only to the admin team.
+   */
+  adminNotes?: string | null;
+  status: 'new' | 'in_review' | 'answered' | 'declined';
+  number?: string | null;
+  customer: number | Customer;
+  service?: (number | null) | Service;
+  /**
+   * The language the customer wrote in.
+   */
+  locale?: ('de' | 'en') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Assign an existing package or a custom monthly price to a customer. They accept and start payment from their account.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "maintenance-enrollments".
+ */
+export interface MaintenanceEnrollment {
+  id: number;
+  customer: number | Customer;
+  /**
+   * Optional. Link this offer to a quote request or assign it directly to the customer.
+   */
+  quoteRequest?: (number | null) | QuoteRequest;
+  /**
+   * Sending shows the offer under Open payments and emails the customer. After Checkout starts, the price and offer status are locked.
+   */
+  offerStatus: 'draft' | 'sent' | 'withdrawn';
+  sentAt?: string | null;
+  /**
+   * Optional. The customer can activate this new offer after their previous standalone subscription ends.
+   */
+  replacesSubscription?: (number | null) | MaintenanceEnrollment;
+  /**
+   * Optional. Choose this when replacing maintenance that was activated from a project order.
+   */
+  replacesProject?: (number | null) | Order;
+  /**
+   * Optional. Saving fills in any blank title, description and monthly price from this plan.
+   */
+  plan?: (number | null) | MaintenancePlan;
+  checkoutLocale?: ('de' | 'en') | null;
+  /**
+   * For a custom offer, enter a name such as Website maintenance — example.de.
+   */
+  title?: string | null;
+  /**
+   * Optional scope and details shown in the customer portal and offer email.
+   */
+  description?: string | null;
+  /**
+   * The price the customer will see before approving automatic billing. Leave empty to use the selected package price.
+   */
+  monthlyNet?: number | null;
+  vatRate?: number | null;
+  source?: ('assigned' | 'self') | null;
+  /**
+   * Subscription and latest renewal status synchronized from Stripe.
+   */
+  maintenanceBilling?: {
+    sessionId?: string | null;
+    attempt?: string | null;
+    subscriptionId?: string | null;
+    plan?: ('basic' | 'plus') | null;
+    monthlyNet?: number | null;
+    authorizedAt?: string | null;
+    consentedAt?: string | null;
+    status?: string | null;
+    renewsAt?: string | null;
+    endsAt?: string | null;
+    invoiceStatus?: string | null;
+    invoiceUrl?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Packages customers can subscribe to in Payments. Price changes apply to new subscriptions.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "maintenance-plans".
+ */
+export interface MaintenancePlan {
+  id: number;
+  title: string;
+  description?: string | null;
+  monthlyNet: number;
+  /**
+   * Show this package in the customer Payments page. You can also assign it directly to a customer.
+   */
+  availableOnline?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Percentage discounts (at most 50 %) for online orders and bills. Customers enter a code on the order page; you choose one on a bill. Maintenance plans are never discounted.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "discount-codes".
+ */
+export interface DiscountCode {
+  id: number;
+  /**
+   * What the customer types. Saved in capitals; customers may type any case.
+   */
+  code: string;
+  /**
+   * 1–50 % of the net price.
+   */
+  percent: number;
+  /**
+   * Optional. For example 50 % but at most 300 €. Empty means no limit.
+   */
+  maxDiscount?: number | null;
+  /**
+   * One use: the first paid order or sent bill uses it up. An order holds the code while its payment page is open.
+   */
+  usage: 'single' | 'unlimited';
+  /**
+   * From the start of this day (Berlin time).
+   */
+  startsAt: string;
+  /**
+   * Until the end of this day (Berlin time).
+   */
+  endsAt: string;
+  /**
+   * Who the code is for or where it was published. Only you see it.
+   */
+  note?: string | null;
+  /**
+   * Switch off to stop the code before its end date.
+   */
+  active?: boolean | null;
+  /**
+   * Off, Scheduled, Running, Ended or Used.
+   */
+  status?: string | null;
+  orders?: {
+    docs?: (number | Order)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  bills?: {
+    docs?: (number | Bill)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Updates to one customer, for example about their project. Sending emails the message and shows it in the customer’s account under Messages.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customer-messages".
+ */
+export interface CustomerMessage {
+  id: number;
+  customer: number | Customer;
+  /**
+   * Optional. The order or quote request this update is about.
+   */
+  project?:
+    | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'quote-requests';
+        value: number | QuoteRequest;
+      } | null);
+  /**
+   * The language you write in. The email and its links use it.
+   */
+  locale: 'de' | 'en';
+  subject: string;
+  /**
+   * Plain text. Leave an empty line between paragraphs.
+   */
+  body: string;
+  /**
+   * Optional. A page the customer should look at, for example the new section on their staging or live site.
+   */
+  link?: {
+    url?: string | null;
+    label?: string | null;
+  };
+  status: 'draft' | 'sent';
+  sentAt?: string | null;
+  emailedAt?: string | null;
+  readAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1406,6 +1974,24 @@ export interface FormSubmission {
   status: 'new' | 'sent' | 'external';
   repliedAt?: string | null;
   locale: 'de' | 'en';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "enquiry-drafts".
+ */
+export interface EnquiryDraft {
+  id: number;
+  enquiryCollection: 'form-submissions' | 'quote-requests';
+  enquiryId: number;
+  status: 'pending' | 'ready' | 'failed' | 'capped';
+  failure?: ('unreachable' | 'model' | 'stalled') | null;
+  requestId: string;
+  category?: string | null;
+  urgency?: ('normal' | 'urgent') | null;
+  summary?: string | null;
+  draft?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1478,6 +2064,14 @@ export interface PayloadLockedDocument {
         value: number | Service;
       } | null)
     | ({
+        relationTo: 'guides';
+        value: number | Guide;
+      } | null)
+    | ({
+        relationTo: 'authors';
+        value: number | Author;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -1486,20 +2080,44 @@ export interface PayloadLockedDocument {
         value: number | Customer;
       } | null)
     | ({
-        relationTo: 'orders';
-        value: number | Order;
+        relationTo: 'customer-messages';
+        value: number | CustomerMessage;
       } | null)
     | ({
         relationTo: 'quote-requests';
         value: number | QuoteRequest;
       } | null)
     | ({
+        relationTo: 'form-submissions';
+        value: number | FormSubmission;
+      } | null)
+    | ({
+        relationTo: 'enquiry-drafts';
+        value: number | EnquiryDraft;
+      } | null)
+    | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
+    | ({
         relationTo: 'bills';
         value: number | Bill;
       } | null)
     | ({
-        relationTo: 'form-submissions';
-        value: number | FormSubmission;
+        relationTo: 'invoices';
+        value: number | Invoice;
+      } | null)
+    | ({
+        relationTo: 'discount-codes';
+        value: number | DiscountCode;
+      } | null)
+    | ({
+        relationTo: 'maintenance-plans';
+        value: number | MaintenancePlan;
+      } | null)
+    | ({
+        relationTo: 'maintenance-enrollments';
+        value: number | MaintenanceEnrollment;
       } | null)
     | ({
         relationTo: 'users';
@@ -1567,6 +2185,7 @@ export interface PayloadMigration {
  */
 export interface ServicesSelect<T extends boolean = true> {
   slug?: T;
+  active?: T;
   sortOrder?: T;
   title?: T;
   heroFeatures?:
@@ -1608,6 +2227,7 @@ export interface ServicesSelect<T extends boolean = true> {
           | {
               question?: T;
               active?: T;
+              isHosting?: T;
               help?: T;
               answers?:
                 | T
@@ -1654,6 +2274,66 @@ export interface ServicesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "guides_select".
+ */
+export interface GuidesSelect<T extends boolean = true> {
+  slug?: T;
+  publishedAt?: T;
+  reviewedAt?: T;
+  title?: T;
+  summary?: T;
+  body?: T;
+  service?: T;
+  author?: T;
+  cover?: T;
+  templateUrl?: T;
+  faq?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  sources?:
+    | T
+    | {
+        title?: T;
+        url?: T;
+        id?: T;
+      };
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        noIndex?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authors_select".
+ */
+export interface AuthorsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  role?: T;
+  photo?: T;
+  bio?: T;
+  profiles?:
+    | T
+    | {
+        url?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1715,6 +2395,7 @@ export interface CustomersSelect<T extends boolean = true> {
   firstName?: T;
   lastName?: T;
   company?: T;
+  phone?: T;
   address?:
     | T
     | {
@@ -1724,11 +2405,16 @@ export interface CustomersSelect<T extends boolean = true> {
         country?: T;
       };
   vatId?: T;
-  phone?: T;
   businessConfirmedAt?: T;
-  stripeCustomerId?: T;
+  orders?: T;
+  quoteRequests?: T;
+  maintenanceSubscriptions?: T;
+  directBills?: T;
+  invoices?: T;
+  messages?: T;
   suspended?: T;
   adminNotes?: T;
+  stripeCustomerId?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -1751,9 +2437,112 @@ export interface CustomersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customer-messages_select".
+ */
+export interface CustomerMessagesSelect<T extends boolean = true> {
+  customer?: T;
+  project?: T;
+  locale?: T;
+  subject?: T;
+  body?: T;
+  link?:
+    | T
+    | {
+        url?: T;
+        label?: T;
+      };
+  status?: T;
+  sentAt?: T;
+  emailedAt?: T;
+  readAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quote-requests_select".
+ */
+export interface QuoteRequestsSelect<T extends boolean = true> {
+  requestLabel?: T;
+  serviceTitle?: T;
+  description?: T;
+  answers?:
+    | T
+    | {
+        questionId?: T;
+        question?: T;
+        answerId?: T;
+        answer?: T;
+        id?: T;
+      };
+  serviceSlug?: T;
+  reply?: T;
+  repliedAt?: T;
+  projectStatus?: T;
+  projectName?: T;
+  bills?: T;
+  maintenanceOffers?: T;
+  adminNotes?: T;
+  status?: T;
+  number?: T;
+  customer?: T;
+  service?: T;
+  locale?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "form-submissions_select".
+ */
+export interface FormSubmissionsSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  company?: T;
+  topic?: T;
+  message?: T;
+  replyFrom?: T;
+  replySubject?: T;
+  reply?: T;
+  replyHistory?:
+    | T
+    | {
+        subject?: T;
+        from?: T;
+        sentAt?: T;
+        method?: T;
+        body?: T;
+        id?: T;
+      };
+  status?: T;
+  repliedAt?: T;
+  locale?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "enquiry-drafts_select".
+ */
+export interface EnquiryDraftsSelect<T extends boolean = true> {
+  enquiryCollection?: T;
+  enquiryId?: T;
+  status?: T;
+  failure?: T;
+  requestId?: T;
+  category?: T;
+  urgency?: T;
+  summary?: T;
+  draft?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders_select".
  */
 export interface OrdersSelect<T extends boolean = true> {
+  projectLabel?: T;
   customer?: T;
   status?: T;
   paymentStatus?: T;
@@ -1768,6 +2557,9 @@ export interface OrdersSelect<T extends boolean = true> {
         amount?: T;
         method?: T;
         date?: T;
+        issueInvoice?: T;
+        invoice?: T;
+        testMode?: T;
         note?: T;
         id?: T;
       };
@@ -1795,6 +2587,14 @@ export interface OrdersSelect<T extends boolean = true> {
         total?: T;
         depositPercent?: T;
         depositNet?: T;
+        discount?:
+          | T
+          | {
+              code?: T;
+              percent?: T;
+              maxAmount?: T;
+              amount?: T;
+            };
         deliveryDays?: T;
         answers?:
           | T
@@ -1809,10 +2609,32 @@ export interface OrdersSelect<T extends boolean = true> {
               recurringInterval?: T;
               id?: T;
             };
+        hostingMonthly?: T;
+        hostingYearly?: T;
+        maintenanceBasicOffer?: T;
+        maintenancePlusOffer?: T;
         maintenancePlan?: T;
         maintenanceMonthly?: T;
         maintenancePlusHours?: T;
       };
+  discountCode?: T;
+  maintenanceBilling?:
+    | T
+    | {
+        sessionId?: T;
+        attempt?: T;
+        subscriptionId?: T;
+        plan?: T;
+        monthlyNet?: T;
+        authorizedAt?: T;
+        consentedAt?: T;
+        status?: T;
+        renewsAt?: T;
+        endsAt?: T;
+        invoiceStatus?: T;
+        invoiceUrl?: T;
+      };
+  invoices?: T;
   payments?:
     | T
     | {
@@ -1848,35 +2670,6 @@ export interface OrdersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "quote-requests_select".
- */
-export interface QuoteRequestsSelect<T extends boolean = true> {
-  serviceTitle?: T;
-  description?: T;
-  answers?:
-    | T
-    | {
-        questionId?: T;
-        question?: T;
-        answerId?: T;
-        answer?: T;
-        id?: T;
-      };
-  serviceSlug?: T;
-  reply?: T;
-  repliedAt?: T;
-  bills?: T;
-  adminNotes?: T;
-  status?: T;
-  number?: T;
-  customer?: T;
-  service?: T;
-  locale?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "bills_select".
  */
 export interface BillsSelect<T extends boolean = true> {
@@ -1885,6 +2678,12 @@ export interface BillsSelect<T extends boolean = true> {
   number?: T;
   title?: T;
   description?: T;
+  servicePeriod?:
+    | T
+    | {
+        from?: T;
+        until?: T;
+      };
   lines?:
     | T
     | {
@@ -1897,6 +2696,15 @@ export interface BillsSelect<T extends boolean = true> {
         amount?: T;
         lineTotal?: T;
         id?: T;
+      };
+  discountCode?: T;
+  discount?:
+    | T
+    | {
+        code?: T;
+        percent?: T;
+        maxAmount?: T;
+        amount?: T;
       };
   vatMode?: T;
   subtotal?: T;
@@ -1913,9 +2721,13 @@ export interface BillsSelect<T extends boolean = true> {
         amount?: T;
         method?: T;
         date?: T;
+        issueInvoice?: T;
+        invoice?: T;
+        testMode?: T;
         note?: T;
         id?: T;
       };
+  invoices?: T;
   payments?:
     | T
     | {
@@ -1953,30 +2765,98 @@ export interface BillsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "form-submissions_select".
+ * via the `definition` "invoices_select".
  */
-export interface FormSubmissionsSelect<T extends boolean = true> {
-  name?: T;
-  email?: T;
-  company?: T;
-  topic?: T;
-  message?: T;
-  replyFrom?: T;
-  replySubject?: T;
-  reply?: T;
-  replyHistory?:
+export interface InvoicesSelect<T extends boolean = true> {
+  number?: T;
+  kind?: T;
+  amount?: T;
+  issuedAt?: T;
+  paidAt?: T;
+  paymentMethod?: T;
+  customer?: T;
+  order?: T;
+  bill?: T;
+  paymentKey?: T;
+  locale?: T;
+  testMode?: T;
+  data?: T;
+  pdf?:
     | T
     | {
-        subject?: T;
-        from?: T;
-        sentAt?: T;
-        method?: T;
-        body?: T;
-        id?: T;
+        fileName?: T;
+        sha256?: T;
+        size?: T;
+        renderedAt?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "discount-codes_select".
+ */
+export interface DiscountCodesSelect<T extends boolean = true> {
+  code?: T;
+  percent?: T;
+  maxDiscount?: T;
+  usage?: T;
+  startsAt?: T;
+  endsAt?: T;
+  note?: T;
+  active?: T;
   status?: T;
-  repliedAt?: T;
-  locale?: T;
+  orders?: T;
+  bills?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "maintenance-plans_select".
+ */
+export interface MaintenancePlansSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  monthlyNet?: T;
+  availableOnline?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "maintenance-enrollments_select".
+ */
+export interface MaintenanceEnrollmentsSelect<T extends boolean = true> {
+  customer?: T;
+  quoteRequest?: T;
+  offerStatus?: T;
+  sentAt?: T;
+  replacesSubscription?: T;
+  replacesProject?: T;
+  plan?: T;
+  checkoutLocale?: T;
+  title?: T;
+  description?: T;
+  monthlyNet?: T;
+  vatRate?: T;
+  source?: T;
+  maintenanceBilling?:
+    | T
+    | {
+        sessionId?: T;
+        attempt?: T;
+        subscriptionId?: T;
+        plan?: T;
+        monthlyNet?: T;
+        authorizedAt?: T;
+        consentedAt?: T;
+        status?: T;
+        renewsAt?: T;
+        endsAt?: T;
+        invoiceStatus?: T;
+        invoiceUrl?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2057,7 +2937,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
- * Page at / (German) and /en (English). Save a draft while editing, then publish. Switch the language at the top.
+ * Page at / (German) and /en (English). Changes save as a draft by themselves and show in Live Preview; publish to make them live. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "home".
@@ -2081,6 +2961,7 @@ export interface Home {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2102,6 +2983,53 @@ export interface Home {
    * Add, reorder and reuse layouts. Columns stack in reading order on mobile. Each language has its own sections; English falls back to German until you add English sections.
    */
   sections?: (FullWidthSection | TwoColumnSection | ThreeColumnSection)[] | null;
+  /**
+   * Each project becomes a case study above the footer: the screenshot in a browser frame beside its explanation. Drag rows to change their order. An empty list hides the section. Only show work you may show, and say honestly what your part was.
+   */
+  projects?:
+    | {
+        title: string;
+        category?: string | null;
+        /**
+         * Optional, for example "Live" or "New version in progress".
+         */
+        status?: string | null;
+        /**
+         * A screenshot of the website, about 1600 px wide. The frame shows it from the top at 16:10; visitors can open it in full. It also serves as the poster when a video is attached.
+         */
+        image?: (number | null) | Media;
+        /**
+         * Optional MP4 or WebM screen recording. It plays muted in the browser frame while visible, with a pause button. Opening the project shows it with playback controls.
+         */
+        video?: (number | null) | Media;
+        /**
+         * What we did, worded honestly: for example "Concept, design and development" or "Lead development in the art tempi team".
+         */
+        role?: string | null;
+        /**
+         * Shown beside the screenshot: what the project is and who it is for.
+         */
+        description?: string | null;
+        /**
+         * Up to six short points about what the project does.
+         */
+        features?:
+          | {
+              text: string;
+              id?: string | null;
+            }[]
+          | null;
+        /**
+         * Optional. Separate with commas; shown as small tags.
+         */
+        stack?: string | null;
+        /**
+         * Optional link to the live project. It opens in a new tab.
+         */
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   seo?: {
     /**
      * Optional. Falls back to the page title and the site name.
@@ -2143,6 +3071,7 @@ export interface ServicesOverview {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2177,7 +3106,7 @@ export interface ServicesOverview {
   createdAt?: string | null;
 }
 /**
- * Page at /pricing (German) and /en/pricing (English). Save a draft while editing, then publish. Switch the language at the top.
+ * Page at /preise (German) and /en/pricing (English). Save a draft while editing, then publish. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pricing".
@@ -2201,6 +3130,7 @@ export interface Pricing {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2235,7 +3165,7 @@ export interface Pricing {
   createdAt?: string | null;
 }
 /**
- * Page at /about (German) and /en/about (English). Save a draft while editing, then publish. Switch the language at the top.
+ * Page at /ueber-uns (German) and /en/about (English). Save a draft while editing, then publish. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "about".
@@ -2259,6 +3189,7 @@ export interface About {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2293,7 +3224,7 @@ export interface About {
   createdAt?: string | null;
 }
 /**
- * Page at /how-it-works (German) and /en/how-it-works (English). Save a draft while editing, then publish. Switch the language at the top.
+ * Page at /so-arbeiten-wir (German) and /en/how-it-works (English). Save a draft while editing, then publish. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "how-it-works".
@@ -2317,6 +3248,7 @@ export interface HowItWork {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2375,6 +3307,7 @@ export interface Faq {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2409,7 +3342,66 @@ export interface Faq {
   createdAt?: string | null;
 }
 /**
- * Page at /contact (German) and /en/contact (English). Save a draft while editing, then publish. Switch the language at the top.
+ * Page at /ratgeber (German) and /en/guides (English). Save a draft while editing, then publish. Switch the language at the top.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "guides-overview".
+ */
+export interface GuidesOverview {
+  id: number;
+  eyebrow?: string | null;
+  title?: string | null;
+  subtitle?: string | null;
+  actions?:
+    | {
+        label: string;
+        appearance?: ('primary' | 'secondary') | null;
+        link: {
+          type: 'internal' | 'external';
+          page?:
+            | (
+                | 'home'
+                | 'services-overview'
+                | 'pricing'
+                | 'about'
+                | 'how-it-works'
+                | 'faq'
+                | 'guides-overview'
+                | 'contact'
+                | 'impressum'
+                | 'privacy'
+                | 'terms'
+              )
+            | null;
+          service?: (number | null) | Service;
+          url?: string | null;
+          newTab?: boolean | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Add, reorder and reuse layouts. Columns stack in reading order on mobile. Each language has its own sections; English falls back to German until you add English sections.
+   */
+  sections?: (FullWidthSection | TwoColumnSection | ThreeColumnSection)[] | null;
+  seo?: {
+    /**
+     * Optional. Falls back to the page title and the site name.
+     */
+    title?: string | null;
+    /**
+     * Optional search-result text (about 120–160 characters). Falls back to the subtitle.
+     */
+    description?: string | null;
+    image?: (number | null) | Media;
+    noIndex?: boolean | null;
+  };
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Page at /kontakt (German) and /en/contact (English). Save a draft while editing, then publish. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "contact".
@@ -2433,6 +3425,7 @@ export interface Contact {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2491,6 +3484,7 @@ export interface Impressum {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2525,7 +3519,7 @@ export interface Impressum {
   createdAt?: string | null;
 }
 /**
- * Page at /privacy (German) and /en/privacy (English). Save a draft while editing, then publish. Switch the language at the top.
+ * Page at /datenschutz (German) and /en/privacy (English). Save a draft while editing, then publish. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "privacy".
@@ -2549,6 +3543,7 @@ export interface Privacy {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2583,7 +3578,7 @@ export interface Privacy {
   createdAt?: string | null;
 }
 /**
- * Page at /terms (German) and /en/terms (English). Save a draft while editing, then publish. Switch the language at the top.
+ * Page at /agb (German) and /en/terms (English). Save a draft while editing, then publish. Switch the language at the top.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "terms".
@@ -2607,6 +3602,7 @@ export interface Term {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2667,6 +3663,7 @@ export interface Navbar {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2691,6 +3688,7 @@ export interface Navbar {
                       | 'about'
                       | 'how-it-works'
                       | 'faq'
+                      | 'guides-overview'
                       | 'contact'
                       | 'impressum'
                       | 'privacy'
@@ -2760,6 +3758,7 @@ export interface Footer {
                       | 'about'
                       | 'how-it-works'
                       | 'faq'
+                      | 'guides-overview'
                       | 'contact'
                       | 'impressum'
                       | 'privacy'
@@ -2806,6 +3805,7 @@ export interface Footer {
                 | 'about'
                 | 'how-it-works'
                 | 'faq'
+                | 'guides-overview'
                 | 'contact'
                 | 'impressum'
                 | 'privacy'
@@ -2847,6 +3847,47 @@ export interface ShopSetting {
    * Where new paid orders are announced.
    */
   orderNotificationEmail?: string | null;
+  /**
+   * Printed on every invoice. Invoices are created only when the required details are filled in. Never shown on the website.
+   */
+  invoice?: {
+    /**
+     * For example "Rheino – Inhaber Max Mustermann".
+     */
+    legalName?: string | null;
+    street?: string | null;
+    postalCode?: string | null;
+    city?: string | null;
+    country?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    website?: string | null;
+    taxNumber?: string | null;
+    vatId?: string | null;
+    /**
+     * On: invoices say that no VAT is charged. An invoice whose VAT does not match this setting is not created.
+     */
+    smallBusiness?: boolean | null;
+    bankName?: string | null;
+    iban?: string | null;
+    bic?: string | null;
+    /**
+     * Invoice numbers look like RE-2026-0001.
+     */
+    numberPrefix?: string | null;
+    /**
+     * Only for the very first real invoice, e.g. to continue from your previous tool. Later years start at 1.
+     */
+    firstNumber?: number | null;
+    /**
+     * Optional, e.g. "Vielen Dank für Ihr Vertrauen."
+     */
+    footerNote?: string | null;
+    /**
+     * Set when the required details were first complete. Older payments are never invoiced afterwards.
+     */
+    invoicingSince?: string | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2876,6 +3917,26 @@ export interface HomeSelect<T extends boolean = true> {
       };
   heroArtwork?: T;
   sections?: T | {};
+  projects?:
+    | T
+    | {
+        title?: T;
+        category?: T;
+        status?: T;
+        image?: T;
+        video?: T;
+        role?: T;
+        description?: T;
+        features?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        stack?: T;
+        url?: T;
+        id?: T;
+      };
   seo?:
     | T
     | {
@@ -3046,6 +4107,44 @@ export interface HowItWorksSelect<T extends boolean = true> {
  * via the `definition` "faq_select".
  */
 export interface FaqSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  subtitle?: T;
+  actions?:
+    | T
+    | {
+        label?: T;
+        appearance?: T;
+        link?:
+          | T
+          | {
+              type?: T;
+              page?: T;
+              service?: T;
+              url?: T;
+              newTab?: T;
+            };
+        id?: T;
+      };
+  sections?: T | {};
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        noIndex?: T;
+      };
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "guides-overview_select".
+ */
+export interface GuidesOverviewSelect<T extends boolean = true> {
   eyebrow?: T;
   title?: T;
   subtitle?: T;
@@ -3347,6 +4446,28 @@ export interface ShopSettingsSelect<T extends boolean = true> {
   vatRate?: T;
   priceNote?: T;
   orderNotificationEmail?: T;
+  invoice?:
+    | T
+    | {
+        legalName?: T;
+        street?: T;
+        postalCode?: T;
+        city?: T;
+        country?: T;
+        email?: T;
+        phone?: T;
+        website?: T;
+        taxNumber?: T;
+        vatId?: T;
+        smallBusiness?: T;
+        bankName?: T;
+        iban?: T;
+        bic?: T;
+        numberPrefix?: T;
+        firstNumber?: T;
+        footerNote?: T;
+        invoicingSince?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

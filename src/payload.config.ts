@@ -6,9 +6,17 @@ import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
 import { sectionLayouts } from './blocks/layouts'
+import { Authors } from './collections/Authors'
 import { Bills } from './collections/Bills'
+import { CustomerMessages } from './collections/CustomerMessages'
 import { Customers } from './collections/Customers'
+import { DiscountCodes } from './collections/DiscountCodes'
+import { EnquiryDrafts } from './collections/EnquiryDrafts'
 import { FormSubmissions } from './collections/FormSubmissions'
+import { Guides } from './collections/Guides'
+import { Invoices } from './collections/Invoices'
+import { MaintenanceEnrollments } from './collections/MaintenanceEnrollments'
+import { MaintenancePlans } from './collections/MaintenancePlans'
 import { Media } from './collections/Media'
 import { Orders } from './collections/Orders'
 import { QuoteRequests } from './collections/QuoteRequests'
@@ -34,7 +42,7 @@ export default buildConfig({
     },
   },
   // The order sets the order of the sidebar groups (see ADMIN_GROUPS in src/lib/cms.ts).
-  collections: [Services, Media, Customers, Orders, QuoteRequests, Bills, FormSubmissions, Users, StripeEvents],
+  collections: [Services, Guides, Authors, Media, Customers, CustomerMessages, QuoteRequests, FormSubmissions, EnquiryDrafts, Orders, Bills, Invoices, DiscountCodes, MaintenancePlans, MaintenanceEnrollments, Users, StripeEvents],
   globals: [...PageGlobals, Navbar, Footer, ShopSettings],
   // Section layouts shared by every page (referenced through `blockReferences`).
   blocks: sectionLayouts,

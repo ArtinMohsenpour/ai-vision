@@ -16,6 +16,7 @@ const illustratedServices = new Set([
   'websites',
   'online-shop',
   'seo-und-ki-suche',
+  'e-rechnung-ki',
   'software-und-apps',
 ])
 

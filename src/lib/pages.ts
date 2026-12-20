@@ -12,6 +12,7 @@ export const websitePages = [
   { slug: 'about', path: '/about', de: 'Über uns', en: 'About us' },
   { slug: 'how-it-works', path: '/how-it-works', de: 'So arbeiten wir', en: 'How we work' },
   { slug: 'faq', path: '/faq', de: 'Häufige Fragen', en: 'FAQ' },
+  { slug: 'guides-overview', path: '/guides', de: 'Ratgeber', en: 'Guides' },
   { slug: 'contact', path: '/contact', de: 'Kontakt', en: 'Contact' },
   { slug: 'impressum', path: '/impressum', de: 'Impressum', en: 'Legal notice' },
   { slug: 'privacy', path: '/privacy', de: 'Datenschutz', en: 'Privacy policy' },
@@ -43,20 +44,23 @@ export function quoteSelectionPath(slug: string, answers: Readonly<Record<string
 }
 
 /**
- * The order page with a selection in its query (extras, maintenance plan and answers as
- * "question:answer" pairs), as the page reads it. IDs are validated before they get here.
+ * The order page with a selection in its query (extras, maintenance plan, answers as
+ * "question:answer" pairs and a discount code), as the page reads it. IDs are validated before
+ * they get here.
  */
 export function orderSelectionPath(
   slug: string,
   extraIds: readonly string[],
   maintenance = 'none',
   answers: Readonly<Record<string, string>> = {},
+  discountCode: string | null = null,
 ) {
   const pairs = Object.entries(answers).map(([question, answer]) => `${question}:${answer}`)
   const query = [
     ...(extraIds.length ? [`extras=${extraIds.join(',')}`] : []),
     ...(maintenance !== 'none' ? [`maintenance=${maintenance}`] : []),
     ...(pairs.length ? [`answers=${pairs.join(',')}`] : []),
+    ...(discountCode ? [`code=${encodeURIComponent(discountCode)}`] : []),
   ].join('&')
   return `${orderPath(slug)}${query ? `?${query}` : ''}`
 }

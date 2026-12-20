@@ -58,6 +58,103 @@
     "title": "Software, Websites und KI für Ihr Unternehmen",
     "body": "Hier entsteht unsere Website. Inhalte, Leistungen und Pakete werden im CMS gepflegt."
   },
+  "Portfolio": {
+    "eyebrow": "Unsere Arbeit",
+    "heading": "Ausgewählte <em>Projekte</em>",
+    "intro": "Echte Websites und Plattformen: was sie können, für wen sie gebaut sind und welchen Teil wir beigetragen haben.",
+    "count": "{count, plural, one {Projekt} other {Projekte}}",
+    "projects": "Projekte im Portfolio",
+    "role": "Unsere Rolle",
+    "features": "Highlights",
+    "stack": "Technik",
+    "visit": "Website ansehen",
+    "newTab": "– {title}, öffnet in einem neuen Tab",
+    "enlarge": "Screenshot von {title} vergrößern",
+    "enlargeHint": "Vergrößern",
+    "screenshot": "Screenshot von {title}",
+    "close": "Schließen",
+    "videoLabel": "Projektvideo für {title}",
+    "videoUnavailable": "Das Projektvideo konnte nicht abgespielt werden.",
+    "pause": "Video anhalten",
+    "play": "Video abspielen"
+  },
+  "MaintenanceBilling": {
+    "offerReview": "Wartungsangebot prüfen",
+    "replacementNote": "Aktivieren Sie dieses Angebot, sobald Ihr bisheriger Wartungsvertrag endet.",
+    "projectOptions": "Wartung für dieses Projekt",
+    "projectPlansLink": "Wartungspreise für meine Projekte ansehen",
+    "withdraw": "Automatischen Start zurückziehen",
+    "yourSubscriptions": "Ihre Abos",
+    "monthlyTotal": "Monatssumme für laufende Verträge: {amount}",
+    "availablePlans": "Verfügbare Wartungspakete",
+    "choosePlan": "Dieses Paket wählen",
+    "subscribe": "Wartung abonnieren",
+    "noPlans": "Derzeit sind keine Wartungspakete verfügbar.",
+    "renewalInvoice": "Wartungsrechnung · {title}",
+    "renewalProjectInvoice": "Abo-Rechnung · {title}",
+    "renewalStatus": {
+      "paid": "Bezahlt",
+      "open": "Offen in Stripe",
+      "void": "Storniert",
+      "uncollectible": "Unbezahlt"
+    },
+    "heading": "Wartungs- und Hosting-Abos",
+    "basic": "Wartung",
+    "plus": "Wartung Plus",
+    "monthly": "{amount} pro Monat",
+    "vat": "Inklusive {rate} % MwSt.",
+    "renews": "Nächste Abrechnung: {date}",
+    "ends": "Endet am {date}",
+    "manage": "Wartung verwalten",
+    "manageSubscription": "Abo verwalten",
+    "activate": "Weiter zu Stripe",
+    "cancel": "Kündigung bestätigen",
+    "portal": "Zahlungsmethoden und Rechnungen",
+    "working": "Bitte warten …",
+    "viewInvoice": "Letzte Stripe-Rechnung anzeigen",
+    "reviewCancellation": "Wartung kündigen",
+    "cancelSubscription": "Abo kündigen",
+    "consent": "Ich stimme zu, dass bis zu meiner Kündigung monatlich automatisch {amount} abgebucht werden. Stripe zeigt mir die erste Zahlung vor der Bestätigung an.",
+    "billingTerms": "Die Wartung beginnt mit der Aktivierung. Die erste Zahlung gilt anteilig für den laufenden Monat. Danach rechnen wir jeweils am Monatsersten ab. Kündigen Sie mindestens 14 Kalendertage vor dem Monatsersten, um die nächste Abbuchung zu vermeiden. Es gilt Berliner Zeit.",
+    "cutoff": "Damit die nächste Abbuchung entfällt, kündigen Sie vor dem {date} um 00:00 Uhr (Berliner Zeit).",
+    "confirmEnd": "Wenn Sie jetzt kündigen, endet Ihr Abo am {date}. Ab diesem Datum endet die automatische Abrechnung.",
+    "returning": "Stripe bestätigt Ihre Aktivierung. Laden Sie die Seite in einem Moment neu, um den aktuellen Status zu sehen.",
+    "status": {
+      "replacementWaiting": "Wartet auf das Ende des bisherigen Vertrags",
+      "authorized": "Start zur Projektübergabe bestätigt",
+      "needs_setup": "Zahlungsmethode bestätigen",
+      "available": "Bereit zur Aktivierung",
+      "waiting": "Nach Lieferung und vollständiger Zahlung verfügbar",
+      "checkout": "Zahlungsvorgang gestartet",
+      "expired": "Zahlungsvorgang abgelaufen",
+      "active": "Aktiv",
+      "ending": "Kündigung vorgemerkt",
+      "canceled": "Beendet",
+      "incomplete": "Zahlung ausstehend",
+      "incomplete_expired": "Aktivierung abgelaufen",
+      "past_due": "Zahlung überfällig",
+      "unpaid": "Unbezahlt",
+      "paused": "Pausiert",
+      "trialing": "Testphase"
+    },
+    "invoice": {
+      "paid": "Letzte Rechnung bezahlt",
+      "failed": "Letzte Zahlung fehlgeschlagen",
+      "processing": "Letzte Zahlung in Bearbeitung",
+      "void": "Letzte Rechnung storniert",
+      "uncollectible": "Letzte Rechnung unbezahlt",
+      "refunded": "Letzte Zahlung erstattet",
+      "partially_refunded": "Letzte Zahlung teilweise erstattet",
+      "disputed": "Letzte Zahlung angefochten"
+    },
+    "errors": {
+      "previousPlanActive": "Ihr bisheriger Wartungsvertrag muss enden, bevor Sie dieses Angebot aktivieren können.",
+      "consent": "Bestätigen Sie die automatische monatliche Zahlung.",
+      "unavailable": "Die Wartungsabrechnung ist derzeit nicht verfügbar. Bitte versuchen Sie es erneut.",
+      "rateLimited": "Zu viele Versuche. Bitte warten Sie und versuchen Sie es erneut.",
+      "cancellationChanged": "Das Kündigungsdatum hat sich geändert. Laden Sie die Seite neu, um das aktuelle Enddatum zu prüfen."
+    }
+  },
   "Navigation": {
     "home": "Zur Startseite",
     "label": "Hauptnavigation",
@@ -67,7 +164,8 @@
     "language": "Sprache",
     "newTab": "öffnet in neuem Tab",
     "login": "Anmelden",
-    "account": "Mein Konto"
+    "account": "Mein Konto",
+    "unreadMessages": "Sie haben ungelesene Nachrichten"
   },
   "Footer": {
     "email": "E-Mail",
@@ -75,6 +173,34 @@
     "social": "Soziale Medien",
     "legal": "Rechtliches",
     "newTab": "öffnet in neuem Tab"
+  },
+  "Chat": {
+    "launcher": "Rheino fragen",
+    "title": "Rheino-Assistent",
+    "identity": "KI-Assistent für die Rheino-Website",
+    "close": "Chat schließen",
+    "conversation": "Chatverlauf",
+    "welcome": "Wie kann ich helfen?",
+    "intro": "Frag mich nach unseren Leistungen, Paketen oder dem Ablauf eines Projekts mit Rheino.",
+    "promptOverview": "Welche Leistungen bietet Rheino an?",
+    "promptService": "Was ist in dieser Leistung enthalten?",
+    "promptQuote": "Wie kann ich ein Angebot anfragen?",
+    "you": "Du",
+    "sources": "Passende Seiten",
+    "input": "Frage stellen",
+    "placeholder": "Nachricht an Rheino …",
+    "keyboardHint": "Enter sendet · Umschalt + Enter für eine neue Zeile",
+    "remaining": "Noch {count, plural, one {# Zeichen} other {# Zeichen}}",
+    "send": "Nachricht senden",
+    "stop": "Antwort stoppen",
+    "searching": "Ich suche auf der Website …",
+    "answerReady": "Die Antwort ist da.",
+    "retry": "Erneut versuchen",
+    "error": "Die Antwort konnte nicht abgeschlossen werden. Versuch es erneut oder kontaktiere Rheino direkt.",
+    "rateLimit": "Der Assistent ist gerade ausgelastet. Versuch es später erneut oder kontaktiere Rheino direkt.",
+    "privacyNote": "Nachrichten können an Google Gemini gesendet werden. Bitte teile hier keine persönlichen oder vertraulichen Daten.",
+    "privacy": "Datenschutz",
+    "contact": "Rheino kontaktieren"
   },
   "Services": {
     "compareServices": "Leistungen vergleichen",
@@ -96,6 +222,7 @@
     "home": "Zur Startseite"
   },
   "CustomerAuth": {
+    "projects": "Meine Projekte",
     "accessNavigation": "Kundenkonto",
     "businessDetails": "Geschäftsdaten",
     "accessDetails": "Zugangsdaten",
@@ -207,9 +334,14 @@
     "ordersTitle": "Ihre Bestellungen",
     "requestsTitle": "Ihre Anfragen",
     "paymentsTitle": "Ihre Zahlungen",
-    "continueOrder": "Melden Sie sich an oder erstellen Sie ein Konto, um Ihre Bestellung abzuschließen. Ihre Auswahl ist gespeichert und Sie kommen direkt dorthin zurück."
+    "continueOrder": "Melden Sie sich an oder erstellen Sie ein Konto, um Ihre Bestellung abzuschließen. Ihre Auswahl ist gespeichert und Sie kommen direkt dorthin zurück.",
+    "invoicesTitle": "Ihre Rechnungen",
+    "messagesTitle": "Nachrichten"
   },
   "CustomerPortal": {
+    "projects": "Meine Projekte",
+    "projectsEmpty": "Ihre Projekte erscheinen hier, sobald eine Auftragszahlung bestätigt oder eine Anfrage als Projekt erfasst wurde.",
+    "projectOrderLink": "Bestelldetails ansehen",
     "title": "Mein Konto",
     "intro": "Verwalten Sie Ihr Profil und Ihre Anmeldeeinstellungen.",
     "verified": "E-Mail bestätigt",
@@ -320,6 +452,7 @@
     },
     "confirming": "Wir bestätigen Ihre Zahlung bei Stripe …",
     "confirmingSlow": "Das kann ein paar Minuten dauern. Wir schicken Ihnen eine E-Mail, sobald es erledigt ist.",
+    "paymentNotCompleted": "Diese Zahlung wurde nicht abgeschlossen. Prüfen Sie den Zahlungsstatus unten, bevor Sie es erneut versuchen.",
     "paymentReceived": "Zahlung erhalten. Vielen Dank!",
     "balanceIntro": "Der Restbetrag ist jetzt fällig. Sie bezahlen sicher über Stripe.",
     "payRemaining": "Restbetrag {amount} bezahlen",
@@ -335,7 +468,13 @@
     "answers": "Ihre Angaben",
     "perMonthPrice": "{price} / Monat",
     "perYearPrice": "{price} / Jahr",
-    "recurringBilled": "Wird nach dem Start abgerechnet, nicht mit dieser Bestellung."
+    "recurringBilled": "Wird nach dem Start abgerechnet, nicht mit dieser Bestellung.",
+    "annualHostingBilled": "Für das Hosting erhalten Sie jedes Jahr eine separate Rechnung.",
+    "discount": "Rabatt {code} (−{percent} %)",
+    "invoices": "Rechnungen",
+    "downloadInvoice": "Rechnung {number} herunterladen",
+    "messages": "Nachrichten",
+    "unreadMessages": "{count, plural, one {# ungelesene Nachricht} other {# ungelesene Nachrichten}}"
   },
   "Shop": {
     "pricingNavigation": "Abschnitte der Preisseite",
@@ -379,7 +518,11 @@
       "rateLimited": "Zu viele Versuche. Versuchen Sie es in ein paar Minuten erneut.",
       "unavailable": "Die Zahlung ist gerade nicht verfügbar. Versuchen Sie es später erneut oder kontaktieren Sie uns.",
       "notFound": "Diese Bestellung wurde nicht gefunden.",
-      "nothingDue": "Für diese Bestellung ist gerade nichts fällig."
+      "nothingDue": "Für diese Bestellung ist gerade nichts fällig.",
+      "discountInvalid": "Diesen Rabattcode gibt es nicht oder er ist nicht mehr aktiv.",
+      "discountNotStarted": "Dieser Rabattcode gilt noch nicht.",
+      "discountExpired": "Dieser Rabattcode ist abgelaufen.",
+      "discountUsed": "Dieser Rabattcode wurde bereits verwendet."
     },
     "signInTitle": "Zum Bestellen anmelden",
     "signInBody": "Ihre Auswahl ist gespeichert. Melden Sie sich an oder erstellen Sie ein kostenloses Geschäftskonto – danach geht es direkt hierher zurück zur Zahlung.",
@@ -415,6 +558,12 @@
     "maintenancePlusText": "Deckt alle Extras ab, mit bis zu {hours, plural, one {# Stunde} other {# Stunden}} Änderungen kostenlos pro Monat. Weitere Änderungen 80 € pro Stunde.",
     "maintenancePlusTextNoHours": "Deckt alle Extras ab. Weitere Änderungen 80 € pro Stunde.",
     "perMonth": "{price} / Monat",
+    "maintenanceAuthorization": "Die Wartung für {amount} pro Monat automatisch starten, sobald mein Projekt geliefert und vollständig bezahlt ist. Ich kann mit 14 Tagen Frist zum Monatswechsel kündigen.",
+    "hostingAuthorization": "Die automatische Zahlung für Hosting und Domain für {amount} pro Monat starten, sobald mein Projekt geliefert und vollständig bezahlt ist. Die erste Abbuchung erfolgt anteilig. Ich kann mit 14 Tagen Frist zum Monatswechsel kündigen.",
+    "combinedAuthorization": "Wartung und Hosting zusammen für {amount} pro Monat automatisch abbuchen, sobald mein Projekt geliefert und vollständig bezahlt ist. Die erste Abbuchung erfolgt anteilig. Ich kann mit 14 Tagen Frist zum Monatswechsel kündigen.",
+    "monthlySubscription": "Monatlicher Gesamtbetrag",
+    "monthlySubscriptionWithVat": "Monatlicher Gesamtbetrag (inkl. MwSt.)",
+    "annualHostingNote": "Für das Hosting erhalten Sie jedes Jahr eine separate Rechnung.",
     "maintenanceSummary": "{plan} ab dem Start",
     "stepProject": "Ihr Projekt",
     "stepProjectIntro": "Ein paar Fragen, damit der Preis zu Ihrer Situation passt.",
@@ -423,9 +572,27 @@
     "answerQuestionsFirst": "Bitte beantworten Sie zuerst die Fragen in Schritt 1.",
     "questionMissing": "Bitte wählen Sie eine Antwort.",
     "afterLaunch": "Nach dem Start",
-    "afterLaunchNote": "Wird nach dem Start abgerechnet, nicht jetzt."
+    "afterLaunchNote": "Wird nach dem Start abgerechnet, nicht jetzt.",
+    "discountTitle": "Rabattcode",
+    "discountPlaceholder": "z. B. SOMMER10",
+    "discountApply": "Einlösen",
+    "discountChecking": "Wird geprüft …",
+    "discountRemove": "Entfernen",
+    "discountLine": "Rabatt {code} (−{percent} %)",
+    "discountNote": "{percent} % auf den einmaligen Preis. Wartung und Hosting sind ausgenommen.",
+    "discountCapNote": "{percent} % auf den einmaligen Preis, höchstens {amount}. Wartung und Hosting sind ausgenommen."
   },
   "QuoteRequests": {
+    "projects": "Projekte aus Anfragen",
+    "viewProjectRequest": "Anfrage und Zahlungen ansehen",
+    "projectWorkStatus": "Projektstatus · {status}",
+    "projectStatus": {
+      "planned": "Geplant",
+      "in_progress": "In Arbeit",
+      "delivered": "Geliefert",
+      "completed": "Abgeschlossen",
+      "cancelled": "Storniert"
+    },
     "title": "Ihre Anfragen",
     "intro": "Verfolgen Sie Ihre Angebotsanfragen und lesen Sie die Antworten von Rheino.",
     "emptyTitle": "Noch keine Anfragen",
@@ -455,11 +622,27 @@
     "openBill": "Ansehen"
   },
   "Bills": {
+    "orderBalance": "Restzahlung · {project}",
+    "orderPayment": "{kind} · {project}",
+    "viewOrderBalance": "Zur Auftragszahlung",
     "title": "Ihre Zahlungen",
-    "intro": "Hier sehen und bezahlen Sie Ihre Zahlungsanforderungen.",
+    "intro": "Sehen Sie Ihre bisherigen Zahlungen ein und begleichen Sie offene Beträge.",
+    "emptyGroups": {
+      "open": "Keine offenen Zahlungen.",
+      "history": "Ihre Zahlungshistorie ist noch leer."
+    },
     "groups": {
       "open": "Offene Zahlungen",
       "history": "Zahlungsverlauf"
+    },
+    "historyFilters": {
+      "year": "Jahr",
+      "month": "Monat",
+      "allYears": "Alle Jahre",
+      "allMonths": "Alle Monate",
+      "apply": "Filter anwenden",
+      "clear": "Filter zurücksetzen",
+      "empty": "Für diesen Zeitraum liegen keine Zahlungen vor."
     },
     "emptyTitle": "Noch keine Zahlungsanforderungen",
     "emptyBody": "Wenn wir Ihnen eine Zahlungsanforderung senden, zum Beispiel nach einem Angebot, finden Sie sie hier.",
@@ -514,7 +697,10 @@
     "errors": {
       "notFound": "Diese Zahlungsanforderung wurde nicht gefunden.",
       "nothingDue": "Für diese Zahlungsanforderung ist gerade nichts fällig."
-    }
+    },
+    "discount": "Rabatt {code} (−{percent} %)",
+    "invoicesTitle": "Rechnungen",
+    "downloadInvoice": "Rechnung {number} herunterladen"
   },
   "Quote": {
     "title": "Angebot anfragen",
@@ -548,6 +734,68 @@
     "stepOf": "Schritt {step} von {total}",
     "stepYourPart": "Ihr Teil",
     "stepOurPart": "Unser Teil",
-    "stepResult": "Sie erhalten"
+    "stepResult": "Sie erhalten",
+    "table": "Tabelle"
+  },
+  "Invoices": {
+    "title": "Rechnungen",
+    "intro": "Für jede Zahlung erhalten Sie eine Rechnung. Hier können Sie alle als PDF herunterladen.",
+    "emptyTitle": "Noch keine Rechnungen",
+    "emptyBody": "Sobald Sie eine Bestellung oder Zahlungsanforderung bezahlt haben, finden Sie die Rechnung hier.",
+    "kind": {
+      "invoice": "Rechnung",
+      "deposit": "Anzahlungsrechnung",
+      "final": "Schlussrechnung"
+    },
+    "issuedOn": "vom {date}",
+    "forOrder": "Bestellung {number}",
+    "forBill": "Zahlungsanforderung {number}",
+    "download": "Rechnung {number} herunterladen",
+    "downloadPdf": "PDF herunterladen",
+    "test": "Test"
+  },
+  "Guides": {
+    "overview": "Ratgeber",
+    "overviewSubtitle": "Praktische Anleitungen zu unseren Leistungen.",
+    "breadcrumb": "Brotkrumen-Navigation",
+    "byAuthor": "Von {name}",
+    "published": "Veröffentlicht am <time>{date}</time>",
+    "updated": "Aktualisiert am <time>{date}</time>",
+    "templateTitle": "Vorlage auf n8n.io",
+    "templateText": "Den Workflow aus diesem Ratgeber können Sie als Vorlage in Ihr n8n übernehmen.",
+    "newTab": "öffnet in neuem Tab",
+    "faqTitle": "Häufige Fragen",
+    "offerTitle": "Lieber umsetzen lassen?",
+    "offerService": "Mehr zu {service}",
+    "sourcesTitle": "Quellen",
+    "authorTitle": "Geschrieben von",
+    "aboutLink": "Mehr über uns",
+    "relatedTitle": "Ratgeber zu dieser Leistung",
+    "otherGuides": "Weitere Ratgeber",
+    "empty": "Noch keine Ratgeber veröffentlicht. Schauen Sie bald wieder vorbei."
+  },
+  "Messages": {
+    "title": "Nachrichten",
+    "intro": "Neuigkeiten von Rheino zu Ihren Projekten. Jede Nachricht erhalten Sie auch per E-Mail.",
+    "emptyTitle": "Noch keine Nachrichten",
+    "emptyBody": "Sobald es Neuigkeiten zu Ihrem Projekt gibt, finden Sie sie hier und in Ihrem Postfach.",
+    "sentOn": "Gesendet am {date}",
+    "viewMessage": "Nachricht öffnen",
+    "unread": "Neu",
+    "read": "Gelesen",
+    "back": "Alle Nachrichten",
+    "project": "Projekt",
+    "orderProject": "Bestellung {number}",
+    "requestProject": "Anfrage {number}",
+    "openLink": "Link öffnen",
+    "newTab": "öffnet in einem neuen Tab",
+    "contactTitle": "Fragen?",
+    "contactBody": "Auf Nachrichten können Sie hier nicht antworten. Schreiben Sie uns gern auf einem dieser Wege:",
+    "contactForm": "Kontaktformular",
+    "email": "E-Mail an {email}",
+    "whatsapp": "WhatsApp"
+  },
+  "Preview": {
+    "banner": "Vorschau – nicht veröffentlicht"
   }
 }

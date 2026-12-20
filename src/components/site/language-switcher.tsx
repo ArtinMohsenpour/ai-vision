@@ -78,7 +78,7 @@ function LanguageLinks({ label, pathname }: { label: string; pathname: string })
         {routing.locales.map((code) => (
           <li key={code} className="relative">
             <Link
-              // Direct URLs (/about, /en/about), so switching never goes through a redirect.
+              // Direct URLs (/ueber-uns, /en/about), so switching never goes through a redirect.
               href={localizedPath(code, pathname)}
               hrefLang={code}
               lang={code}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { resolveLink, richTextHref } from '@/lib/links'
+import { resolveLink, richTextHref, serviceLinkSlug } from '@/lib/links'
 import { mediaPath } from '@/lib/media-url'
 
 describe('CMS links', () => {
@@ -24,10 +24,35 @@ describe('CMS links', () => {
     expect(resolveLink({ type: 'external', url: 'https://user:pass@example.com' })).toBeNull()
   })
 
-  it('prefixes local rich-text links with /en only for English', () => {
+  it('finds the service a rich-text link points at, by its internal or German path', () => {
+    expect(serviceLinkSlug('/services/websites')).toBe('websites')
+    expect(serviceLinkSlug('/leistungen/websites')).toBe('websites')
+    expect(serviceLinkSlug('/leistungen/websites/')).toBe('websites')
+    expect(serviceLinkSlug('/leistungen/websites/order?extras=a')).toBe('websites')
+    expect(serviceLinkSlug('/leistungen/websites/quote#form')).toBe('websites')
+    expect(serviceLinkSlug('/services/websites/order')).toBe('websites')
+    for (const url of [
+      '/leistungen',
+      '/services',
+      '/leistungen/websites/other',
+      '/ueber-uns',
+      '/ratgeber/websites',
+      'https://example.com/leistungen/websites',
+      '/en/services/websites',
+      null,
+    ]) {
+      expect(serviceLinkSlug(url), String(url)).toBeUndefined()
+    }
+  })
+
+  it('prefixes local rich-text links with /en for English and translates them for German', () => {
     expect(richTextHref('/about', 'en')).toBe('/en/about')
     expect(richTextHref('/', 'en')).toBe('/en')
-    expect(richTextHref('/about', 'de')).toBe('/about')
+    expect(richTextHref('/about', 'de')).toBe('/ueber-uns')
+    expect(richTextHref('/services/websites/order?extras=a', 'de')).toBe(
+      '/leistungen/websites/order?extras=a',
+    )
+    expect(richTextHref('/faq', 'de')).toBe('/faq')
     expect(richTextHref('/', 'de')).toBe('/')
     expect(richTextHref('mailto:hello@example.com', 'de')).toBe('mailto:hello@example.com')
     expect(richTextHref('https://example.com', 'de')).toBe('https://example.com/')

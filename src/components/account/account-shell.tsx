@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 
+import { ClientMessages } from '@/i18n/client-messages'
 import { AuthSwitchPart } from './auth-switch'
 import styles from './account.module.css'
 
@@ -18,7 +19,9 @@ export async function AccountShell({
         <div className={styles.surface} />
       </AuthSwitchPart>
       <AuthSwitchPart name="auth-content">
-        <div className={styles.content}>{children}</div>
+        <div className={styles.content}>
+          <ClientMessages namespaces={['CustomerAuth']}>{children}</ClientMessages>
+        </div>
       </AuthSwitchPart>
       <AuthSwitchPart name="auth-landscape">
         {compact ? (

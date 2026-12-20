@@ -20,6 +20,7 @@ export async function Navbar() {
         newTab: t('newTab'),
         login: t('login'),
         account: t('account'),
+        unreadMessages: t('unreadMessages'),
       }}
     />
   )

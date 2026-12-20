@@ -23,7 +23,7 @@ function maintenanceConfig(service: Pick<Service, 'ordering'>): OrderingConfig['
   const hours = ordering?.maintenancePlusHours
   return {
     basic: cents(ordering?.maintenancePrice),
-    plus: cents(ordering?.maintenancePlusPrice),
+    plus: cents(ordering?.maintenancePlusPrice) ? 20_000 : null,
     plusHours: typeof hours === 'number' && hours >= 0 ? hours : null,
   }
 }
@@ -40,6 +40,7 @@ function questionsConfig(service: Pick<Service, 'ordering'>): QuestionConfig[] {
             id: row.id,
             question: row.question,
             active: row.active !== false,
+            ...(row.isHosting ? { isHosting: true } : {}),
             answers: (row.answers ?? []).flatMap((answer) => {
               if (!answer.id || !answer.label) return []
               const recurring = cents(answer.recurringPrice)

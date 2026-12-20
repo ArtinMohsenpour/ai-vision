@@ -40,22 +40,28 @@ export const websiteEditor = lexicalEditor({
 const when = (...types: string[]) => (_: unknown, sibling: Record<string, unknown> | undefined) =>
   types.includes(sibling?.type as string)
 
-/**
- * For a field inside a step: shown when the step's content item uses the detailed layout. The
- * item sits three path segments up (…content, item, 'steps', step, field).
- */
-export const inDetailedSteps: Condition = (data, _sibling, { path }) => {
-  const item = path
-    .slice(0, -3)
-    .reduce<unknown>((value, key) => (value as Record<string | number, unknown> | undefined)?.[key], data)
-  return (item as { stepsLayout?: unknown } | undefined)?.stepsLayout === 'detailed'
-}
+type StepsLayout = 'timeline' | 'detailed' | 'flow'
 
-/** Extra texts of a detailed step: field name, admin label, help text. */
+/**
+ * For a field inside a step: shown when the step's content item uses one of `layouts`. The item
+ * sits three path segments up (…content, item, 'steps', step, field).
+ */
+const inStepsLayout =
+  (...layouts: StepsLayout[]): Condition =>
+  (data, _sibling, { path }) => {
+    const item = path
+      .slice(0, -3)
+      .reduce<unknown>((value, key) => (value as Record<string | number, unknown> | undefined)?.[key], data)
+    const layout = ((item as { stepsLayout?: unknown } | undefined)?.stepsLayout ?? 'timeline') as StepsLayout
+    return layouts.includes(layout)
+  }
+
+
+/** Extra texts of a step: field name, admin label, help text, the layouts that show it. */
 const stepDetails = [
-  ['yourPart', 'Your part', 'What the customer does in this step.'],
-  ['ourPart', 'Our part', 'What we do in this step.'],
-  ['result', 'Result', 'What the customer has after this step.'],
+  ['yourPart', 'Your part', 'What the customer does in this step.', ['detailed']],
+  ['ourPart', 'Our part', 'What we do in this step.', ['detailed']],
+  ['result', 'Result', 'What the customer has after this step.', ['detailed']],
 ] as const
 
 const contentTypes = [
@@ -151,7 +157,8 @@ function contentFields(): Field[] {
           type: 'text',
           maxLength: 40,
           admin: {
-            description: 'Optional short proof at the bottom of the card, for example "Servers in Germany".',
+            description:
+              'Optional short proof, for example "Servers in Germany". Standard cards show it at the bottom, highlight cards as a badge at the top.',
           },
         },
         logosField,
@@ -163,6 +170,22 @@ function contentFields(): Field[] {
       type: 'checkbox',
       defaultValue: false,
       admin: { condition: when('cards') },
+    },
+    {
+      name: 'cardStyle',
+      label: 'Card style',
+      type: 'select',
+      defaultValue: 'standard',
+      options: [
+        { label: 'Standard', value: 'standard' },
+        { label: 'Highlight (key selling points)', value: 'highlight' },
+        { label: 'Open (no cards, columns with thin dividers)', value: 'open' },
+      ],
+      admin: {
+        condition: when('cards'),
+        description:
+          'Highlight shows larger cards with a filled icon, a bigger title and the tag as a badge at the top. Use it once per page, for your most important points. Open drops the cards: icon, title and one short line in columns divided by thin lines; the tag shows as a small sage label above the title.',
+      },
     },
     {
       name: 'steps',
@@ -188,23 +211,27 @@ function contentFields(): Field[] {
           name: 'note',
           type: 'text',
           maxLength: 40,
-          admin: { description: 'Optional short label next to the step, for example "online".' },
+          admin: {
+            description:
+              'Optional short label next to the step, for example "online". The numbered flow shows it as a small line under the text.',
+          },
         },
         {
           name: 'icon',
           type: 'select',
           options: siteIconOptions,
-          admin: { description: 'Optional. Shown in the step circle, with the step number beside it.' },
+          admin: { description: 'Optional. Shown in the step circle.' },
         },
-        logosField,
+        // The numbered flow focuses on the steps themselves, so it shows no logos.
+        { ...logosField, admin: { ...logosField.admin, condition: inStepsLayout('timeline', 'detailed') } },
         ...stepDetails.map(
-          ([name, label, description]): Field => ({
+          ([name, label, description, layouts]): Field => ({
             name,
             label,
             type: 'textarea',
             maxLength: 220,
             admin: {
-              condition: inDetailedSteps,
+              condition: inStepsLayout(...layouts),
               description: `${description} Wrap key words in **double asterisks** to show them bold.`,
             },
           }),
@@ -219,11 +246,12 @@ function contentFields(): Field[] {
       options: [
         { label: 'Connected timeline', value: 'timeline' },
         { label: 'Detailed steps (your part, our part, result)', value: 'detailed' },
+        { label: 'Numbered flow (large numbers, no cards)', value: 'flow' },
       ],
       admin: {
         condition: when('steps'),
         description:
-          'Detailed steps show each step as a card with what the customer does, what we do and what they have afterwards, with a step overview on wide screens.',
+          'Detailed steps show each step as a card with what the customer does, what we do and what they have afterwards, with a step overview on wide screens. The numbered flow shows 3–5 steps side by side as large numbers with a title and one short line, joined by a line that draws as visitors scroll; meant for the home page. Keep each step to one sentence.',
       },
     },
     {
@@ -310,7 +338,13 @@ function contentFields(): Field[] {
             { name: 'icon', type: 'select', options: siteIconOptions, admin: { width: '50%' } },
           ],
         },
-        { name: 'problem', label: 'Typical problem', type: 'textarea', required: true, maxLength: 200 },
+        {
+          name: 'problem',
+          label: 'Typical problem',
+          type: 'textarea',
+          maxLength: 200,
+          admin: { description: 'Shown on cards only; the highlighted list leaves it out.' },
+        },
         {
           name: 'solution',
           label: 'What we build',
@@ -328,6 +362,21 @@ function contentFields(): Field[] {
         },
         logosField,
       ],
+    },
+    {
+      name: 'useCasesLayout',
+      label: 'Show use cases as',
+      type: 'select',
+      defaultValue: 'cards',
+      options: [
+        { label: 'Cards (problem and solution)', value: 'cards' },
+        { label: 'Highlighted list (large names, no cards)', value: 'list' },
+      ],
+      admin: {
+        condition: when('useCases'),
+        description:
+          'The highlighted list shows each business as a large row with one line of what we build and an arrow to its service; no problem text and no logos. Keep "What we build" to one short sentence.',
+      },
     },
     {
       name: 'offerService',

@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 
+import { ClientMessages } from '@/i18n/client-messages'
 import { websitePage, type WebsiteLocale, type WebsitePageSlug } from '@/lib/pages'
 import { loadPage, loadServices, usesServiceCards, type WebsitePage } from '@/lib/website/load'
 import { SITE_NAME, seoMetadata } from '@/lib/website/metadata'
@@ -12,6 +13,7 @@ import { Hero } from './hero'
 import { JsonLd } from './json-ld'
 import { PageBand } from './page-band'
 import { PageHeading } from './page-heading'
+import { ProjectShowcase } from './project-showcase'
 import { Sections } from './sections'
 
 export type PageProps = { params: Promise<{ locale: string }> }
@@ -23,24 +25,32 @@ const BAND_PAGES: ReadonlySet<WebsitePageSlug> = new Set([
   'about',
   'how-it-works',
   'faq',
+  'guides-overview',
   'contact',
 ])
 
 export async function websitePageMetadata(
   slug: WebsitePageSlug,
   { params }: PageProps,
+  /** Title and description while the page is unpublished (pages that render a fallback). */
+  fallback?: { title: string; description?: string },
 ): Promise<Metadata> {
   const locale = (await params).locale as WebsiteLocale
   const page = await loadPage(slug, locale)
   const definition = websitePage(slug)!
-  if (!page && slug !== 'home') return {}
+  if (!page && slug !== 'home' && !fallback) return {}
   const t = await getTranslations({ locale, namespace: 'Meta' })
   return seoMetadata({
     path: definition.path,
     seo: page?.seo,
     fallbackTitle:
-      slug === 'home' ? t('title') : `${page?.title?.trim() || definition[locale]} | ${SITE_NAME}`,
-    fallbackDescription: page?.subtitle || (slug === 'home' ? t('description') : undefined),
+      slug === 'home'
+        ? t('title')
+        : `${page?.title?.trim() || fallback?.title || definition[locale]} | ${SITE_NAME}`,
+    fallbackDescription:
+      page?.subtitle ||
+      (page ? undefined : fallback?.description) ||
+      (slug === 'home' ? t('description') : undefined),
     // Pages without their own sharing image show the Cologne skyline in link previews.
     fallbackImage: { url: '/hero/rhine-services-share.jpg', alt: t('sharingAlt'), width: 1200, height: 630 },
     locale,
@@ -67,9 +77,41 @@ export async function WebsitePageView({
   const publishedPage = await loadPage(slug, locale)
   const page = publishedPage ?? (fallback ? (fallback as WebsitePage) : null)
   if (!page) notFound()
+  return (
+    <WebsitePageContent
+      slug={slug}
+      locale={locale}
+      page={page}
+      isFallback={!publishedPage}
+      afterHeading={afterHeading}
+      headingShortcut={headingShortcut}
+    />
+  )
+}
+
+/**
+ * The body of a fixed page, shared by the public route (published content, cached) and the live
+ * preview route (the admin's draft, src/app/(frontend)/[locale]/preview), so the two cannot drift.
+ */
+export async function WebsitePageContent({
+  slug,
+  locale,
+  page,
+  isFallback = false,
+  afterHeading,
+  headingShortcut,
+}: {
+  slug: WebsitePageSlug
+  locale: WebsiteLocale
+  page: WebsitePage
+  /** True while Home shows its placeholder text (nothing published yet). */
+  isFallback?: boolean
+  afterHeading?: ReactNode
+  headingShortcut?: { href: string; label: string }
+}) {
   const isHome = slug === 'home'
   const services =
-    (isHome && publishedPage) || usesServiceCards(page.sections) ? await loadServices(locale) : []
+    (isHome && !isFallback) || usesServiceCards(page.sections) ? await loadServices(locale) : []
   const sections = <Sections sections={page.sections} locale={locale} services={services} />
   const isFaq = slug === 'faq'
   return (
@@ -85,6 +127,11 @@ export async function WebsitePageView({
             services={services}
           />
           <div className="mx-auto max-w-6xl px-4 sm:px-6">{sections}</div>
+          {page.projects?.length ? (
+            <ClientMessages namespaces={['Portfolio']}>
+              <ProjectShowcase projects={page.projects} locale={locale} />
+            </ClientMessages>
+          ) : null}
         </>
       ) : (
         <>

@@ -2,8 +2,10 @@ import { APIError, type CollectionConfig } from 'payload'
 
 import { isAdmin, isAdminField } from '@/access'
 import { ownCustomerRecords } from '@/access/customer-records'
+import { enquiryDraftField } from '@/fields/enquiry-draft'
 import { rowLabel } from '@/fields/row-label'
 import { ADMIN_GROUPS } from '@/lib/cms'
+import { deleteEnquiryDraft } from '@/lib/enquiry-assistant/rows'
 import { documentNumber } from '@/lib/shop/numbering'
 
 const readOnly = { readOnly: true } as const
@@ -16,11 +18,11 @@ export const QuoteRequests: CollectionConfig = {
   slug: 'quote-requests',
   labels: { singular: 'Quote request', plural: 'Quote requests' },
   admin: {
-    group: ADMIN_GROUPS.shop,
-    useAsTitle: 'number',
-    defaultColumns: ['number', 'customer', 'serviceTitle', 'status', 'createdAt'],
+    group: ADMIN_GROUPS.customers,
+    useAsTitle: 'requestLabel',
+    defaultColumns: ['number', 'customer', 'serviceTitle', 'status', 'projectStatus', 'createdAt'],
     description:
-      'Sent by customers from a service’s quote page. Answer here and create a bill from the request.',
+      'Answer quote requests, assign bills and maintenance offers, and track the work as a customer project.',
   },
   access: {
     read: ownCustomerRecords(),
@@ -30,6 +32,9 @@ export const QuoteRequests: CollectionConfig = {
     delete: isAdmin,
   },
   hooks: {
+    afterDelete: [
+      async ({ id, req }) => deleteEnquiryDraft(req.payload, 'quote-requests', Number(id), req),
+    ],
     // A payment request that was ever sent (cancelled ones too) keeps its request: deleting it
     // would silently unlink the bill. Linked drafts are only unlinked (the column empties itself).
     beforeDelete: [
@@ -55,7 +60,41 @@ export const QuoteRequests: CollectionConfig = {
       },
     ],
     beforeChange: [
-      ({ data, originalDoc }) => {
+      async ({ data, originalDoc, req }) => {
+        const pick = (field: string) => (field in data ? data[field] : originalDoc?.[field])
+        const number = pick('number')
+        const projectName = pick('projectName')?.trim() || null
+        data.projectName = projectName
+        const serviceTitle = pick('serviceTitle')
+        const owner = pick('customer')
+        const customerId = typeof owner === 'object' ? owner?.id : owner
+        const originalOwner = originalDoc?.customer
+        const originalId = typeof originalOwner === 'object' ? originalOwner?.id : originalOwner
+        data.requestLabel = originalDoc?.requestLabel ?? null
+        if (
+          number &&
+          customerId &&
+          (!data.requestLabel ||
+            number !== originalDoc?.number ||
+            projectName !== (originalDoc?.projectName ?? null) ||
+            serviceTitle !== originalDoc?.serviceTitle ||
+            customerId !== originalId)
+        ) {
+          const customer = await req.payload.findByID({
+            collection: 'customers',
+            id: customerId,
+            req,
+            depth: 0,
+            select: { firstName: true, lastName: true },
+          })
+          data.requestLabel = [
+            number,
+            projectName || serviceTitle,
+            [customer.firstName, customer.lastName].filter(Boolean).join(' '),
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        }
         const reply = typeof data.reply === 'string' ? data.reply.trim() : ''
         if (!reply || data.reply === originalDoc?.reply) return data
         const status = data.status ?? originalDoc?.status
@@ -70,7 +109,7 @@ export const QuoteRequests: CollectionConfig = {
       async ({ doc, operation, req }) => {
         if (operation !== 'create' || doc.number) return doc
         const number = documentNumber('A', doc.createdAt, doc.id)
-        await req.payload.update({
+        const updated = await req.payload.update({
           collection: 'quote-requests',
           id: doc.id,
           data: { number },
@@ -78,11 +117,12 @@ export const QuoteRequests: CollectionConfig = {
           context: { shopSystem: true },
           req,
         })
-        return { ...doc, number }
+        return { ...doc, number, requestLabel: updated.requestLabel }
       },
     ],
   },
   fields: [
+    { name: 'requestLabel', type: 'text', admin: { hidden: true }, access: { read: isAdminField } },
     {
       type: 'collapsible',
       label: 'Customer request',
@@ -115,6 +155,7 @@ export const QuoteRequests: CollectionConfig = {
         { name: 'serviceSlug', type: 'text', admin: { hidden: true } },
       ],
     },
+    enquiryDraftField('quote-requests'),
     {
       type: 'collapsible',
       label: 'Your reply',
@@ -138,6 +179,42 @@ export const QuoteRequests: CollectionConfig = {
     },
     {
       type: 'collapsible',
+      label: 'Project tracking',
+      fields: [
+        {
+          name: 'projectStatus',
+          label: 'Work status',
+          type: 'select',
+          required: true,
+          index: true,
+          defaultValue: 'quote_only',
+          options: [
+            { label: 'Quote only', value: 'quote_only' },
+            { label: 'Planned', value: 'planned' },
+            { label: 'In progress', value: 'in_progress' },
+            { label: 'Delivered', value: 'delivered' },
+            { label: 'Completed', value: 'completed' },
+            { label: 'Cancelled', value: 'cancelled' },
+          ],
+          admin: {
+            description:
+              'Choose a work status when the project goes ahead. Saving adds it to the customer’s My Projects page. Quote only keeps it in Requests.',
+          },
+        },
+        {
+          name: 'projectName',
+          label: 'Project name',
+          type: 'text',
+          maxLength: 120,
+          admin: {
+            description:
+              'Optional. Shown in My Projects and quote pickers. Defaults to the requested service.',
+          },
+        },
+      ],
+    },
+    {
+      type: 'collapsible',
       label: 'Linked bills',
       fields: [
         {
@@ -151,6 +228,24 @@ export const QuoteRequests: CollectionConfig = {
             description:
               'Create a bill here for each instalment or piece of work. Open each bill, choose Sent and save to make it available in the customer account.',
             defaultColumns: ['number', 'title', 'status', 'total', 'paymentStatus'],
+          },
+        },
+      ],
+    },
+    {
+      type: 'collapsible',
+      label: 'Maintenance offers',
+      fields: [
+        {
+          name: 'maintenanceOffers',
+          type: 'join',
+          collection: 'maintenance-enrollments',
+          on: 'quoteRequest',
+          defaultSort: '-createdAt',
+          label: 'Maintenance offers for this request',
+          admin: {
+            description:
+              'Create a standalone monthly offer from this request. Sending puts it in the customer’s open payments.',
           },
         },
       ],

@@ -3,7 +3,8 @@ import type { Payload } from 'payload'
 import { localizedPath } from '@/i18n/routing'
 import { accountOrigin } from '@/lib/customer-auth/email'
 import type { Bill, Customer, QuoteRequest } from '@/payload-types'
-import { billCharge } from './bill-pricing'
+import { invoiceStatus, invoiceStatusText } from '@/lib/invoices/issue'
+import { billCharge, billDiscount } from './bill-pricing'
 import { readShopSettings, vatRateOf } from './config'
 import { customerAddress, escapeHtml } from './email'
 import { billLabels } from './labels'
@@ -35,7 +36,8 @@ const localeOf = (bill: Bill): 'de' | 'en' => (bill.locale === 'en' ? 'en' : 'de
 function billItems(bill: Bill, locale: 'de' | 'en') {
   const euros = (cents: number) => formatEuros(cents, locale)
   const vatRate = vatRateOf(String(bill.vatRate ?? 0))
-  const rows = billCharge(
+  const labels = billLabels(locale, vatRate)
+  const charged = billCharge(
     {
       number: bill.number ?? `#${bill.id}`,
       lines: bill.lines.map((line) => ({ ...line, lineTotal: line.lineTotal ?? 0 })),
@@ -46,8 +48,10 @@ function billItems(bill: Bill, locale: 'de' | 'en') {
       amountPaid: 0,
       balanceDue: bill.total ?? 0,
     },
-    billLabels(locale, vatRate),
+    labels,
   )
+  const discount = billDiscount({ amountPaid: 0, discount: bill.discount }, labels)
+  const rows = discount ? [...charged, { name: discount.name, amount: -discount.amount }] : charged
   const total = `${locale === 'de' ? 'Gesamt' : 'Total'}: ${euros(bill.total ?? 0)}`
   const list = rows.map(({ name, amount }) => `<li>${escapeHtml(name)}: ${euros(amount)}</li>`)
   return {
@@ -112,11 +116,13 @@ async function sendOwnerMail(payload: Payload, bill: Bill) {
   const notes = [
     bill.status === 'cancelled' ? 'This bill is cancelled. Refund the payment in Stripe.' : '',
     extra > 0 ? `Paid ${formatEuros(extra, 'en')} more than the total. Refund it in Stripe.` : '',
+    // The invoice of each payment, or why there is none.
+    ...(await invoiceStatus(payload, { type: 'bill', doc: bill })).map(invoiceStatusText),
   ].filter(Boolean)
   await payload.sendEmail({
     to: orderNotificationEmail,
     subject: `Rheino – Payment received: ${number}`,
-    html: `<p>${escapeHtml(summary)}</p>${items.html}${notes.map((note) => `<p>${note}</p>`).join('')}<p><a href="${admin}">Open the bill in the admin</a></p>`,
+    html: `<p>${escapeHtml(summary)}</p>${items.html}${notes.map((note) => `<p>${escapeHtml(note)}</p>`).join('')}<p><a href="${admin}">Open the bill in the admin</a></p>`,
     text: `${summary}\n\n${items.text}${notes.length ? `\n\n${notes.join('\n')}` : ''}\n\n${admin}`,
   })
 }
