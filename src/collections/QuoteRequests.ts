@@ -2,8 +2,10 @@ import { APIError, type CollectionConfig } from 'payload'
 
 import { isAdmin, isAdminField } from '@/access'
 import { ownCustomerRecords } from '@/access/customer-records'
+import { enquiryDraftField } from '@/fields/enquiry-draft'
 import { rowLabel } from '@/fields/row-label'
 import { ADMIN_GROUPS } from '@/lib/cms'
+import { deleteEnquiryDraft } from '@/lib/enquiry-assistant/rows'
 import { documentNumber } from '@/lib/shop/numbering'
 
 const readOnly = { readOnly: true } as const
@@ -30,6 +32,9 @@ export const QuoteRequests: CollectionConfig = {
     delete: isAdmin,
   },
   hooks: {
+    afterDelete: [
+      async ({ id, req }) => deleteEnquiryDraft(req.payload, 'quote-requests', Number(id), req),
+    ],
     // A payment request that was ever sent (cancelled ones too) keeps its request: deleting it
     // would silently unlink the bill. Linked drafts are only unlinked (the column empties itself).
     beforeDelete: [
@@ -150,6 +155,7 @@ export const QuoteRequests: CollectionConfig = {
         { name: 'serviceSlug', type: 'text', admin: { hidden: true } },
       ],
     },
+    enquiryDraftField('quote-requests'),
     {
       type: 'collapsible',
       label: 'Your reply',

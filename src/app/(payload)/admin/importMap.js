@@ -20,6 +20,7 @@ import { default as default_916cd1bed13d69921e5109add0a2304d } from '../../../co
 import { default as default_50d9afedf4644f5e90ddb9fe31d29ea0 } from '../../../components/admin/maintenance-controls'
 import { default as default_a9d54f148a9bcfd36d61248e35f37f40 } from '../../../components/admin/invoice-status'
 import { default as default_a9fb62c2b1b0a8f5506d8ab964847c9f } from '../../../components/admin/stripe-link'
+import { default as default_faef2d3accb0d3d617895b3e643a0b89 } from '../../../components/admin/enquiry-draft'
 import { default as default_acaf4eb655661097f85b70e85852b7a7 } from '../../../components/admin/bill-line-label'
 import { default as default_b1b3648ac218fcb67782e8b9ab615ea8 } from '../../../components/admin/bill-summary'
 import { default as default_4a0ea1f11f2cb290e0606c95debbbd64 } from '../../../components/admin/bill-status-field'
@@ -55,6 +56,7 @@ export const importMap = {
   "/components/admin/maintenance-controls#default": default_50d9afedf4644f5e90ddb9fe31d29ea0,
   "/components/admin/invoice-status#default": default_a9d54f148a9bcfd36d61248e35f37f40,
   "/components/admin/stripe-link#default": default_a9fb62c2b1b0a8f5506d8ab964847c9f,
+  "/components/admin/enquiry-draft#default": default_faef2d3accb0d3d617895b3e643a0b89,
   "/components/admin/bill-line-label#default": default_acaf4eb655661097f85b70e85852b7a7,
   "/components/admin/bill-summary#default": default_b1b3648ac218fcb67782e8b9ab615ea8,
   "/components/admin/bill-status-field#default": default_4a0ea1f11f2cb290e0606c95debbbd64,

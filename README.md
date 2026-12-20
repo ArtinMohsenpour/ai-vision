@@ -64,3 +64,48 @@ The app keeps conversation text in the open browser session. It sends bounded re
 turns and selected public excerpts to Gemini, and stores only rate-limit counters.
 Review the site's privacy disclosure and Gemini terms before turning on public generation.
 If production uses a reverse proxy, verify that it passes the chat event stream without buffering.
+
+## Enquiry assistant (n8n)
+
+When a contact enquiry or quote request is saved, the app asks an n8n workflow for a reply draft.
+The draft appears in the admin in an "AI draft (only you see this)" box on the enquiry. The admin
+inserts it ("Insert AI draft" on contact enquiries, "Use draft" on quote requests), checks it and
+replies as usual. Nothing is sent to a customer automatically. Design:
+`docs/superpowers/specs/2026-12-19-enquiry-assistant-design.md`.
+
+The feature is off while `N8N_ENQUIRY_WEBHOOK_URL` is empty. If n8n or Gemini fails, enquiries are
+saved, listed and answered exactly as without it; the box says what went wrong and offers "Draft
+again". n8n receives only the enquiry text and its context (topic, language, service, answers),
+never the sender's name, email address or company, and emails and phone numbers in the text are
+masked.
+
+Local setup, once:
+
+1. Fill in `N8N_DB_PASSWORD`, `N8N_ENCRYPTION_KEY`, `N8N_WEBHOOK_SECRET` and
+   `N8N_CALLBACK_SECRET` in `.env` (`openssl rand -hex 32` for each), and set
+   `N8N_ENQUIRY_WEBHOOK_URL=http://localhost:5678/webhook/enquiry`.
+2. Create the n8n database and user in the running postgres container (replace the password):
+
+   ```bash
+   docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE USER n8n WITH PASSWORD '"'"'change-me'"'"'" -c "CREATE DATABASE n8n OWNER n8n"'
+   ```
+
+3. Start n8n with `docker compose --profile n8n up -d n8n`, open http://localhost:5678 and create
+   the owner account.
+4. Import `n8n/workflows/enquiry-assistant.json` (Workflows → Import from file). Create three
+   "Header Auth" credentials and one SMTP credential and select them in the nodes:
+   - Webhook: name `X-Rheino-Secret`, value `N8N_WEBHOOK_SECRET`
+   - Save draft and Report failure: name `Authorization`, value `Bearer <N8N_CALLBACK_SECRET>`
+   - Gemini: name `x-goog-api-key`, value the Gemini API key (billing enabled)
+   - Notify owner: Brevo SMTP (locally Mailpit: host `host.docker.internal`, port 1025)
+5. Edit the "Settings" node (callback URL, admin URL, notification address, sender), then
+   activate the workflow and restart `pnpm dev`.
+
+Production (deploy repo): run n8n as one more container without a public port, with its own
+database and user on the shared PostgreSQL, the editor reachable only through Tailscale, and a
+memory limit. Set `N8N_ENQUIRY_WEBHOOK_URL=http://n8n:5678/webhook/enquiry` for the app and the
+callback URL `http://app:3000/api/enquiry-drafts/callback` in the workflow. Block
+`/api/enquiry-drafts/callback` in Caddy (n8n reaches the app on the internal network). Add the
+n8n database to the nightly backup and keep `N8N_ENCRYPTION_KEY` offline. Update the pinned
+n8n image deliberately. Add a sentence to the privacy policy that enquiry text is processed by
+Google Gemini to prepare replies.

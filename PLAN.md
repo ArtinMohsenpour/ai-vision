@@ -9,7 +9,7 @@ The public website for a small software and AI studio in Cologne, Germany. It pr
 - **Customers.** Customers have accounts on the website, never in the admin. They can register, verify their email, log in, reset or change their password, edit their profile and company details, order packages, pay, see orders, request quotes, pay bills, and manage subscriptions through Stripe's customer portal.
 - **Customer type.** Business customers only (§14 BGB): freelancers, small companies, shops, restaurants, and mid-sized companies for websites and software (decided 2026-12-19). Registration requires business confirmation. The company or trade name is optional at signup.
 - **Pricing model.** Packages have a "from" base price, for example a website from €200. Customers can add add-ons. Custom work goes through a quote request, then a bill, then payment.
-- **Constraints.** Low cost: no background workers, no external file storage, no custom checkout UI, no custom billing screens.
+- **Constraints.** Low cost: no background workers in the app (the optional n8n enquiry assistant runs as its own container, decided 2026-12-19), no external file storage, no custom checkout UI, no custom billing screens.
 
 ## 2. Stack
 
@@ -24,6 +24,7 @@ The public website for a small software and AI studio in Cologne, Germany. It pr
 | Payments         | Stripe Checkout (hosted) + Stripe Customer Portal + webhooks; line items sent as `price_data` from Payload prices                   |
 | Brand logos      | `simple-icons` (CC0 SVG paths), named imports only, shown single-color in the theme; curated list in `src/fields/brands.ts`             |
 | Email            | `@payloadcms/email-nodemailer` with Brevo SMTP (free plan)                                                                          |
+| Automation       | n8n (self-hosted container, pinned version, no public port) for the enquiry assistant: AI reply drafts via Gemini, admin-only, never sent automatically |
 | Analytics        | Umami, self-hosted, no cookies                                                                                                      |
 | Hosting          | One Hetzner CX23 VPS in Germany, Docker Compose: app, PostgreSQL, Caddy (TLS), Umami                                                |
 | Deploy           | GitHub Actions builds the image → GHCR → SSH to the server → `docker compose pull && up -d`                                         |
@@ -185,6 +186,7 @@ Each service page includes the problem, the solution, packages with prices, the 
 | G. Hardening                 | Security headers, rate limits on login and forms, backups of the database and media with a tested restore, uptime monitoring, accessibility (WCAG 2.2 AA) and performance checks, draft legal texts. Lock the order/bill row (`SELECT … FOR UPDATE` or an advisory lock) in the Stripe webhook and in checkout before rewriting `payments`, and merge by session ID — closes a sub-second lost-update window between a checkout and a webhook (orders and bills). Must be done before live payments. | Restore test passed; Lighthouse ≥ 90                                             | ~20   |
 | H. Launch                    | After the business registration: Stripe live keys, final legal texts, real customer testimonials on Home (or remove the placeholders), confirm the §19 UStG small-business status (the Pricing page advertises "no VAT"; if it changes, switch Shop settings → VAT and update the Pricing texts), remove basic auth, set `SITE_INDEXING=on` and `INDEXNOW_KEY` (read per request, no rebuild) and check `/robots.txt` on the live domain, Search Console with DNS verification, import it into Bing Webmaster Tools from Search Console, submit the sitemap in both, restrict `/api/guides/draft` in Caddy to the owner's network (deploy repo), set `GUIDE_DRAFT_TOKEN` (32+ characters) only where drafts are imported, on an install that existed before the guides migration run `pnpm content:seed` (fills only empty pages) or publish Pages → Guides overview before the first guide, fill the author profile (name, photo, German and English role and bio), Google Business Profile | The site is public and taking payments                                           | ~8    |
 | Search and AI visibility     | Built: robots.txt behind `SITE_INDEXING`, Organization/WebSite/Service JSON-LD, `llms.txt`, IndexNow, German public URLs, Ratgeber (`guides`, `authors`, draft endpoint). Plan: `docs/superpowers/plans/2026-12-15-search-visibility.md`; spec: `docs/superpowers/specs/2026-12-15-search-visibility-design.md` | Owner and deploy tasks open: see phase H                                         | –     |
+| Enquiry assistant (n8n)      | Built on `feature/enquiry-assistant`: `enquiry-drafts` (admin-only), trigger after enquiry save, secret-checked callback, admin draft box, local n8n service, workflow `n8n/workflows/enquiry-assistant.json`. Spec: `docs/superpowers/specs/2026-12-19-enquiry-assistant-design.md` | Deploy repo: n8n container, Caddy block for the callback, backups; privacy policy sentence | – |
 
 Later, optional: live preview in the admin, an AI chat assistant on the site (EU-hosted model with a daily cost cap, disclosed as AI), emailing invoice PDFs, and e-invoices (ZUGFeRD/XRechnung) for Rheino's own invoices.
 
@@ -194,7 +196,7 @@ Later, optional: live preview in the admin, an AI chat assistant on the site (EU
 - External object storage
 - A second auth library
 - Two-factor methods beyond the optional authenticator app and recovery codes (no SMS, email codes or passkeys)
-- Background workers or queues
+- Background workers or queues inside the app (n8n is a separate, optional container)
 - File uploads from customers
 - Crypto payments
 
@@ -206,4 +208,5 @@ Later, optional: live preview in the admin, an AI chat assistant on the site (EU
 | Off-site backup storage (database, media and `INVOICE_DIR`)  | ≈ €1–4                                                                           |
 | Domain + mailbox                                             | ≈ €2–4                                                                           |
 | Brevo, Payload, PostgreSQL, Umami, GitHub Actions, Tailscale | €0                                                                               |
+| n8n (self-hosted) + Gemini for enquiry drafts                | €0 for n8n; Gemini a few cents (daily cap `ENQUIRY_DRAFT_DAILY_LIMIT`, default 50). Fits the CX23's 4 GB with 2 GB swap and memory limits; resize to CX33 (≈ €10.70) only if needed |
 | Stripe                                                       | Per payment only: about 1.5% + €0.25 per standard EEA card; €0.35 per SEPA debit |

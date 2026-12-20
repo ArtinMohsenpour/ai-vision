@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 
+import { deferEnquiryDraft } from '@/lib/enquiry-assistant/request'
 import type { Customer, QuoteRequest } from '@/payload-types'
 import { sendQuoteRequestEmail } from './bill-email'
 import { orderingConfig } from './config'
@@ -81,5 +82,6 @@ export async function createQuoteRequest(
     () => sendQuoteRequestEmail(payload, request as QuoteRequest, input.customer),
     payload.logger,
   )
+  await deferEnquiryDraft(payload, 'quote-requests', request.id)
   return { id: request.id }
 }

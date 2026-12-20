@@ -616,6 +616,7 @@ export interface Config {
     'maintenance-plans': MaintenancePlan;
     'maintenance-enrollments': MaintenanceEnrollment;
     'form-submissions': FormSubmission;
+    'enquiry-drafts': EnquiryDraft;
     users: User;
     'stripe-events': StripeEvent;
     'payload-kv': PayloadKv;
@@ -657,6 +658,7 @@ export interface Config {
     'maintenance-plans': MaintenancePlansSelect<false> | MaintenancePlansSelect<true>;
     'maintenance-enrollments': MaintenanceEnrollmentsSelect<false> | MaintenanceEnrollmentsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
+    'enquiry-drafts': EnquiryDraftsSelect<false> | EnquiryDraftsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'stripe-events': StripeEventsSelect<false> | StripeEventsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -1892,6 +1894,24 @@ export interface FormSubmission {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "enquiry-drafts".
+ */
+export interface EnquiryDraft {
+  id: number;
+  enquiryCollection: 'form-submissions' | 'quote-requests';
+  enquiryId: number;
+  status: 'pending' | 'ready' | 'failed' | 'capped';
+  failure?: ('unreachable' | 'model' | 'stalled') | null;
+  requestId: string;
+  category?: string | null;
+  urgency?: ('normal' | 'urgent') | null;
+  summary?: string | null;
+  draft?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
@@ -2005,6 +2025,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'form-submissions';
         value: number | FormSubmission;
+      } | null)
+    | ({
+        relationTo: 'enquiry-drafts';
+        value: number | EnquiryDraft;
       } | null)
     | ({
         relationTo: 'users';
@@ -2700,6 +2724,23 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
   status?: T;
   repliedAt?: T;
   locale?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "enquiry-drafts_select".
+ */
+export interface EnquiryDraftsSelect<T extends boolean = true> {
+  enquiryCollection?: T;
+  enquiryId?: T;
+  status?: T;
+  failure?: T;
+  requestId?: T;
+  category?: T;
+  urgency?: T;
+  summary?: T;
+  draft?: T;
   updatedAt?: T;
   createdAt?: T;
 }

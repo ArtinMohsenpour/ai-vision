@@ -1,5 +1,4 @@
 import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
-import { createHash, timingSafeEqual } from 'node:crypto'
 import {
   ValidationError,
   type Endpoint,
@@ -10,6 +9,7 @@ import {
 } from 'payload'
 
 import { takeRateLimit } from '@/lib/customer-auth/rate-limit'
+import { bearerMatches, readBody } from '@/lib/http/bearer'
 import { describeIssues, guideDraftInput, type GuideDraftInput } from './guide-draft-input'
 
 /*
@@ -38,42 +38,6 @@ function configuredToken(payload: Payload): string | null {
     return null
   }
   return token
-}
-
-const digest = (value: string) => createHash('sha256').update(value).digest()
-
-/**
- * Constant-time check of `Authorization: Bearer <token>`. Both sides are hashed first, so
- * timingSafeEqual always compares equal-length buffers and the time taken says nothing about the
- * token's length. A different length gives a different digest, so it counts as unequal.
- */
-function bearerMatches(header: string | null, token: string): boolean {
-  const given = /^Bearer +(\S+)$/i.exec(header?.trim() ?? '')?.[1] ?? ''
-  return timingSafeEqual(digest(given), digest(token))
-}
-
-/** The request body as text, or null when it is larger than MAX_BODY_BYTES. */
-async function readBody(req: PayloadRequest): Promise<string | null> {
-  if (Number(req.headers.get('content-length')) > MAX_BODY_BYTES) return null
-  const reader = req.body?.getReader()
-  if (!reader) return ''
-  const chunks: Uint8Array[] = []
-  let bytes = 0
-  try {
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
-      bytes += value.byteLength
-      if (bytes > MAX_BODY_BYTES) {
-        await reader.cancel()
-        return null
-      }
-      chunks.push(value)
-    }
-  } finally {
-    reader.releaseLock()
-  }
-  return Buffer.concat(chunks).toString('utf8')
 }
 
 async function findId(
@@ -206,7 +170,7 @@ export const guideDraftEndpoint: Endpoint = {
       if (!(await takeRateLimit(req.payload, 'guide-draft', 20, 3600)))
         return reply(429, { error: 'Too many drafts. Try again within the hour.' })
 
-      const text = await readBody(req)
+      const text = await readBody(req, MAX_BODY_BYTES)
       if (text === null)
         return reply(413, { error: `The draft is larger than ${MAX_BODY_BYTES / 1000} KB.` })
       let json: unknown
