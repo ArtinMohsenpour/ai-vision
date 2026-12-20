@@ -1,5 +1,6 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 import { portfolioSamples } from './data/portfolio-samples'
+import { isEmptyWebsite } from './data/empty-website'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -55,6 +56,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE UNIQUE INDEX "_home_v_version_projects_locales_locale_parent_id_unique" ON "_home_v_version_projects_locales" USING btree ("_locale","_parent_id");
   CREATE INDEX "_home_v_version_projects_locales_parent_id_idx" ON "_home_v_version_projects_locales" USING btree ("_parent_id");`)
 
+  if (await isEmptyWebsite(db)) return // a new database: `pnpm content:seed` writes the content
   // Populate the new fields on Home and its current draft without publishing other edits.
   const samples = await portfolioSamples(payload, req)
   for (const [index, sample] of samples.entries()) {

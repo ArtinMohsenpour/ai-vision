@@ -5,6 +5,7 @@ import type { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-postgres'
 import type { Payload, PayloadRequest } from 'payload'
 
 import { withRowIds } from '../../scripts/seed/row-ids'
+import { isEmptyWebsite } from './data/empty-website'
 
 type Row = Record<string, unknown>
 
@@ -99,7 +100,8 @@ async function ensureScreenshot(payload: Payload, req: PayloadRequest): Promise<
  * Adds the project as the third home portfolio entry, German first, then English on the same row.
  * Skips a home page with a pending draft or a list that already has it, so edits stay as they are.
  */
-export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+  if (await isEmptyWebsite(db)) return // a new database: `pnpm content:seed` writes the content
   const home = await payload.findGlobal({ slug: 'home', locale: 'de', fallbackLocale: false, depth: 0, draft: true, req })
   const rows = (home.projects ?? []) as Row[]
   if (home._status !== 'published' || rows.some(({ title }) => title === copy.de.title)) return

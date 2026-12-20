@@ -5,6 +5,7 @@ import { E_INVOICE_SLUG, eInvoiceHighlights, eInvoiceSeed } from '../../scripts/
 import { publishSeedService } from '../../scripts/seed/publish-service'
 import { updateInvoiceCatalogCopy } from './data/e-invoice-catalog'
 import { ensureServiceHighlightMedia } from './data/service-highlight-media'
+import { isEmptyWebsite } from './data/empty-website'
 
 const seoSlug = 'seo-und-ki-suche'
 
@@ -62,6 +63,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     sql`UPDATE "_services_v" SET "version_active" = false WHERE "version_slug" = ${seoSlug}`,
   )
 
+  if (await isEmptyWebsite(db)) return // a new database: `pnpm content:seed` writes the content
   const { docs: existing, totalDocs } = await payload.find({
     collection: 'services',
     where: { slug: { in: [seoSlug, E_INVOICE_SLUG] } },

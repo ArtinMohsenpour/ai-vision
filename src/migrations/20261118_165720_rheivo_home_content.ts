@@ -1,7 +1,9 @@
 import type { MigrateUpArgs } from '@payloadcms/db-postgres'
+import { isEmptyWebsite } from './data/empty-website'
 
 // Only update the original published starter content. Each write keeps a restorable Payload version.
-export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+  if (await isEmptyWebsite(db)) return // a new database: `pnpm content:seed` writes the content
   for (const locale of ['de', 'en'] as const) {
     const read = { locale, fallbackLocale: false, depth: 0, draft: true, req } as const
     const home = await payload.findGlobal({ ...read, slug: 'home' })

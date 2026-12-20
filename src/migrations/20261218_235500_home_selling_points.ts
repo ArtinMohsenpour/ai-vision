@@ -2,6 +2,7 @@ import type { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-postgres'
 
 import { whyRheinoSection } from '../../scripts/seed/content'
 import type { Home } from '../payload-types'
+import { isEmptyWebsite } from './data/empty-website'
 
 type Locale = 'de' | 'en'
 type Args = Pick<MigrateUpArgs, 'payload' | 'req'>
@@ -57,6 +58,7 @@ async function rewrite(
 
 /** Rewrites the starter "Why Rheino" section as four highlight cards (speed, prices, security, small businesses). */
 export async function up(args: MigrateUpArgs): Promise<void> {
+  if (await isEmptyWebsite(args.db)) return // a new database: `pnpm content:seed` writes the content
   for (const locale of ['de', 'en'] as const) {
     const { eyebrow, title, subtitle, column1 } = whyRheinoSection(locale)
     await rewrite(

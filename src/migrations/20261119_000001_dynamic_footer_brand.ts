@@ -1,6 +1,8 @@
 import type { MigrateUpArgs } from '@payloadcms/db-postgres'
+import { isEmptyWebsite } from './data/empty-website'
 
-export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+  if (await isEmptyWebsite(db)) return // a new database: `pnpm content:seed` writes the content
   for (const locale of ['de', 'en'] as const) {
     const footer = await payload.findGlobal({
       slug: 'footer', locale, fallbackLocale: false, depth: 0, draft: true, req,

@@ -1,8 +1,10 @@
 import { sql, type MigrateUpArgs } from '@payloadcms/db-postgres'
 
 import { ensureServiceHighlightMedia } from './data/service-highlight-media'
+import { isEmptyWebsite } from './data/empty-website'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+  if (await isEmptyWebsite(db)) return // a new database: `pnpm content:seed` writes the content
   const images = await ensureServiceHighlightMedia(payload, req)
 
   // Match by the existing bilingual copy so a reordered list keeps the correct illustration.
