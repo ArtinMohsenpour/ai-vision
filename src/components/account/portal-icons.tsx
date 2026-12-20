@@ -11,6 +11,8 @@ const iconPaths = {
   projects: 'M3 7h7l2 2h9v10H3zM3 7V5h7l2 2h9v2',
   orders: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3',
   requests: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
+  messages: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  external: 'M14 4h6v6m0-6-9 9M18 14v6H4V6h6',
   payments: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M7 15h4',
   invoices: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
   download: 'M12 4v11m0 0-4-4m4 4 4-4M5 20h14',

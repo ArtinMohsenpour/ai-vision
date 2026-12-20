@@ -604,6 +604,10 @@ details[open] > .disclosureHeading svg {
     grid-template-areas: 'side' 'main';
     grid-template-columns: minmax(0, 1fr);
   }
+  /* A message reads first; how to reach Rheino follows it. */
+  .detailGrid[data-main-first] {
+    grid-template-areas: 'main' 'side';
+  }
 }
 
 @container (max-width: 34rem) {

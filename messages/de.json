@@ -164,7 +164,8 @@
     "language": "Sprache",
     "newTab": "öffnet in neuem Tab",
     "login": "Anmelden",
-    "account": "Mein Konto"
+    "account": "Mein Konto",
+    "unreadMessages": "Sie haben ungelesene Nachrichten"
   },
   "Footer": {
     "email": "E-Mail",
@@ -334,7 +335,8 @@
     "requestsTitle": "Ihre Anfragen",
     "paymentsTitle": "Ihre Zahlungen",
     "continueOrder": "Melden Sie sich an oder erstellen Sie ein Konto, um Ihre Bestellung abzuschließen. Ihre Auswahl ist gespeichert und Sie kommen direkt dorthin zurück.",
-    "invoicesTitle": "Ihre Rechnungen"
+    "invoicesTitle": "Ihre Rechnungen",
+    "messagesTitle": "Nachrichten"
   },
   "CustomerPortal": {
     "projects": "Meine Projekte",
@@ -470,7 +472,9 @@
     "annualHostingBilled": "Für das Hosting erhalten Sie jedes Jahr eine separate Rechnung.",
     "discount": "Rabatt {code} (−{percent} %)",
     "invoices": "Rechnungen",
-    "downloadInvoice": "Rechnung {number} herunterladen"
+    "downloadInvoice": "Rechnung {number} herunterladen",
+    "messages": "Nachrichten",
+    "unreadMessages": "{count, plural, one {# ungelesene Nachricht} other {# ungelesene Nachrichten}}"
   },
   "Shop": {
     "pricingNavigation": "Abschnitte der Preisseite",
@@ -769,5 +773,26 @@
     "relatedTitle": "Ratgeber zu dieser Leistung",
     "otherGuides": "Weitere Ratgeber",
     "empty": "Noch keine Ratgeber veröffentlicht. Schauen Sie bald wieder vorbei."
+  },
+  "Messages": {
+    "title": "Nachrichten",
+    "intro": "Neuigkeiten von Rheino zu Ihren Projekten. Jede Nachricht erhalten Sie auch per E-Mail.",
+    "emptyTitle": "Noch keine Nachrichten",
+    "emptyBody": "Sobald es Neuigkeiten zu Ihrem Projekt gibt, finden Sie sie hier und in Ihrem Postfach.",
+    "sentOn": "Gesendet am {date}",
+    "viewMessage": "Nachricht öffnen",
+    "unread": "Neu",
+    "read": "Gelesen",
+    "back": "Alle Nachrichten",
+    "project": "Projekt",
+    "orderProject": "Bestellung {number}",
+    "requestProject": "Anfrage {number}",
+    "openLink": "Link öffnen",
+    "newTab": "öffnet in einem neuen Tab",
+    "contactTitle": "Fragen?",
+    "contactBody": "Auf Nachrichten können Sie hier nicht antworten. Schreiben Sie uns gern auf einem dieser Wege:",
+    "contactForm": "Kontaktformular",
+    "email": "E-Mail an {email}",
+    "whatsapp": "WhatsApp"
   }
 }

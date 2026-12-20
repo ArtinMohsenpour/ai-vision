@@ -110,9 +110,14 @@ export const Customers: CollectionConfig = {
           req.payload.logger.info(
             `Deleted ${moved.rowCount} old bill version(s) of customer ${id} whose bill now belongs to another customer`,
           )
-        // What is left (draft bills and quote requests) goes with the customer, deleted as the
+        // What is left (messages, draft bills and quote requests) goes with the customer, deleted as the
         // system. The bill delete names drafts itself, so a sent bill could never be caught by it.
-        const leftovers: { collection: 'bills' | 'quote-requests'; where: Where }[] = [
+        const leftovers: {
+          collection: 'customer-messages' | 'bills' | 'quote-requests'
+          where: Where
+        }[] = [
+          // Messages are updates only; they go with the customer.
+          { collection: 'customer-messages', where: { customer: { equals: id } } },
           {
             collection: 'bills',
             where: {
@@ -284,6 +289,16 @@ export const Customers: CollectionConfig = {
       defaultSort: '-createdAt',
       access: { read: isAdminField },
       admin: { description: 'Create a separate one-time bill for this customer if needed.' },
+    },
+    {
+      name: 'messages',
+      type: 'join',
+      collection: 'customer-messages',
+      on: 'customer',
+      label: 'Messages',
+      defaultSort: '-createdAt',
+      access: { read: isAdminField },
+      admin: { description: 'Updates sent to this customer by email and in their account.' },
     },
   ],
 }

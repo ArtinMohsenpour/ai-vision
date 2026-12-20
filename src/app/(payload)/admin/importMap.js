@@ -16,6 +16,7 @@ import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ParagraphFeatureClient as ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { default as default_43eb41f382485b5a47c2444c170b7500 } from '../../../components/admin/message-status-field'
 import { default as default_916cd1bed13d69921e5109add0a2304d } from '../../../components/admin/money-cell'
 import { default as default_50d9afedf4644f5e90ddb9fe31d29ea0 } from '../../../components/admin/maintenance-controls'
 import { default as default_a9d54f148a9bcfd36d61248e35f37f40 } from '../../../components/admin/invoice-status'
@@ -52,6 +53,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#HeadingFeatureClient": HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ParagraphFeatureClient": ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/components/admin/message-status-field#default": default_43eb41f382485b5a47c2444c170b7500,
   "/components/admin/money-cell#default": default_916cd1bed13d69921e5109add0a2304d,
   "/components/admin/maintenance-controls#default": default_50d9afedf4644f5e90ddb9fe31d29ea0,
   "/components/admin/invoice-status#default": default_a9d54f148a9bcfd36d61248e35f37f40,

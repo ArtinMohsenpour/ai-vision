@@ -608,6 +608,7 @@ export interface Config {
     authors: Author;
     media: Media;
     customers: Customer;
+    'customer-messages': CustomerMessage;
     orders: Order;
     'quote-requests': QuoteRequest;
     bills: Bill;
@@ -628,6 +629,7 @@ export interface Config {
     customers: {
       maintenanceSubscriptions: 'maintenance-enrollments';
       directBills: 'bills';
+      messages: 'customer-messages';
     };
     orders: {
       invoices: 'invoices';
@@ -650,6 +652,7 @@ export interface Config {
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     customers: CustomersSelect<false> | CustomersSelect<true>;
+    'customer-messages': CustomerMessagesSelect<false> | CustomerMessagesSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     'quote-requests': QuoteRequestsSelect<false> | QuoteRequestsSelect<true>;
     bills: BillsSelect<false> | BillsSelect<true>;
@@ -1228,6 +1231,14 @@ export interface Customer {
    */
   directBills?: {
     docs?: (number | Bill)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Updates sent to this customer by email and in their account.
+   */
+  messages?: {
+    docs?: (number | CustomerMessage)[];
     hasNextPage?: boolean;
     totalDocs?: number;
   };
@@ -1838,6 +1849,50 @@ export interface MaintenancePlan {
   createdAt: string;
 }
 /**
+ * Updates to one customer, for example about their project. Sending emails the message and shows it in the customer’s account under Messages.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customer-messages".
+ */
+export interface CustomerMessage {
+  id: number;
+  customer: number | Customer;
+  /**
+   * Optional. The order or quote request this update is about.
+   */
+  project?:
+    | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'quote-requests';
+        value: number | QuoteRequest;
+      } | null);
+  /**
+   * The language you write in. The email and its links use it.
+   */
+  locale: 'de' | 'en';
+  subject: string;
+  /**
+   * Plain text. Leave an empty line between paragraphs.
+   */
+  body: string;
+  /**
+   * Optional. A page the customer should look at, for example the new section on their staging or live site.
+   */
+  link?: {
+    url?: string | null;
+    label?: string | null;
+  };
+  status: 'draft' | 'sent';
+  sentAt?: string | null;
+  emailedAt?: string | null;
+  readAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Read enquiries from the Contact page and reply to the sender.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1993,6 +2048,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'customers';
         value: number | Customer;
+      } | null)
+    | ({
+        relationTo: 'customer-messages';
+        value: number | CustomerMessage;
       } | null)
     | ({
         relationTo: 'orders';
@@ -2322,6 +2381,7 @@ export interface CustomersSelect<T extends boolean = true> {
   adminNotes?: T;
   maintenanceSubscriptions?: T;
   directBills?: T;
+  messages?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -2341,6 +2401,29 @@ export interface CustomersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customer-messages_select".
+ */
+export interface CustomerMessagesSelect<T extends boolean = true> {
+  customer?: T;
+  project?: T;
+  locale?: T;
+  subject?: T;
+  body?: T;
+  link?:
+    | T
+    | {
+        url?: T;
+        label?: T;
+      };
+  status?: T;
+  sentAt?: T;
+  emailedAt?: T;
+  readAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

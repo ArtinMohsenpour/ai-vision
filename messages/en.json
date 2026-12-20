@@ -164,7 +164,8 @@
     "language": "Language",
     "newTab": "opens in a new tab",
     "login": "Log in",
-    "account": "My account"
+    "account": "My account",
+    "unreadMessages": "You have unread messages"
   },
   "Footer": {
     "email": "Email",
@@ -334,7 +335,8 @@
     "requestsTitle": "Your requests",
     "paymentsTitle": "Your payments",
     "continueOrder": "Sign in or create an account to finish your order. Your selection is saved and you'll come straight back to it.",
-    "invoicesTitle": "Your invoices"
+    "invoicesTitle": "Your invoices",
+    "messagesTitle": "Messages"
   },
   "CustomerPortal": {
     "projects": "My Projects",
@@ -470,7 +472,9 @@
     "annualHostingBilled": "We send a separate invoice for hosting each year.",
     "discount": "Discount {code} (−{percent}%)",
     "invoices": "Invoices",
-    "downloadInvoice": "Download invoice {number}"
+    "downloadInvoice": "Download invoice {number}",
+    "messages": "Messages",
+    "unreadMessages": "{count, plural, one {# unread message} other {# unread messages}}"
   },
   "Shop": {
     "pricingNavigation": "Pricing page sections",
@@ -769,5 +773,26 @@
     "relatedTitle": "Guides for this service",
     "otherGuides": "More guides",
     "empty": "No guides published yet. Check back soon."
+  },
+  "Messages": {
+    "title": "Messages",
+    "intro": "Updates from Rheino about your projects. You also receive each message by email.",
+    "emptyTitle": "No messages yet",
+    "emptyBody": "When there is news about your project, you will find it here and in your inbox.",
+    "sentOn": "Sent on {date}",
+    "viewMessage": "Open message",
+    "unread": "New",
+    "read": "Read",
+    "back": "All messages",
+    "project": "Project",
+    "orderProject": "Order {number}",
+    "requestProject": "Request {number}",
+    "openLink": "Open link",
+    "newTab": "opens in a new tab",
+    "contactTitle": "Questions?",
+    "contactBody": "You can’t reply to messages here. Reach us in any of these ways:",
+    "contactForm": "Contact form",
+    "email": "Email {email}",
+    "whatsapp": "WhatsApp"
   }
 }

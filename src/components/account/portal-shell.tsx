@@ -5,6 +5,8 @@ import { ClientMessages } from '@/i18n/client-messages'
 import { Link } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
 import { signOutCustomer } from '@/lib/customer-auth/actions'
+import { getCustomerSession } from '@/lib/customer-auth/session'
+import { unreadMessageCount } from '@/lib/messages/unread'
 import type { Customer } from '@/payload-types'
 import { PortalIcon } from './portal-icons'
 import authStyles from './account.module.css'
@@ -16,15 +18,25 @@ export async function PortalShell({
   locale,
   children,
 }: {
-  section: 'profile' | 'security' | 'orders' | 'requests' | 'payments' | 'invoices' | 'projects'
+  section:
+    | 'profile'
+    | 'security'
+    | 'orders'
+    | 'requests'
+    | 'payments'
+    | 'invoices'
+    | 'projects'
+    | 'messages'
   user: Customer
   locale: Locale
   children: ReactNode
 }) {
-  const t = await getTranslations('CustomerPortal')
+  const [t, session] = await Promise.all([getTranslations('CustomerPortal'), getCustomerSession()])
+  const unread = session ? await unreadMessageCount(session.payload, user) : 0
   const links = [
     { key: 'profile', href: '/account' },
     { key: 'projects', href: '/account/projects' },
+    { key: 'messages', href: '/account/messages' },
     { key: 'orders', href: '/account/orders' },
     { key: 'requests', href: '/account/requests' },
     { key: 'payments', href: '/account/payments' },
@@ -67,6 +79,15 @@ export async function PortalShell({
               >
                 <PortalIcon name={key} />
                 <span>{t(key)}</span>
+                {key === 'messages' && unread > 0 && (
+                  <span
+                    className={styles.badge}
+                    data-unread-messages={unread}
+                    aria-label={t('unreadMessages', { count: unread })}
+                  >
+                    {unread > 99 ? '99+' : unread}
+                  </span>
+                )}
                 <PortalIcon name="arrow" />
               </Link>
             ))}

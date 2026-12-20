@@ -45,6 +45,7 @@ import * as migration_20261219_030000_services_overview_open_layout from './2026
 import * as migration_20261219_040000_service_pages_open_layout from './20261219_040000_service_pages_open_layout';
 import * as migration_20261219_125427_enquiry_drafts from './20261219_125427_enquiry_drafts';
 import * as migration_20261219_143000_portfolio_enquiry_assistant from './20261219_143000_portfolio_enquiry_assistant';
+import * as migration_20261220_010603_customer_messages from './20261220_010603_customer_messages';
 
 export const migrations = [
   {
@@ -275,11 +276,16 @@ export const migrations = [
   {
     up: migration_20261219_125427_enquiry_drafts.up,
     down: migration_20261219_125427_enquiry_drafts.down,
-    name: '20261219_125427_enquiry_drafts'
+    name: '20261219_125427_enquiry_drafts',
   },
   {
     up: migration_20261219_143000_portfolio_enquiry_assistant.up,
     down: migration_20261219_143000_portfolio_enquiry_assistant.down,
     name: '20261219_143000_portfolio_enquiry_assistant',
+  },
+  {
+    up: migration_20261220_010603_customer_messages.up,
+    down: migration_20261220_010603_customer_messages.down,
+    name: '20261220_010603_customer_messages'
   },
 ];

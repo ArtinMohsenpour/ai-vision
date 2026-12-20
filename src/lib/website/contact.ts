@@ -7,6 +7,12 @@ export function contactEmail(value: string | null | undefined) {
   return email && !validateAuthField('login', 'email', email, '') ? email : undefined
 }
 
+/** The site's WhatsApp number (`CONTACT_WHATSAPP_NUMBER`, E.164 like +4915112345678), or undefined. */
+export function whatsappNumber() {
+  const number = process.env.CONTACT_WHATSAPP_NUMBER?.trim()
+  return number && /^\+[1-9]\d{6,14}$/.test(number) ? number : undefined
+}
+
 export function enquiryReplySubject(locale: string) {
   return locale === 'de' ? 'Rheino · Ihre Anfrage' : 'Rheino · Your enquiry'
 }

@@ -179,6 +179,25 @@
   height: 0.8rem;
 }
 
+.badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding-inline: 0.35rem;
+  margin-left: auto;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.navigation a .badge + svg:last-child {
+  margin-left: 0.15rem;
+}
+
 .logout {
   border-top: 1px solid var(--border);
   padding-top: 0.6rem;
