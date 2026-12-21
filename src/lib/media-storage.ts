@@ -1,6 +1,7 @@
 import { s3Storage } from '@payloadcms/storage-s3'
 import os from 'node:os'
 import path from 'node:path'
+import type { PayloadRequest } from 'payload'
 
 /**
  * Where `media` files live.
@@ -47,3 +48,16 @@ export const mediaStorage = s3Storage({
     },
   },
 })
+
+/**
+ * Call before each media upload that shares a `req` with an earlier one (a migration that creates
+ * several images in one transaction). Payload's storage plugin (3.93.0) keeps the first upload of
+ * a request in `req.context._payloadCloudStorage`, and a later update without a file in the same
+ * request (such as setting the English alt text) uploads that cached file again under the updated
+ * document's filenames. So the second image's alt update overwrote its files in the bucket with the
+ * first image's bytes (seen on Neon with the Taxful screenshot, 2026-12-21). Without a bucket the key
+ * is never set, so this does nothing.
+ */
+export function forgetEarlierUpload(req?: PayloadRequest) {
+  if (req?.context) delete req.context._payloadCloudStorage
+}

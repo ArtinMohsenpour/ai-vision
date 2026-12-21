@@ -2,7 +2,11 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Payload, PayloadRequest } from 'payload'
 
+import { forgetEarlierUpload } from '../../lib/media-storage'
+
 type Copy = {
+  /** This language's title, when it differs from `title`. */
+  title?: string
   category: string
   status: string
   role: string
@@ -12,7 +16,7 @@ type Copy = {
   alt: string
 }
 
-type PortfolioProject = { title: string; filename: string; stack: string; url?: string; de: Copy; en: Copy }
+export type PortfolioProject = { title: string; filename: string; stack: string; url?: string; de: Copy; en: Copy }
 
 /**
  * Real work for the home portfolio. Only show work Rheino may show and state its part honestly:
@@ -132,9 +136,9 @@ export const portfolioProjects: PortfolioProject[] = [
 const assets = fileURLToPath(new URL('../assets/portfolio/', import.meta.url))
 
 /** Imports the screenshots through Payload (normal media volume and sizes) and returns their ids by filename. */
-async function ensureScreenshots(payload: Payload, req?: PayloadRequest) {
+async function ensureScreenshots(payload: Payload, req: PayloadRequest | undefined, projects: PortfolioProject[]) {
   const ids = new Map<string, number>()
-  for (const project of portfolioProjects) {
+  for (const project of projects) {
     const { docs } = await payload.find({
       collection: 'media',
       where: { filename: { equals: project.filename } },
@@ -144,6 +148,7 @@ async function ensureScreenshots(payload: Payload, req?: PayloadRequest) {
     })
     let id = docs[0]?.id
     if (id === undefined) {
+      forgetEarlierUpload(req)
       const image = await payload.create({
         collection: 'media',
         locale: 'de',
@@ -162,14 +167,17 @@ async function ensureScreenshots(payload: Payload, req?: PayloadRequest) {
   return ids
 }
 
-/** The home `projects` rows for one language. Pass the German rows' ids to the English write. */
-export async function portfolioRows(payload: Payload, req?: PayloadRequest) {
-  const screenshots = await ensureScreenshots(payload, req)
+/**
+ * The home `projects` rows for one language. Pass the German rows' ids to the English write.
+ * `projects` defaults to the three projects of migration 20261219_002000; the seed passes today's list.
+ */
+export async function portfolioRows(payload: Payload, req?: PayloadRequest, projects = portfolioProjects) {
+  const screenshots = await ensureScreenshots(payload, req, projects)
   return (locale: 'de' | 'en') =>
-    portfolioProjects.map((project) => {
+    projects.map((project) => {
       const copy = project[locale]
       return {
-        title: project.title,
+        title: copy.title ?? project.title,
         category: copy.category,
         status: copy.status,
         image: screenshots.get(project.filename),

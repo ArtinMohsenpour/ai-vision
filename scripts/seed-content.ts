@@ -10,6 +10,7 @@ import { getPayload, type GlobalSlug, type Payload } from 'payload'
 
 import { websitePages } from '../src/lib/pages'
 import { ensureServiceHighlightMedia } from '../src/migrations/data/service-highlight-media'
+import { homePortfolio } from '../src/migrations/data/home-portfolio'
 import { portfolioRows } from '../src/migrations/data/portfolio-projects'
 import { footerData, navbarData, pageData, serviceData, serviceSeeds } from './seed/content'
 import { eInvoiceHighlights } from './seed/e-invoice'
@@ -30,8 +31,8 @@ async function publishGlobal(payload: Payload, slug: GlobalSlug, de: Row, en: Ro
     return
   }
   if (slug === 'home') {
-    // Real work only: Himmel Studio, med·today and patients·today (src/migrations/data/portfolio-projects.ts).
-    const projects = await portfolioRows(payload)
+    // Real work only, in today's order (src/migrations/data/home-portfolio.ts).
+    const projects = await portfolioRows(payload, undefined, homePortfolio)
     de = { ...de, projects: projects('de') }
     en = { ...en, projects: projects('en') }
   }
