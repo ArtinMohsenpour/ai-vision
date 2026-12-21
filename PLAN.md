@@ -37,6 +37,18 @@ Rules:
 - Generate types after every schema change.
 - Store money as integer cents.
 
+### Temporary portfolio hosting: Vercel + Neon (decided 2026-12-21)
+
+Until the business registration (about six months), the site runs on Vercel so it is live on a real domain for SEO and performance work. The Hetzner setup above stays the production target; nothing here replaces it.
+
+- **URL.** `https://ai-vision-three.vercel.app` (Vercel project `ai-vision`, production branch `main`). A custom domain replaces it later: then update `NEXT_PUBLIC_SERVER_URL` (read at build time, so redeploy) and only then set `SITE_INDEXING=on`.
+- **Functions.** Pinned to `fra1` (`vercel.json`), next to the database. Request bodies are capped at 4.5 MB, so uploads in the admin must be smaller.
+- **Database.** Neon project `ai-vision` (`calm-math-27580126`), branch `production`, Frankfurt. Vercel uses the pooled `DATABASE_URL`. Migrations don't run on deploy: run `pnpm payload migrate` with `DATABASE_URL` set to Neon's unpooled URL before deploying a schema change.
+- **Media.** Neon Object Storage, private bucket `media`, through `@payloadcms/storage-s3` (`src/lib/media-storage.ts`). It is on only when `S3_BUCKET` is set; locally and on Hetzner media stays on disk. Files are still served by Payload at `/api/media/file/...`, so URLs stay on our domain.
+- **Env (Vercel, Production only).** `DATABASE_URL`, `PAYLOAD_SECRET`, `NEXT_PUBLIC_SERVER_URL`, `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`. Preview deployments get none, so they never touch this database.
+- **Not available there.** SMTP (customer sign-up stays off without it), Stripe (no key, so checkout is off), Gemini chat, n8n, Umami, the Caddy IP limit on `/admin`, invoice PDFs (`INVOICE_DIR` needs a lasting disk).
+- **Move to Hetzner.** `pg_dump` the Neon database and `pg_restore` it into the server's PostgreSQL; download the bucket into the media volume (`neon buckets object get`); deploy without the `S3_*` variables; point DNS at the server. No database rows change.
+
 ## 3. Payload model
 
 ### Globals
@@ -198,7 +210,7 @@ Later, optional: live preview for more pages (Pricing, Footer, guides), an AI ch
 ## 10. Do not build
 
 - A custom checkout or billing management UI
-- External object storage
+- External object storage (exception: the temporary Vercel deployment, section 2)
 - A second auth library
 - Two-factor methods beyond the optional authenticator app and recovery codes (no SMS, email codes or passkeys)
 - Background workers or queues inside the app (n8n is a separate, optional container)

@@ -28,6 +28,7 @@ import { Navbar } from './globals/Navbar'
 import { PageGlobals } from './globals/pages'
 import { ShopSettings } from './globals/ShopSettings'
 import { emailAdapter } from './lib/customer-auth/email'
+import { mediaStorage } from './lib/media-storage'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -75,5 +76,5 @@ export default buildConfig({
     migrationDir: path.resolve(dirname, 'migrations'),
   }),
   sharp,
-  plugins: [],
+  plugins: [mediaStorage],
 })

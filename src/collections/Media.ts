@@ -4,8 +4,9 @@ import { anyone, isAdmin } from '@/access'
 import { revalidateDeletedDocument, revalidateDocument } from '@/hooks/revalidate'
 import { ADMIN_GROUPS } from '@/lib/cms'
 import { IMAGE_SIZES, MAX_IMAGE_SIDE, MEDIA_MIME_TYPES, mediaResponseHeaders, webp } from '@/lib/media'
+import { mediaStaticDir } from '@/lib/media-storage'
 
-/** Public website images and videos, stored on the server's disk. */
+/** Public website images and videos, on the server's disk or in a bucket (src/lib/media-storage.ts). */
 export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: 'Image or video', plural: 'Media library' },
@@ -36,6 +37,7 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: {
+    staticDir: mediaStaticDir,
     mimeTypes: MEDIA_MIME_TYPES,
     // Applied to raster images only; SVG is stored unchanged.
     formatOptions: webp,

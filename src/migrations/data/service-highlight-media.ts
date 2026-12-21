@@ -2,6 +2,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Payload, PayloadRequest } from 'payload'
 
+import { forgetEarlierUpload } from '../../lib/media-storage'
+
 import { initialServiceHeroFeatures } from './service-hero-features'
 
 // Each filename is paired with the corresponding bilingual label in the original seed.
@@ -87,6 +89,7 @@ export async function ensureServiceHighlightMedia(
     const { de, en, filename } = highlight
     let mediaId = existing.get(filename)
     if (mediaId === undefined) {
+      forgetEarlierUpload(req)
       const image = await payload.create({
         collection: 'media',
         depth: 0,
