@@ -26,7 +26,7 @@ The public website for a small software and AI studio in Cologne, Germany. It pr
 | Email            | `@payloadcms/email-nodemailer` with Brevo SMTP (free plan)                                                                          |
 | Automation       | n8n (self-hosted container, pinned version, no public port) for the enquiry assistant: AI reply drafts via Gemini, admin-only, never sent automatically |
 | Analytics        | Umami, self-hosted, no cookies                                                                                                      |
-| Hosting          | One Hetzner CX23 VPS in Germany, Docker Compose: app, PostgreSQL, Caddy (TLS), Umami                                                |
+| Hosting          | One Hetzner CX33 VPS in Germany, Docker Compose: app, PostgreSQL, Caddy (TLS), Umami (see "Production hosting" below)            |
 | Deploy           | GitHub Actions builds the image → GHCR → SSH to the server → `docker compose pull && up -d`                                         |
 | Admin protection | Caddy allows `/admin` and the `users` login API only from the owner's IP or Tailscale network                                       |
 
@@ -48,6 +48,25 @@ Until the business registration (about six months), the site runs on Vercel so i
 - **Env (Vercel, Production only).** `DATABASE_URL`, `PAYLOAD_SECRET`, `NEXT_PUBLIC_SERVER_URL`, `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`. Preview deployments get none, so they never touch this database.
 - **Not available there.** SMTP (customer sign-up stays off without it), Stripe (no key, so checkout is off), Gemini chat, n8n, Umami, the Caddy IP limit on `/admin`, invoice PDFs (`INVOICE_DIR` needs a lasting disk).
 - **Move to Hetzner.** `pg_dump` the Neon database and `pg_restore` it into the server's PostgreSQL; download the bucket into the media volume (`neon buckets object get`); deploy without the `S3_*` variables; point DNS at the server. No database rows change.
+
+
+### Production hosting: Hetzner (researched 2026-12-21, start about February 2027)
+
+On hold until about February 2027: nothing is registered or ordered yet. Prices are net and were researched on 2026-12-21; check them again at checkout. Rheino goes to production first; Media Studio (`../media-studio`) moves onto the same server about a year later.
+
+- **Provider.** Everything at Hetzner (server, domain, mailboxes, backups): one account and one invoice, German data centres, a GDPR processing agreement, hourly billing, API, firewall and snapshots. Compared: netcup (cheaper with promotions, less consistent CPU, less flexible contracts), Contabo (cheapest, weaker performance and support), IONOS and Strato (dearer after the first year).
+- **Server.** Hetzner Cloud **CX33** (4 vCPU, 8 GB, 80 GB), Nuremberg or Falkenstein: €8.49 + €0.50 IPv4 + ≈ €1.70 backups. Not the CX23 (€5.49 since Hetzner's 2026 price rises): 4 GB is tight for app, PostgreSQL, Umami and n8n, and too small once Media Studio joins. If the CX33 is sold out: CAX21 (Arm, €10.49), with images built for arm64 too.
+- **Off-server backups.** Hetzner Storage Box **BX11** (1 TB, €3.20): database dumps, media and `INVOICE_DIR`, with a tested restore (phase G).
+- **Domain.** `rheino.de` was still free on 2026-12-21. Hetzner: €1.00 a month (€12 a year). Cheaper alternative: INWX, about €4.65–5 a year. Avoid checkdomain (€19 a year after the first) and Strato (€17.88 a year after the first). Register in the owner's name and change the holder to the company after registration; since 2026 DENIC checks holder data, so enter it accurately.
+- **Mailboxes** (info@ and the owner's address). Hetzner **Webhosting S**, used only for mail: ≈ €1.60 a month plus a one-off setup fee. Alternative with a better mail, calendar and office suite: mailbox.org (business prices changed on 2026-09-01; check them).
+- **Emails sent by the website.** Brevo free plan (300 a day), as in the stack table. Set up SPF, DKIM and DMARC for both Hetzner mail and Brevo.
+- **Total.** ≈ €17 a month net (≈ €20 gross) with the domain and mail at Hetzner.
+- **Order of work.**
+  1. The owner creates the Hetzner account (identity check), orders the domain, server, Storage Box and mail package, and sets up Brevo.
+  2. Mailboxes and DNS records (SPF, DKIM, DMARC; Brevo domain authentication).
+  3. Server: firewall, Docker Compose (app, PostgreSQL, Caddy, Umami, n8n), Caddy's `/admin` limit, deploy from GitHub Actions, backups with a restore test.
+  4. Move off Vercel (see "Move to Hetzner" above), point DNS at the server, then phase H (including `SITE_INDEXING=on`). Do this before Stripe live payments: Vercel's Hobby plan is for non-commercial use only.
+  5. About a year later: Media Studio on the same server, with its own domain, its own database in the same PostgreSQL, its own media folder and its own Caddy site.
 
 ## 3. Payload model
 
@@ -221,9 +240,9 @@ Later, optional: live preview for more pages (Pricing, Footer, guides), an AI ch
 
 | Item                                                         | Cost                                                                             |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| Hetzner CX23 + IPv4 + backups                                | ≈ €7.10                                                                          |
-| Off-site backup storage (database, media and `INVOICE_DIR`)  | ≈ €1–4                                                                           |
-| Domain + mailbox                                             | ≈ €2–4                                                                           |
+| Hetzner CX33 + IPv4 + backups                                | ≈ €10.70                                                                         |
+| Off-site backup storage (database, media and `INVOICE_DIR`)  | ≈ €3.20 (Hetzner Storage Box BX11)                                               |
+| Domain + mailbox                                             | ≈ €2.60 (Hetzner domain €1 + Webhosting S ≈ €1.60)                               |
 | Brevo, Payload, PostgreSQL, Umami, GitHub Actions, Tailscale | €0                                                                               |
-| n8n (self-hosted) + Gemini for enquiry drafts                | €0 for n8n; Gemini a few cents (daily cap `ENQUIRY_DRAFT_DAILY_LIMIT`, default 50). Fits the CX23's 4 GB with 2 GB swap and memory limits; resize to CX33 (≈ €10.70) only if needed |
+| n8n (self-hosted) + Gemini for enquiry drafts                | €0 for n8n; Gemini a few cents (daily cap `ENQUIRY_DRAFT_DAILY_LIMIT`, default 50). Fits the CX33's 8 GB, which also leaves room for Media Studio later |
 | Stripe                                                       | Per payment only: about 1.5% + €0.25 per standard EEA card; €0.35 per SEPA debit |
