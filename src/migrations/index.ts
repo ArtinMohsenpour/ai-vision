@@ -47,6 +47,7 @@ import * as migration_20261219_125427_enquiry_drafts from './20261219_125427_enq
 import * as migration_20261219_143000_portfolio_enquiry_assistant from './20261219_143000_portfolio_enquiry_assistant';
 import * as migration_20261220_010603_customer_messages from './20261220_010603_customer_messages';
 import * as migration_20261220_114033_live_preview_autosave from './20261220_114033_live_preview_autosave';
+import * as migration_20261221_155431_media_storage_prefix from './20261221_155431_media_storage_prefix';
 
 export const migrations = [
   {
@@ -292,6 +293,11 @@ export const migrations = [
   {
     up: migration_20261220_114033_live_preview_autosave.up,
     down: migration_20261220_114033_live_preview_autosave.down,
-    name: '20261220_114033_live_preview_autosave'
+    name: '20261220_114033_live_preview_autosave',
+  },
+  {
+    up: migration_20261221_155431_media_storage_prefix.up,
+    down: migration_20261221_155431_media_storage_prefix.down,
+    name: '20261221_155431_media_storage_prefix'
   },
 ];

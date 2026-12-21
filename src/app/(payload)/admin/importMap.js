@@ -32,6 +32,7 @@ import { default as default_00bca8c998b47c28c8484550b5301d33 } from '../../../co
 import { default as default_a6232babe7b3e5a3cd182bab0b4978bd } from '../../../components/admin/link-target-field'
 import { default as default_f8b4d1d69f2774fdffe4361f17e1eff9 } from '../../../components/admin/create-missing-invoices'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
@@ -68,5 +69,6 @@ export const importMap = {
   "/components/admin/invoice-download#default": default_00bca8c998b47c28c8484550b5301d33,
   "/components/admin/link-target-field#default": default_a6232babe7b3e5a3cd182bab0b4978bd,
   "/components/admin/create-missing-invoices#default": default_f8b4d1d69f2774fdffe4361f17e1eff9,
-  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
+  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
+  "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }
