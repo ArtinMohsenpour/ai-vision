@@ -409,16 +409,25 @@
 .stack {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  align-items: center;
+  gap: 0.5rem;
 }
 
+/* Tech stack: the site's own font at a readable size, centered in pills of one fixed height. */
 .stack li {
-  padding: 0.22rem 0.6rem;
-  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  padding: 0 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
   border-radius: 999px;
-  color: var(--muted);
-  font-family: ui-monospace, monospace;
-  font-size: 0.7rem;
+  background: color-mix(in srgb, var(--chip) 55%, transparent);
+  color: color-mix(in srgb, var(--foreground) 85%, var(--muted));
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .visit {
