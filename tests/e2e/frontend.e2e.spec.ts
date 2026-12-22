@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { heroServices } from '../../src/lib/website/hero-services.js'
+
 test.describe('Frontend', () => {
   test('serves the German start page at / and redirects /de there', async ({ page }) => {
     await page.goto('/de')
@@ -72,7 +74,7 @@ test.describe('Frontend', () => {
     }
   })
 
-  test('offers published services as localized links on a reduced-motion phone', async ({
+  test('offers six services as localized links on a reduced-motion phone', async ({
     page,
     request,
   }) => {
@@ -85,7 +87,11 @@ test.describe('Frontend', () => {
         params: { locale, depth: 0, sort: 'sortOrder', limit: 50 },
       })
       expect(response.ok()).toBeTruthy()
-      const { docs } = (await response.json()) as { docs: { title: string; slug: string }[] }
+      const { docs: all } = (await response.json()) as {
+        docs: { title: string; slug: string; showInHero?: boolean | null }[]
+      }
+      const docs = heroServices(all)
+      expect(docs.length).toBeLessThan(all.length)
       await page.goto(`${prefix}/`)
       const hero = page.locator('[data-home-hero]')
       const links = hero.getByRole('navigation').getByRole('link')

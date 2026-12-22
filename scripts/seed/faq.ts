@@ -51,15 +51,15 @@ const topics: Topic[] = [
       [
         ['Wie läuft ein Gespräch mit Ihnen ab?', 'What is a conversation with you like?'],
         [
-          'Unkompliziert: per Video, am Telefon, über WhatsApp oder – in der Region Köln – persönlich. Wir klären Ihr Ziel, Ihren Alltag und Ihr Budget und sagen Ihnen **ehrlich, was sich lohnt und was nicht**.',
-          'Straightforward: by video, phone, WhatsApp or – in the Cologne area – in person. We talk about your goal, your day-to-day work and your budget, and tell you **honestly what is worth doing and what isn’t**.',
+          'Unkompliziert: Sie schreiben uns per WhatsApp oder E-Mail. Wenn Sie möchten, vereinbaren wir ein Videogespräch oder – in der Region Köln – ein persönliches Treffen. Wir klären Ihr Ziel, Ihren Alltag und Ihr Budget und sagen Ihnen **ehrlich, was sich lohnt und was nicht**.',
+          'Straightforward: you write to us on WhatsApp or by email. If you like, we arrange a video call or – in the Cologne area – meet in person. We talk about your goal, your day-to-day work and your budget, and tell you **honestly what is worth doing and what isn’t**.',
         ],
       ],
       [
-        ['Kann ich mit Ihnen auch auf Englisch arbeiten?', 'Can we work together in English?'],
+        ['In welcher Sprache arbeiten wir zusammen?', 'Which language do we work in?'],
         [
-          'Ja. Wir arbeiten auf **Deutsch und Englisch** – und auf Wunsch wird auch Ihre Website oder Ihr Shop zweisprachig.',
-          'Yes. We work in **German and English** – and if you like, your website or shop can be bilingual, too.',
+          'Gespräche führen wir **auf Englisch**, schriftlich geht es **auch auf Deutsch**. Ihre Website oder Ihr Shop kann auf Wunsch zweisprachig sein.',
+          'We hold calls and meetings **in English**, and you can write to us **in German too**. If you like, your website or shop can be bilingual.',
         ],
       ],
       [
@@ -127,8 +127,8 @@ const topics: Topic[] = [
       [
         ['Welche laufenden Kosten kommen auf mich zu?', 'What running costs should I expect?'],
         [
-          'Das hängt von der Leistung ab, etwa Hosting, eine Telefonnummer für den KI-Assistenten, die KI-Nutzung oder Gebühren eines Zahlungsanbieters. **Alle laufenden Kosten nennen wir Ihnen vorab** – bevor Sie bestellen. Wartung ist freiwillig.',
-          'It depends on the service: for example hosting, a phone number for the AI assistant, AI usage or a payment provider’s fees. **We tell you all running costs up front** – before you order. Maintenance is optional.',
+          'Das hängt von der Leistung ab, etwa Hosting, die KI-Nutzung oder Gebühren eines Zahlungsanbieters. **Alle laufenden Kosten nennen wir Ihnen vorab** – bevor Sie bestellen. Wartung ist freiwillig.',
+          'It depends on the service: for example hosting, AI usage or a payment provider’s fees. **We tell you all running costs up front** – before you order. Maintenance is optional.',
         ],
       ],
       [
@@ -276,17 +276,17 @@ const topics: Topic[] = [
     title: ['Fragen zu KI-Assistenten und Automatisierung', 'Questions about AI assistants and automation'],
     questions: [
       [
-        ['Was kann ein KI-Telefon- oder Chat-Assistent?', 'What can an AI phone or chat assistant do?'],
+        ['Was kann ein KI-Chat-Assistent?', 'What can an AI chat assistant do?'],
         [
-          'Er nimmt Anrufe und Chat-Anfragen **rund um die Uhr** an, beantwortet häufige Fragen aus Ihren eigenen Informationen und nimmt Termine, Reservierungen oder Rückrufwünsche auf. Schwierige Fragen leitet er an Sie weiter. Mehr dazu: [KI-Telefon- und Chat-Assistenten](/services/ki-telefon-und-chat-assistenten).',
-          'It answers calls and chat messages **around the clock**, handles common questions from your own information and takes appointments, bookings or callback requests. It forwards tricky questions to you. More: [AI phone and chat assistants](/services/ki-telefon-und-chat-assistenten).',
+          'Er beantwortet Chat-Anfragen **rund um die Uhr**, klärt häufige Fragen aus Ihren eigenen Informationen und nimmt Termine, Reservierungen oder Kontaktwünsche auf. Schwierige Fragen leitet er an Sie weiter. Mehr dazu: [KI-Chat-Assistenten](/services/ki-chat-assistenten).',
+          'It answers chat messages **around the clock**, handles common questions from your own information and takes appointments, bookings or contact requests. It forwards tricky questions to you. More: [AI chat assistants](/services/ki-chat-assistenten).',
         ],
       ],
       [
         ['Gibt sich der Assistent als Mensch aus?', 'Does the assistant pretend to be human?'],
         [
-          'Nein. Er antwortet freundlich und natürlich, aber **Ihre Kundschaft weiß, dass sie mit einer KI spricht**.',
-          'No. It answers in a friendly, natural way, but **your customers know they are talking to an AI**.',
+          'Nein. Er antwortet freundlich und natürlich, aber **Ihre Kundschaft weiß, dass sie mit einer KI schreibt**.',
+          'No. It answers in a friendly, natural way, but **your customers know they are chatting with an AI**.',
         ],
       ],
       [
@@ -299,8 +299,8 @@ const topics: Topic[] = [
       [
         ['Was passiert mit den Daten meiner Kundschaft?', "What happens to my customers' data?"],
         [
-          'Wir wählen Dienste, die zur DSGVO passen, und speichern **nur, was für Ihre Anfragen nötig ist**. Welche Anbieter für Telefonie oder KI beteiligt sind und wo Daten verarbeitet werden, klären wir vor dem Start mit Ihnen.',
-          'We choose services that fit the GDPR and store **only what your enquiries need**. Before we start, we agree with you which phone or AI providers are involved and where data is processed.',
+          'Wir wählen Dienste, die zur DSGVO passen, und speichern **nur, was für Ihre Anfragen nötig ist**. Welche KI-Anbieter beteiligt sind und wo Daten verarbeitet werden, klären wir vor dem Start mit Ihnen.',
+          'We choose services that fit the GDPR and store **only what your enquiries need**. Before we start, we agree with you which AI providers are involved and where data is processed.',
         ],
       ],
       [
@@ -395,8 +395,8 @@ const topics: Topic[] = [
       [
         ['Wo werden meine Website und meine Daten gehostet?', 'Where are my website and data hosted?'],
         [
-          'Websites und Shops, die wir für Sie betreiben, laufen auf **Servern bei Hetzner in Deutschland**. Bei Telefonie, KI oder angebundenen Programmen können weitere Anbieter Daten verarbeiten – welche, klären wir vor dem Start mit Ihnen.',
-          'Websites and shops we run for you are hosted on **Hetzner servers in Germany**. Phone, AI or connected apps may involve other providers that process data – we agree which ones before we start.',
+          'Websites und Shops, die wir für Sie betreiben, laufen auf **Servern bei Hetzner in Deutschland**. Bei KI oder angebundenen Programmen können weitere Anbieter Daten verarbeiten – welche, klären wir vor dem Start mit Ihnen.',
+          'Websites and shops we run for you are hosted on **Hetzner servers in Germany**. AI or connected apps may involve other providers that process data – we agree which ones before we start.',
         ],
       ],
       [

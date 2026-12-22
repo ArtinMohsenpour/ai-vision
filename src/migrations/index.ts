@@ -49,6 +49,11 @@ import * as migration_20261220_010603_customer_messages from './20261220_010603_
 import * as migration_20261220_114033_live_preview_autosave from './20261220_114033_live_preview_autosave';
 import * as migration_20261221_155431_media_storage_prefix from './20261221_155431_media_storage_prefix';
 import * as migration_20261221_180000_portfolio_taxful from './20261221_180000_portfolio_taxful';
+import * as migration_20261222_151445_service_show_in_hero from './20261222_151445_service_show_in_hero';
+import * as migration_20261222_160000_chat_assistants_only from './20261222_160000_chat_assistants_only';
+import * as migration_20261222_170000_ai_starter_package from './20261222_170000_ai_starter_package';
+import * as migration_20261222_180000_working_language from './20261222_180000_working_language';
+import * as migration_20261222_190000_message_contact from './20261222_190000_message_contact';
 
 export const migrations = [
   {
@@ -305,5 +310,30 @@ export const migrations = [
     up: migration_20261221_180000_portfolio_taxful.up,
     down: migration_20261221_180000_portfolio_taxful.down,
     name: '20261221_180000_portfolio_taxful',
+  },
+  {
+    up: migration_20261222_151445_service_show_in_hero.up,
+    down: migration_20261222_151445_service_show_in_hero.down,
+    name: '20261222_151445_service_show_in_hero',
+  },
+  {
+    up: migration_20261222_160000_chat_assistants_only.up,
+    down: migration_20261222_160000_chat_assistants_only.down,
+    name: '20261222_160000_chat_assistants_only',
+  },
+  {
+    up: migration_20261222_170000_ai_starter_package.up,
+    down: migration_20261222_170000_ai_starter_package.down,
+    name: '20261222_170000_ai_starter_package',
+  },
+  {
+    up: migration_20261222_180000_working_language.up,
+    down: migration_20261222_180000_working_language.down,
+    name: '20261222_180000_working_language',
+  },
+  {
+    up: migration_20261222_190000_message_contact.up,
+    down: migration_20261222_190000_message_contact.down,
+    name: '20261222_190000_message_contact'
   },
 ];

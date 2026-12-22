@@ -8,15 +8,17 @@
       "email": "Email",
       "phone": "Phone",
       "whatsapp": "WhatsApp",
+      "telegram": "Telegram",
       "address": "Office address"
     },
     "samples": {
       "email": "hello@rheino.example",
-      "phone": "+49 221 XXX XXXX",
       "whatsapp": "+49 15X XXXX XXXX",
+      "telegram": "@rheino_example",
       "address": "Example Street 12\n50667 Cologne, Germany"
     },
-    "languages": "We work with clients in German and English.",
+    "noCalls": "Please write to us: we don’t take phone calls at the moment. You can also send a text message (SMS) to the WhatsApp number.",
+    "languages": "Video calls and meetings are in English, and you can write to us in German too.",
     "formTitle": "Send us a message",
     "formIntro": "Tell us what you need and we’ll reply by email.",
     "name": "Full name",

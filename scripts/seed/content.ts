@@ -8,7 +8,9 @@ import { E_INVOICE_SLUG, eInvoiceContent, eInvoiceOrdering, eInvoiceSeed, eInvoi
 import { catalogExtras } from './service-extras'
 import { faqData } from './faq'
 import { howItWorksData } from './how-it-works'
+import { AI_START_SLUG, aiStartSeed, aiStartService } from './ai-start'
 import { serviceContent } from './service-content'
+import { contactCta, serviceSections } from './service-sections'
 import { ONLINE_SHOP_SLUG, onlineShopSeed, onlineShopService } from './online-shop'
 import { servicesOverviewData } from './services-overview'
 import {
@@ -19,7 +21,6 @@ import {
   faq,
   fullWidth,
   navLink,
-  offer,
   page,
   pricingTable,
   processFlow,
@@ -37,21 +38,24 @@ const pick = (locale: Locale) => (de: string, en: string) => (locale === 'de' ? 
 
 export const serviceSeeds = [
   {
-    slug: 'ki-telefon-und-chat-assistenten',
+    slug: 'ki-chat-assistenten',
     sortOrder: 10,
+    // The home page hero has room for six; this one stays in the menu and on the services page.
+    showInHero: false,
     de: {
-      title: 'KI-Telefon- und Chat-Assistenten',
+      title: 'KI-Chat-Assistenten',
       summary:
-        'Ein Assistent, der Anrufe und Chat-Anfragen rund um die Uhr annimmt, häufige Fragen beantwortet und Termine oder Rückrufe aufnimmt.',
+        'Ein Chat-Assistent für Ihre Website, der rund um die Uhr Fragen beantwortet, Anfragen aufnimmt und schwierige Fälle an Ihr Team übergibt.',
       points: ['Erreichbar auch außerhalb der Öffnungszeiten', 'Antworten auf Basis Ihrer eigenen Informationen', 'Übergabe an Ihr Team, wenn es nötig ist'],
     },
     en: {
-      title: 'AI phone and chat assistants',
+      title: 'AI chat assistants',
       summary:
-        'An assistant that answers calls and chat messages around the clock, handles common questions and takes bookings or callback requests.',
+        'A chat assistant for your website that answers questions around the clock, takes enquiries and hands tricky cases to your team.',
       points: ['Reachable outside opening hours', 'Answers based on your own information', 'Hands over to your team when needed'],
     },
   },
+  aiStartSeed,
   {
     slug: 'ki-automatisierung',
     sortOrder: 20,
@@ -120,21 +124,6 @@ export const serviceSeeds = [
   onlineShopSeed,
 ] as const
 
-const contactCta = (locale: Locale) => {
-  const t = pick(locale)
-  return fullWidth(
-    {
-      title: t('Lassen Sie uns über Ihr Vorhaben sprechen', "Let's talk about your project"),
-      subtitle: t(
-        'Beschreiben Sie kurz, was Sie vorhaben. Wir melden uns mit einer ehrlichen Einschätzung.',
-        "Tell us briefly what you have in mind. We'll get back to you with an honest assessment.",
-      ),
-      tone: 'strong',
-    },
-    [buttons([[t('Kontakt aufnehmen', 'Get in touch'), page('contact')]])],
-  )
-}
-
 /**
  * One service page. Services with written content (scripts/seed/service-content.ts) get the full
  * page: who it is for, advantages, process, package and price, FAQ and a call to action. The
@@ -151,6 +140,7 @@ export function serviceData(
     const seoServiceId = services.find((entry) => entry.slug === 'seo-und-ki-suche')?.id
     return onlineShopService(locale, selfId, seoServiceId)
   }
+  if (seed.slug === AI_START_SLUG) return aiStartService(locale, selfId)
   const t = pick(locale)
   const copy = seed[locale]
   const content = seed.slug === E_INVOICE_SLUG ? eInvoiceContent : serviceContent[seed.slug]
@@ -161,6 +151,7 @@ export function serviceData(
     title: copy.title,
     summary: copy.summary,
     ...('active' in seed ? { active: seed.active } : {}),
+    ...('showInHero' in seed ? { showInHero: seed.showInHero } : {}),
     ...(seed.slug === E_INVOICE_SLUG
       ? { ordering: eInvoiceOrdering(locale), seo: eInvoiceSeo[locale] }
       : { ordering: { extras: Object.values(catalogExtras(seed.slug, locale)) } }),
@@ -203,39 +194,10 @@ export function serviceData(
     ],
   }
   }
-  const heading = (section: { eyebrow: [string, string]; title: [string, string]; subtitle?: [string, string] }) => ({
-    eyebrow: tr(section.eyebrow),
-    title: tr(section.title),
-    ...(section.subtitle ? { subtitle: tr(section.subtitle) } : {}),
-  })
   return {
     ...base,
     keyPoints: content.points.map((point) => ({ text: tr(point) })),
-    sections: [
-      // Open columns and the numbered flow instead of card grids (see design.md).
-      fullWidth(heading(content.audience), [
-        cards(content.audience.cards.map(([title, body, icon]) => [tr(title), tr(body), icon]), { style: 'open' }),
-      ]),
-      fullWidth({ ...heading(content.benefits), tone: 'surface', headingPosition: 'beside' }, [
-        cards(content.benefits.cards.map(([title, body, icon, tag]) => [tr(title), tr(body), icon, tr(tag)]), { style: 'open' }),
-      ]),
-      fullWidth(heading(content.steps), [
-        processFlow(content.steps.steps.map(([title, body, icon]) => ({ title: tr(title), text: tr(body), icon }))),
-        buttons([[t('Unser Ablauf im Detail', 'Our process in detail'), page('how-it-works'), 'secondary']]),
-      ]),
-      ...(selfId
-        ? [
-            fullWidth(heading(content.price), [
-              offer(selfId, 'extras'),
-              buttons([[t('Alle Preise ansehen', 'View all prices'), page('pricing'), 'secondary']]),
-            ]),
-          ]
-        : []),
-      fullWidth({ eyebrow: 'FAQ', title: t('Häufige Fragen', 'Frequently asked questions') }, [
-        faq(content.faq.map(([question, answer]) => [tr(question), tr(answer)])),
-      ]),
-      contactCta(locale),
-    ],
+    sections: serviceSections(content, locale, selfId),
   }
 }
 
@@ -366,9 +328,9 @@ export function audienceSection(locale: Locale, serviceId: (slug: string) => num
       whoWeHelpList([
         {
           title: t('Restaurants & Cafés', 'Restaurants & cafés'),
-          solution: t('Ein KI-Assistent nimmt Anrufe an und **bucht Reservierungen**.', 'An AI assistant answers calls and **takes bookings**.'),
+          solution: t('Ein Chat-Assistent beantwortet Fragen und **nimmt Reservierungen auf**.', 'A chat assistant answers questions and **takes bookings**.'),
           icon: 'restaurant',
-          serviceId: serviceId('ki-telefon-und-chat-assistenten'),
+          serviceId: serviceId('ki-chat-assistenten'),
         },
         {
           title: t('Läden & Onlineshops', 'Shops & online stores'),

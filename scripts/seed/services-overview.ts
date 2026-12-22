@@ -57,9 +57,9 @@ export function startingPointsSection(locale: WebsiteLocale, serviceId: (slug: s
       whoWeHelpList([
         {
           title: t('Handwerksbetriebe', 'Trades'),
-          solution: t('Ein KI-Telefonassistent nimmt Anliegen und **Rückrufnummer** auf, während Sie arbeiten.', 'An AI phone assistant takes the request and **callback number** while you work.'),
-          icon: 'support',
-          serviceId: serviceId('ki-telefon-und-chat-assistenten'),
+          solution: t('Ein KI-Chat-Assistent nimmt Anliegen und **Kontaktdaten** auf, während Sie arbeiten.', 'An AI chat assistant takes the request and **contact details** while you work.'),
+          icon: 'chatbot',
+          serviceId: serviceId('ki-chat-assistenten'),
         },
         {
           title: t('Restaurants und Cafés', 'Restaurants and cafés'),
@@ -182,12 +182,12 @@ export function servicesOverviewData(locale: WebsiteLocale, services: ServiceRef
           ],
           [
             t(
-              'Können Sie meine Website, Rufnummer oder Programme weiterverwenden?',
-              'Can you work with my existing website, phone number or tools?',
+              'Können Sie meine Website oder Programme weiterverwenden?',
+              'Can you work with my existing website or tools?',
             ),
             t(
-              'Wir prüfen zuerst die vorhandenen Zugänge und Schnittstellen. Bei der Telefonie hängt eine Weiterleitung von Ihrer Anlage und Ihrem Anbieter ab. Senden Sie uns die Namen der Systeme, dann können wir das vor der Bestellung einschätzen.',
-              'We first check the available access and integrations. Call forwarding depends on your phone setup and provider. Tell us which systems you use so we can assess what is possible before you order.',
+              'Wir prüfen zuerst die vorhandenen Zugänge und Schnittstellen. Senden Sie uns die Namen der Systeme, dann können wir das vor der Bestellung einschätzen.',
+              'We first check the available access and integrations. Tell us which systems you use so we can assess what is possible before you order.',
             ),
           ],
           [
@@ -196,8 +196,8 @@ export function servicesOverviewData(locale: WebsiteLocale, services: ServiceRef
               'What does hosting in Germany mean when third-party tools are involved?',
             ),
             t(
-              'Der Standort des Website-Servers beschreibt den Betrieb der Website. Telefonie, KI-Modelle oder angebundene Programme können Daten separat verarbeiten. Wir klären die beteiligten Anbieter und die Datenwege für Ihr Projekt vor dem Start.',
-              'The website server location describes where the site is hosted. Telephony, AI models and connected apps can process data separately. Before we start, we clarify which providers are involved and where project data goes.',
+              'Der Standort des Website-Servers beschreibt den Betrieb der Website. KI-Modelle oder angebundene Programme können Daten separat verarbeiten. Wir klären die beteiligten Anbieter und die Datenwege für Ihr Projekt vor dem Start.',
+              'The website server location describes where the site is hosted. AI models and connected apps can process data separately. Before we start, we clarify which providers are involved and where project data goes.',
             ),
           ],
           [

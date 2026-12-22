@@ -2,6 +2,7 @@
 export const visitEvents = [
   'contact_sent',
   'whatsapp_click',
+  'telegram_click',
   'email_click',
   'phone_click',
   'chat_opened',

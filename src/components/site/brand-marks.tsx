@@ -74,6 +74,15 @@ const icons: Record<BrandName, SimpleIcon> = {
   claude: siClaude,
 }
 
+/** One logo in the current text color, next to a visible name (hidden from screen readers). */
+export function BrandIcon({ brand, size = 18 }: { brand: keyof typeof icons; size?: number }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} fill="currentColor">
+      <path d={icons[brand].path} />
+    </svg>
+  )
+}
+
 /**
  * A quiet row of single-color brand logos in the muted text color (the theme stays olive and
  * cream, so no brand colors). Wordmark-only logos (Zoom, Apple Pay, ...) are left out: they are

@@ -50,6 +50,22 @@ Until the business registration (about six months), the site runs on Vercel so i
 - **Move to Hetzner.** `pg_dump` the Neon database and `pg_restore` it into the server's PostgreSQL; download the bucket into the media volume (`neon buckets object get`); deploy without the `S3_*` variables; point DNS at the server. No database rows change.
 
 
+### Company name and domain (open, 2026-12-22)
+
+The owner decides after the holidays, in the next few weeks, between **Rheino** and **Helmaro** (current favourite). Until then the site keeps the name Rheino. Research: [docs/seo-top-3-report.md](docs/seo-top-3-report.md), sections 11 and 12.
+
+| | Rheino | Helmaro |
+| --- | --- | --- |
+| Similar trademarks | High risk: live EU marks "RHINO" cover software development and web design | Only distant ones: HELIARO (food, retail), Belmaro (classes 9 and 20) |
+| `.de` | Free on 2026-12-21 | Free on 2026-12-22 |
+| `.com` | Not checked | Taken since July 2026, parked page |
+
+Order of steps:
+
+1. Owner research: search the company register (Handelsregister), say the name to a few people and have them write it down, get a trademark lawyer's opinion (essential for Rheino, short confirmation for Helmaro).
+2. Decide on the name. Then buy the domain, apply for the trademark if wanted (€290), and register the business under it. Decide on the Gründungsstipendium.NRW before the registration.
+3. If it's Helmaro: rename across the website (about 146 files mention Rheino), CMS content, logo, emails and the n8n workflow, before launch.
+
 ### Production hosting: Hetzner (researched 2026-12-21, start about February 2027)
 
 On hold until about February 2027: nothing is registered or ordered yet. Prices are net and were researched on 2026-12-21; check them again at checkout. Rheino goes to production first; Media Studio (`../media-studio`) moves onto the same server about a year later.
@@ -57,12 +73,12 @@ On hold until about February 2027: nothing is registered or ordered yet. Prices 
 - **Provider.** Everything at Hetzner (server, domain, mailboxes, backups): one account and one invoice, German data centres, a GDPR processing agreement, hourly billing, API, firewall and snapshots. Compared: netcup (cheaper with promotions, less consistent CPU, less flexible contracts), Contabo (cheapest, weaker performance and support), IONOS and Strato (dearer after the first year).
 - **Server.** Hetzner Cloud **CX33** (4 vCPU, 8 GB, 80 GB), Nuremberg or Falkenstein: €8.49 + €0.50 IPv4 + ≈ €1.70 backups. Not the CX23 (€5.49 since Hetzner's 2026 price rises): 4 GB is tight for app, PostgreSQL, Umami and n8n, and too small once Media Studio joins. If the CX33 is sold out: CAX21 (Arm, €10.49), with images built for arm64 too.
 - **Off-server backups.** Hetzner Storage Box **BX11** (1 TB, €3.20): database dumps, media and `INVOICE_DIR`, with a tested restore (phase G).
-- **Domain.** `rheino.de` was still free on 2026-12-21. Hetzner: €1.00 a month (€12 a year). Cheaper alternative: INWX, about €4.65–5 a year. Avoid checkdomain (€19 a year after the first) and Strato (€17.88 a year after the first). Register in the owner's name and change the holder to the company after registration; since 2026 DENIC checks holder data, so enter it accurately.
+- **Domain.** Depends on the open name decision (see "Company name and domain"). `rheino.de` was still free on 2026-12-21. Hetzner: €1.00 a month (€12 a year). Cheaper alternative: INWX, about €4.65–5 a year. Avoid checkdomain (€19 a year after the first) and Strato (€17.88 a year after the first). Register in the owner's name and change the holder to the company after registration; since 2026 DENIC checks holder data, so enter it accurately.
 - **Mailboxes** (info@ and the owner's address). Hetzner **Webhosting S**, used only for mail: ≈ €1.60 a month plus a one-off setup fee. Alternative with a better mail, calendar and office suite: mailbox.org (business prices changed on 2026-09-01; check them).
 - **Emails sent by the website.** Brevo free plan (300 a day), as in the stack table. Set up SPF, DKIM and DMARC for both Hetzner mail and Brevo.
 - **Total.** ≈ €17 a month net (≈ €20 gross) with the domain and mail at Hetzner.
 - **Order of work.**
-  1. The owner creates the Hetzner account (identity check), orders the domain, server, Storage Box and mail package, and sets up Brevo.
+  1. After the name decision, the owner creates the Hetzner account (identity check), orders the domain, server, Storage Box and mail package, and sets up Brevo.
   2. Mailboxes and DNS records (SPF, DKIM, DMARC; Brevo domain authentication).
   3. Server: firewall, Docker Compose (app, PostgreSQL, Caddy, Umami, n8n), Caddy's `/admin` limit, deploy from GitHub Actions, backups with a restore test.
   4. Move off Vercel (see "Move to Hetzner" above), point DNS at the server, then phase H (including `SITE_INDEXING=on`). Do this before Stripe live payments: Vercel's Hobby plan is for non-commercial use only.
@@ -195,7 +211,7 @@ Admin login remains on the separate `users` collection.
 
 - Home
 - Services overview (`/leistungen`): bilingual landing page, with live package facts and actions on selected Service cards.
-- Service detail pages (`/leistungen/<slug>`): one page per service (AI phone and chat assistants, AI automation with n8n, websites, online shops, SEO and AI search, custom software and apps). Online shops replaced "Web3 on request" in November 2026 (starter content: `scripts/seed/online-shop.ts`, temporary prices).
+- Service detail pages (`/leistungen/<slug>`): one page per service (AI chat assistants, AI starter package, AI automation with n8n, websites, online shops, SEO and AI search, custom software and apps). Online shops replaced "Web3 on request" in November 2026 (starter content: `scripts/seed/online-shop.ts`, temporary prices). No phone or voice assistants: the owner dropped that offer on 2026-12-22, and the old address redirects to `/leistungen/ki-chat-assistenten`. The AI starter package (`ki-einstieg`, workshop and team training from €1,490) is taught live in English with documents in German and English, because the owner teaches in English; German live sessions need a freelance trainer first.
 - Packages and prices (`/preise`)
 - Case studies
 - About (`/ueber-uns`) and How we work (`/so-arbeiten-wir`)
@@ -219,7 +235,7 @@ Each service page includes the problem, the solution, packages with prices, the 
 | F. Admin tools               | Customer list columns, reset-email button, suspend, Stripe links, dashboard                                                                                                                         | The admin can do every task in section 7                                         | ~12   |
 | G. Hardening                 | Security headers, rate limits on login and forms, backups of the database and media with a tested restore, uptime monitoring, accessibility (WCAG 2.2 AA) and performance checks, draft legal texts. Lock the order/bill row (`SELECT … FOR UPDATE` or an advisory lock) in the Stripe webhook and in checkout before rewriting `payments`, and merge by session ID — closes a sub-second lost-update window between a checkout and a webhook (orders and bills). Must be done before live payments. | Restore test passed; Lighthouse ≥ 90                                             | ~20   |
 | H. Launch                    | After the business registration: Stripe live keys, final legal texts, real customer testimonials on Home (or remove the placeholders), confirm the §19 UStG small-business status (the Pricing page advertises "no VAT"; if it changes, switch Shop settings → VAT and update the Pricing texts), remove basic auth, set `SITE_INDEXING=on` and `INDEXNOW_KEY` (read per request, no rebuild) and check `/robots.txt` on the live domain, Search Console with DNS verification, import it into Bing Webmaster Tools from Search Console, submit the sitemap in both, restrict `/api/guides/draft` in Caddy to the owner's network (deploy repo), set `GUIDE_DRAFT_TOKEN` (32+ characters) only where drafts are imported, on an install that existed before the guides migration run `pnpm content:seed` (fills only empty pages) or publish Pages → Guides overview before the first guide, fill the author profile (name, photo, German and English role and bio), Google Business Profile | The site is public and taking payments                                           | ~8    |
-| Search and AI visibility     | Built: robots.txt behind `SITE_INDEXING`, Organization/WebSite/Service JSON-LD, `llms.txt`, IndexNow, German public URLs, Ratgeber (`guides`, `authors`, draft endpoint). Plan: `docs/superpowers/plans/2026-12-15-search-visibility.md`; spec: `docs/superpowers/specs/2026-12-15-search-visibility-design.md` | Owner and deploy tasks open: see phase H                                         | –     |
+| Search and AI visibility     | Built: robots.txt behind `SITE_INDEXING`, Organization/WebSite/Service JSON-LD, `llms.txt`, IndexNow, German public URLs, Ratgeber (`guides`, `authors`, draft endpoint). Plan: `docs/superpowers/plans/2026-12-15-search-visibility.md`; spec: `docs/superpowers/specs/2026-12-15-search-visibility-design.md` | Owner and deploy tasks open: see phase H. Goal since 2026-12-22: all of Germany from the start, specific services first, plus pages for software, websites and shops; steps and timeline in `docs/seo-top-3-report.md` | –     |
 | Portal messages              | Built on `feature/portal-messages`: `customer-messages`, send hook with email after commit, portal list and detail, unread badge and navbar dot. Spec: `docs/superpowers/specs/2026-12-20-portal-messages-design.md` | – | – |
 | Enquiry assistant (n8n)      | Built on `feature/enquiry-assistant`: `enquiry-drafts` (admin-only), trigger after enquiry save, secret-checked callback, admin draft box, local n8n service, workflow `n8n/workflows/enquiry-assistant.json`. Spec: `docs/superpowers/specs/2026-12-19-enquiry-assistant-design.md` | Deploy repo: n8n container, Caddy block for the callback, backups; privacy policy sentence | – |
 | Live preview (CMS)           | Built on `feature/live-preview`: Payload live preview for `home` and `services` (both languages; Phone, Tablet, Desktop), autosave every 2 s, admin-only uncached preview routes with `RefreshRouteOnSave`, shared render components, toolbar in the admin design. Plan: `docs/superpowers/plans/2026-12-20-live-preview.md` | Other pages can follow with two config lines each | – |

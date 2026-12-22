@@ -841,6 +841,10 @@ export interface Service {
    */
   active?: boolean | null;
   /**
+   * The hero has room for six: the ticked services with the lowest sort order. All other services stay in the menu and on the services page.
+   */
+  showInHero?: boolean | null;
+  /**
    * Lower numbers appear first.
    */
   sortOrder: number;
@@ -2188,6 +2192,7 @@ export interface PayloadMigration {
 export interface ServicesSelect<T extends boolean = true> {
   slug?: T;
   active?: T;
+  showInHero?: T;
   sortOrder?: T;
   title?: T;
   heroFeatures?:

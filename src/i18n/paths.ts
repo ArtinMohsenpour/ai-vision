@@ -15,6 +15,16 @@ export const GERMAN_SEGMENTS: Readonly<Record<string, string>> = Object.freeze({
   guides: 'ratgeber',
 })
 
+/** Services whose address changed. The old address redirects, including its order and quote pages. */
+const RENAMED_SERVICES = new Map([['ki-telefon-und-chat-assistenten', 'ki-chat-assistenten']])
+
+/** '/services/<old slug>/order' → '/services/<new slug>/order'; other internal paths stay. */
+function currentServicePath(internal: string) {
+  const [, slug, rest] = /^\/services\/([^/]+)(.*)$/s.exec(internal) ?? []
+  const renamed = slug ? RENAMED_SERVICES.get(slug) : undefined
+  return renamed ? `/services/${renamed}${rest}` : internal
+}
+
 const toGerman = new Map(Object.entries(GERMAN_SEGMENTS))
 const toInternal = new Map(Object.entries(GERMAN_SEGMENTS).map(([internal, german]) => [german, internal]))
 
@@ -41,10 +51,10 @@ function canonicalPath(pathname: string): string {
   // /de/... is the German path without the prefix. The rest is resolved here too, so it's one hop.
   if (locale === 'de') return canonicalPath(rest || '/')
   if (locale === 'en') {
-    const internal = internalPath(rest || '/')
+    const internal = currentServicePath(internalPath(rest || '/'))
     return internal === '/' ? '/en' : `/en${internal}`
   }
-  return publicPath('de', internalPath(pathname))
+  return publicPath('de', currentServicePath(internalPath(pathname)))
 }
 
 /**
@@ -52,6 +62,7 @@ function canonicalPath(pathname: string): string {
  * - old German paths: '/about' → '/ueber-uns', '/services/x/order' → '/leistungen/x/order'
  * - German segments under /en: '/en/ueber-uns' → '/en/about'
  * - /de/...: '/de/about' → '/ueber-uns'
+ * - renamed services: '/leistungen/<old slug>' → '/leistungen/<new slug>'
  * It returns the final path, so redirects never chain. Paths outside the table ('/', '/faq',
  * account and auth pages) stay as they are.
  */

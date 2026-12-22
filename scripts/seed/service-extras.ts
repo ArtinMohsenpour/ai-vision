@@ -5,7 +5,7 @@ type Copy = [de: string, en: string]
 type Extra = NonNullable<NonNullable<Service['ordering']>['extras']>[number]
 
 const scopes = {
-  'ki-telefon-und-chat-assistenten': {
+  'ki-chat-assistenten': {
     language: [
       'Antworten des Assistenten in einer weiteren Sprache.',
       'Assistant responses in one additional language.',

@@ -461,9 +461,11 @@ function Configurator({
                           {extra.summary && (
                             <span className="mt-0.5 block text-sm text-muted">{extra.summary}</span>
                           )}
-                          <span className="mt-1 block text-xs text-muted">
-                            {t('extraDays', { days: extra.days })}
-                          </span>
+                          {extra.days > 0 && (
+                            <span className="mt-1 block text-xs text-muted">
+                              {t('extraDays', { days: extra.days })}
+                            </span>
+                          )}
                         </span>
                         <span aria-hidden="true" className="hidden text-muted sm:block">
                           <ExtraIcon name={extra.icon} size={20} />

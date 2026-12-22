@@ -13,6 +13,12 @@ export function whatsappNumber() {
   return number && /^\+[1-9]\d{6,14}$/.test(number) ? number : undefined
 }
 
+/** The site's Telegram username (`CONTACT_TELEGRAM_USERNAME`, with or without @), or undefined. */
+export function telegramUsername() {
+  const name = process.env.CONTACT_TELEGRAM_USERNAME?.trim().replace(/^@/, '')
+  return name && /^[a-z]\w{4,31}$/i.test(name) ? name : undefined
+}
+
 export function enquiryReplySubject(locale: string) {
   return locale === 'de' ? 'Rheino · Ihre Anfrage' : 'Rheino · Your enquiry'
 }

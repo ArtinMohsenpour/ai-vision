@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { Link } from '@/i18n/navigation'
 import { servicePath } from '@/lib/pages'
+import { heroServices } from '@/lib/website/hero-services'
 import { SITE_NAME } from '@/lib/website/metadata'
 import type { WebsitePage } from '@/lib/website/load'
 import type { Service } from '@/payload-types'
@@ -20,7 +21,8 @@ type HeroProps = Pick<WebsitePage, 'eyebrow' | 'title' | 'subtitle' | 'actions' 
 
 // Slugs identify the studio's services across both locales. New services get a neutral icon.
 const servicePaths: Record<string, string> = {
-  'ki-telefon-und-chat-assistenten': 'M4 5h16v12h-9l-5 4v-4H4z M8 11h1m3-3v6m3-4v2',
+  'ki-chat-assistenten': 'M4 5h16v12h-9l-5 4v-4H4z M8 9.5h8 M8 12.5h5',
+  'ki-einstieg': 'M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2z M19 3v5 M16.5 5.5h5',
   'ki-automatisierung':
     'M2 9h6v6H2z M16 2h6v6h-6z M16 16h6v6h-6z M8 12h2a3 3 0 0 0 3-3V8a3 3 0 0 1 3-3 M10 12a3 3 0 0 1 3 3v1a3 3 0 0 0 3 3',
   websites: 'M2 4h20v16H2z M2 9h20 M5 6.5h1m2 0h1',
@@ -59,22 +61,20 @@ const branches = [
   { wide: [73, 80, 'top'], phone: [50, 92, 'right'] },
 ] as const
 
-function ServiceNode({ service, slot }: { service: Service; slot?: number }) {
-  const branch = slot === undefined ? undefined : branches[slot]
-  const position =
-    branch &&
-    ({
-      '--x': branch.wide[0] + 'cqw',
-      '--y': branch.wide[1] + '%',
-      '--wide-edge': branch.wide[2],
-      '--phone-x': branch.phone[0] + 'cqw',
-      '--phone-y': branch.phone[1] + '%',
-      '--phone-edge': branch.phone[2],
-      '--delay': `${(slot ?? 0) * -1.13}s`,
-    } as CSSProperties)
+function ServiceNode({ service, slot }: { service: Service; slot: number }) {
+  const branch = branches[slot]
+  const position = {
+    '--x': branch.wide[0] + 'cqw',
+    '--y': branch.wide[1] + '%',
+    '--wide-edge': branch.wide[2],
+    '--phone-x': branch.phone[0] + 'cqw',
+    '--phone-y': branch.phone[1] + '%',
+    '--phone-edge': branch.phone[2],
+    '--delay': `${slot * -1.13}s`,
+  } as CSSProperties
   return (
-    <li className={branch ? styles.node : undefined} data-slot={slot} style={position}>
-      {branch && <HeroCurrent id={`hero-current-${slot}`} />}
+    <li className={styles.node} data-slot={slot} style={position}>
+      <HeroCurrent id={`hero-current-${slot}`} />
       <Link data-glass-service="" className={styles.service} href={servicePath(service.slug)}>
         <span className={styles.icon}>
           <ServiceIcon slug={service.slug} />
@@ -94,8 +94,7 @@ export async function Hero({
   services,
 }: HeroProps) {
   const t = await getTranslations()
-  const featured = services.slice(0, branches.length)
-  const remaining = services.slice(branches.length)
+  const featured = heroServices(services)
   const customArtwork = isPublicMedia(heroArtwork) ? heroArtwork : null
   return (
     <section data-home-hero="" aria-labelledby="hero-title">
@@ -134,15 +133,6 @@ export async function Hero({
             </nav>
           )}
         </HeroMap>
-        {remaining.length > 0 && (
-          <nav className={styles.overflow} aria-label={t('Services.overview')}>
-            <ul>
-              {remaining.map((service) => (
-                <ServiceNode key={service.id} service={service} />
-              ))}
-            </ul>
-          </nav>
-        )}
         {actions?.length ? (
           <div className={styles.actions}>
             {actions.map((action) => (

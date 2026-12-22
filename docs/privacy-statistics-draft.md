@@ -19,7 +19,7 @@ Wir zählen Besuche auf unserer Website, um zu verstehen, welche Seiten gelesen 
 - Kampagnenangaben im Link, falls vorhanden (zum Beispiel „utm_source“)
 - die Browserkennung (User-Agent), aus der Umami Browser, Betriebssystem und Geräteart ableitet
 - Ihre gekürzte IP-Adresse, aus der Umami den ungefähren Standort ableitet, zum Beispiel das Land. Wir kürzen die Adresse vor der Weitergabe: Bei IPv4 entfernen wir die letzte Zahlengruppe, bei IPv6 behalten wir nur die ersten drei Gruppen.
-- bestimmte Aktionen: Kontaktformular gesendet, Klick auf E-Mail-Adresse, Telefonnummer oder WhatsApp, Chat geöffnet, Konto angelegt, Bezahlvorgang begonnen, Angebotsanfrage gesendet, Projektansicht vergrößert. Wir übermitteln nur, dass die Aktion stattgefunden hat, nicht, was Sie eingegeben haben.
+- bestimmte Aktionen: Kontaktformular gesendet, Klick auf E-Mail-Adresse, Telefonnummer, WhatsApp oder Telegram, Chat geöffnet, Konto angelegt, Bezahlvorgang begonnen, Angebotsanfrage gesendet, Projektansicht vergrößert. Wir übermitteln nur, dass die Aktion stattgefunden hat, nicht, was Sie eingegeben haben.
 
 Seitenaufrufe im Kundenkonto zählen wir nicht. Umami bildet aus der gekürzten IP-Adresse, der Browserkennung, der Kennung unserer Website und einem Zufallswert, der monatlich wechselt, eine pseudonyme Kennung. So lassen sich mehrere Aufrufe einem Besuch zuordnen. Wir können Sie damit nicht namentlich identifizieren.
 
@@ -46,7 +46,7 @@ We count visits to our website to understand which pages are read, how visitors 
 - campaign details in the link, if any (for example "utm_source")
 - your browser's identification (user agent), from which Umami derives the browser, operating system and type of device
 - your shortened IP address, from which Umami derives your approximate location, for example the country. We shorten the address before passing it on: for IPv4 we remove the last group of digits, for IPv6 we keep only the first three groups.
-- certain actions: contact form sent, click on an email address, phone number or WhatsApp, chat opened, account created, checkout started, quote request sent, project view enlarged. We only send that the action happened, not what you entered.
+- certain actions: contact form sent, click on an email address, phone number, WhatsApp or Telegram, chat opened, account created, checkout started, quote request sent, project view enlarged. We only send that the action happened, not what you entered.
 
 We do not count page views in the customer account. Umami creates a pseudonymous identifier from the shortened IP address, the user agent, our website's ID and a random value that changes every month. This makes it possible to assign several page views to one visit. We cannot use it to identify you by name.
 

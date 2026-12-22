@@ -1,7 +1,8 @@
 import { getTranslations } from 'next-intl/server'
 
-import { contactEmail, telephoneHref, whatsappNumber } from '@/lib/website/contact'
+import { contactEmail, telegramUsername, telephoneHref, whatsappNumber } from '@/lib/website/contact'
 import type { Footer } from '@/payload-types'
+import { BrandIcon } from './brand-marks'
 import { SiteIcon } from './site-icon'
 
 export async function ContactDetails({ contact }: { contact: Footer['contact'] }) {
@@ -11,6 +12,7 @@ export async function ContactDetails({ contact }: { contact: Footer['contact'] }
   const phoneLink = telephoneHref(phone)
   const whatsapp = whatsappNumber()
   const whatsappLink = whatsapp && `https://wa.me/${whatsapp.slice(1)}`
+  const telegram = telegramUsername()
   const address = contact?.address?.trim()
   const channels = [
     {
@@ -19,12 +21,19 @@ export async function ContactDetails({ contact }: { contact: Footer['contact'] }
       value: email,
       href: email && `mailto:${encodeURIComponent(email).replace('%40', '@')}`,
     },
-    { label: 'phone', icon: 'mobile', value: phoneLink ? phone : undefined, href: phoneLink },
+    // Shown only once a number is entered in the footer settings: until then nobody takes calls.
+    ...(phoneLink ? [{ label: 'phone', icon: 'mobile', value: phone, href: phoneLink } as const] : []),
     {
       label: 'whatsapp',
-      icon: 'chatbot',
+      icon: 'whatsapp',
       value: whatsappLink ? whatsapp : undefined,
       href: whatsappLink,
+    },
+    {
+      label: 'telegram',
+      icon: 'telegram',
+      value: telegram && `@${telegram}`,
+      href: telegram && `https://t.me/${telegram}`,
     },
     { label: 'address', icon: 'location', value: address },
   ] as const
@@ -47,7 +56,11 @@ export async function ContactDetails({ contact }: { contact: Footer['contact'] }
                   aria-hidden="true"
                   className="absolute top-4 left-0 grid size-10 place-items-center rounded-xl border border-border bg-chip text-primary"
                 >
-                  <SiteIcon name={icon} size={19} />
+                  {icon === 'whatsapp' || icon === 'telegram' ? (
+                    <BrandIcon brand={icon} size={19} />
+                  ) : (
+                    <SiteIcon name={icon} size={19} />
+                  )}
                 </span>
                 <span>{t(`channels.${label}`)}</span>
                 {!value && (
@@ -68,13 +81,21 @@ export async function ContactDetails({ contact }: { contact: Footer['contact'] }
                     </span>
                   </a>
                 ) : (
-                  value || t(`samples.${label}`)
+                  value || (label !== 'phone' && t(`samples.${label}`))
                 )}
               </dd>
             </div>
           )
         })}
       </dl>
+      {!phoneLink && (
+        <p className="mt-5 flex items-start gap-2.5 text-sm leading-relaxed text-muted">
+          <span className="mt-0.5 shrink-0 text-primary">
+            <SiteIcon name="chatbot" size={17} />
+          </span>
+          {t('noCalls')}
+        </p>
+      )}
       <p className="mt-5 flex items-start gap-2.5 text-sm leading-relaxed text-muted">
         <span className="mt-0.5 shrink-0 text-primary">
           <SiteIcon name="language" size={17} />
