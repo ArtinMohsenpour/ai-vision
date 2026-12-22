@@ -1,0 +1,400 @@
+// Statistics page (src/components/admin/statistics-view.tsx) and its sidebar link. Uses the colors
+// of the admin design language (docs/admin-design.md): amber for open work, violet for money.
+
+.nav #nav-statistics {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 1.15rem;
+  text-decoration: none;
+
+  // Chart icon in the place of the group icons below.
+  &::before {
+    position: absolute;
+    inset-inline-start: 0.5rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    background: var(--rh-accent);
+    content: '';
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h16M7 16v-5M12 16V5M17 16V9'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+}
+
+.statistics {
+  padding-block: 1.5rem 4rem;
+
+  h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+    font-weight: 650;
+  }
+
+  section {
+    margin-top: 2rem;
+  }
+
+  ul,
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__intro,
+  &__note {
+    max-width: 80ch;
+    margin: 0;
+    color: var(--theme-elevation-600);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  &__intro {
+    margin-top: 0.3rem;
+  }
+
+  &__notice {
+    margin: 1rem 0 0;
+    padding: 0.7rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--rh-amber) 40%, transparent);
+    border-radius: var(--style-radius-m);
+    background: color-mix(in srgb, var(--rh-amber) 10%, transparent);
+    font-size: 0.875rem;
+  }
+
+  &__tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: 0.75rem;
+
+    > li {
+      display: flex;
+    }
+  }
+
+  &__tile {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-m);
+    background: var(--theme-elevation-0);
+    color: var(--theme-text);
+  }
+
+  &__tile--link {
+    text-decoration: none;
+    transition:
+      background-color var(--rh-ease),
+      border-color var(--rh-ease);
+
+    &:hover {
+      background: var(--rh-tint-1);
+    }
+    &:focus-visible {
+      border-color: var(--rh-accent);
+      outline: none;
+      box-shadow: 0 0 0 3px var(--rh-tint-2);
+    }
+  }
+
+  &__tile--open {
+    border-inline-start: 4px solid var(--rh-amber);
+  }
+
+  &__label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  &__value {
+    margin-top: auto;
+    font-size: 1.6rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  &__empty {
+    margin: 0.75rem 0 0;
+    padding: 1.5rem 1rem;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-m);
+    color: var(--theme-elevation-600);
+  }
+
+  &__section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.75rem;
+
+    h2 {
+      margin: 0;
+    }
+  }
+
+  &__section-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  &__umami.btn {
+    margin: 0;
+  }
+
+  &__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  &__ranges {
+    display: flex;
+    gap: 0.25rem;
+
+    a {
+      padding: 0.4rem 0.75rem;
+      border-radius: var(--style-radius-s);
+      color: var(--theme-elevation-600);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-decoration: none;
+
+      &:hover {
+        background: var(--rh-tint-1);
+      }
+      &[aria-current] {
+        background: var(--rh-tint-2);
+        color: var(--theme-text);
+      }
+      &:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--rh-tint-2);
+      }
+    }
+  }
+
+  &__footnote {
+    margin-top: 0.75rem;
+  }
+
+  &__rankings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  &__ranking {
+    min-width: 0;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-m);
+    background: var(--theme-elevation-0);
+
+    h3 {
+      margin: 0 0 0.5rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+
+    li {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.35rem 0;
+      font-size: 0.875rem;
+
+      & + li {
+        border-top: 1px solid var(--theme-elevation-100);
+      }
+      span:first-child {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      span:last-child {
+        font-variant-numeric: tabular-nums;
+      }
+    }
+  }
+
+  // Column chart: one series, so the heading names it. Each column's hover and focus area is its
+  // whole slot; the table below holds the same numbers.
+  &__chart {
+    --plot-height: 12rem;
+    display: flex;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+    padding: 1.75rem 1rem 0.75rem;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-l);
+    background: var(--theme-elevation-0);
+  }
+
+  &__axis {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: var(--plot-height);
+    color: var(--theme-elevation-600);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    text-align: end;
+    white-space: nowrap;
+
+    // Center each label on its gridline.
+    span {
+      height: 0;
+      translate: 0 -0.5em;
+    }
+  }
+
+  &__plot {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    background:
+      linear-gradient(var(--theme-elevation-100), var(--theme-elevation-100)) 0 0 / 100% 1px
+        no-repeat,
+      linear-gradient(var(--theme-elevation-100), var(--theme-elevation-100)) 0
+        calc(var(--plot-height) / 2) / 100% 1px no-repeat,
+      linear-gradient(var(--theme-elevation-250), var(--theme-elevation-250)) 0 var(--plot-height) /
+        100% 1px no-repeat;
+  }
+
+  &__column {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    border-radius: var(--style-radius-s);
+
+    &:is(:hover, :focus-visible) {
+      outline: none;
+      background: color-mix(in srgb, var(--rh-violet) 8%, transparent);
+
+      .statistics__tooltip {
+        opacity: 1;
+      }
+    }
+    &:focus-visible {
+      box-shadow: inset 0 0 0 2px var(--rh-violet);
+    }
+
+    // Keep the first and last tooltips inside the card.
+    &:nth-child(-n + 3) .statistics__tooltip {
+      inset-inline: 0 auto;
+      translate: none;
+    }
+    &:nth-last-child(-n + 3) .statistics__tooltip {
+      inset-inline: auto 0;
+      translate: none;
+    }
+  }
+
+  &__bar {
+    width: min(24px, 70%);
+    height: calc(var(--plot-height) * var(--share));
+    margin-top: calc(var(--plot-height) * (1 - var(--share)));
+    border-radius: 4px 4px 0 0;
+    background: var(--rh-violet);
+  }
+
+  &__tick {
+    padding-top: 0.45rem;
+    color: var(--theme-elevation-600);
+    font-size: 0.75rem;
+  }
+
+  &__tooltip {
+    position: absolute;
+    z-index: 1;
+    bottom: calc(100% - var(--plot-height) * (1 - var(--share)) + 0.35rem);
+    inset-inline-start: 50%;
+    padding: 0.3rem 0.55rem;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-s);
+    background: var(--theme-elevation-0);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 12%);
+    font-size: 0.75rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--rh-ease);
+    translate: -50% 0;
+    white-space: nowrap;
+  }
+
+  // The table card scrolls on its own on narrow screens; the page never scrolls sideways.
+  &__table.table {
+    overflow-x: auto;
+    margin-bottom: 0.6rem;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-l);
+    background: var(--theme-elevation-0);
+
+    table {
+      width: 100%;
+      min-width: 0;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      min-width: 0;
+      padding: 0.55rem 1rem;
+      text-align: end;
+      white-space: nowrap;
+    }
+
+    th:first-child {
+      text-align: start;
+    }
+
+    tbody th {
+      font-weight: 600;
+    }
+
+    tbody tr + tr th {
+      border-top: 1px solid var(--theme-elevation-100);
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .statistics {
+    &__tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    &__chart {
+      padding-inline: 0.6rem;
+    }
+    // Every second month name; the bars, tooltips and table keep all twelve.
+    &__column:nth-child(odd) .statistics__tick {
+      visibility: hidden;
+    }
+    &__table.table :is(th, td) {
+      padding: 0.5rem 0.7rem;
+    }
+  }
+}

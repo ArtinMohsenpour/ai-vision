@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useActionState, useState } from 'react'
 
 import { Link } from '@/i18n/navigation'
+import { trackEvent } from '@/lib/statistics/track'
 import { submitEnquiry, type ContactState } from '@/lib/website/contact-action'
 import { contactTopics } from '@/lib/website/contact'
 import { buttonClass } from './cms-link'
@@ -19,7 +20,10 @@ export function ContactForm() {
   const [fields, setFields] = useState(empty)
   const [state, action, pending] = useActionState<ContactState, FormData>(async (_, data) => {
     const result = await submitEnquiry(locale, data)
-    if (result.status === 'sent') setFields(empty)
+    if (result.status === 'sent') {
+      setFields(empty)
+      trackEvent('contact_sent')
+    }
     return result
   }, {})
   const change = (name: keyof typeof empty, value: string) =>

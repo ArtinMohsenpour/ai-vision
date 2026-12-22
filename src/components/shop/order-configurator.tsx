@@ -40,6 +40,7 @@ import {
   saveSelection,
 } from '@/lib/shop/saved-selection'
 import type { Answers, MaintenanceConfig, MaintenancePlan, RecurringPrice } from '@/lib/shop/types'
+import { trackEvent } from '@/lib/statistics/track'
 import { ExtraIcon } from './extra-icons'
 import { ExtraPreview } from './extra-preview'
 import { MaintenanceChoice } from './maintenance-choice'
@@ -296,7 +297,10 @@ function Configurator({
   // Step 1 must be answered first: point there instead of starting the payment.
   function checkAnswers(event: FormEvent<HTMLFormElement>) {
     const open = unansweredQuestions(config, answers)
-    if (!open.length) return
+    if (!open.length) {
+      trackEvent('checkout_started')
+      return
+    }
     event.preventDefault()
     setMissing(open)
     document

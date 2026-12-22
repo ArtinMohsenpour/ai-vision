@@ -1,6 +1,6 @@
 # Statistics (Umami) — proposal
 
-Status: proposal, not approved, nothing built. Research date: 2026-12-22.
+Status: phases 1–3 approved and built (2026-12-22), with Umami Cloud first and self-hosting later; `docs/statistics.md` describes what was built. Phases 4–5 are a proposal, not approved. Research date: 2026-12-22.
 
 ## Goal
 
@@ -99,4 +99,3 @@ The online-shop service content promises customers "Statistik ohne Cookie-Banner
 
 - Hosting for the temporary phase: A, B or C.
 - Own tracking message (recommended) or Umami's standard script.
-- Start with phase 1?

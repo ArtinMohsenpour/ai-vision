@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useRef, useState } from 'react'
 
 import { SiteIcon } from '@/components/site/site-icon'
+import { trackEvent } from '@/lib/statistics/track'
 import styles from './chat.module.css'
 
 const ChatPanel = dynamic(() => import('./chat-panel').then((module) => module.ChatPanel))
@@ -26,6 +27,7 @@ export function ChatLauncher() {
         onClick={() => {
           setOpened(true)
           setOpen(true)
+          trackEvent('chat_opened')
         }}
       >
         <SiteIcon name="chatbot" size={22} />

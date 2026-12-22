@@ -67,6 +67,10 @@ in its config and a line in the order map.
   a thin "Preview – not published" bar in the website's own colors.
 - **Dashboard:** sections follow the sidebar groups and order; each card has a left edge in its
   group color.
+- **Statistics page** (`src/components/admin/statistics-view.tsx`, styles in
+  `admin-statistics.scss`): number cards with a label, a large value and a muted note; a 4px amber
+  edge marks open work. One violet column chart for money, with the same numbers in the table
+  below it.
 - **Motion:** color and background changes take 150 ms; nothing moves on its own.
 - **Type scale:** page title 1.75rem/650, section title 1rem/650, labels 0.8125rem/600, body
   0.875rem, table header 0.72rem uppercase.

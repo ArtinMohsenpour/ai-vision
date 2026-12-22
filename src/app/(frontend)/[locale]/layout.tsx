@@ -8,8 +8,10 @@ import { ChatLauncher } from '@/components/chat/chat-launcher'
 import { Footer } from '@/components/site/footer'
 import { Navbar } from '@/components/site/navbar'
 import { JsonLd } from '@/components/site/json-ld'
+import { VisitTracker } from '@/components/site/visit-tracker'
 import { ClientMessages } from '@/i18n/client-messages'
 import { routing } from '@/i18n/routing'
+import { visitsEnabled } from '@/lib/statistics/visit'
 import { loadFooter } from '@/lib/website/load'
 import { siteJsonLd } from '@/lib/website/structured-data'
 import '../globals.css'
@@ -50,6 +52,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     <html lang={locale}>
       <body className="flex min-h-dvh flex-col antialiased">
         <JsonLd data={siteJsonLd(locale, footer, logo)} />
+        {visitsEnabled() && <VisitTracker />}
         {/* Only the chat runs on every page; pages with more client text add their namespaces. */}
         <ClientMessages namespaces={['Chat']}>
           <Navbar />

@@ -1,5 +1,7 @@
 // The admin design language (colors, sidebar, lists, fields): docs/admin-design.md.
 @use './admin-design';
+// The statistics page and its sidebar link.
+@use './admin-statistics';
 
 // Admin tweaks for editing on a phone. Payload's admin is responsive; these make it denser.
 @media (max-width: 768px) {
