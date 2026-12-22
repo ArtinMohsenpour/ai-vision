@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 
 import { mediaPath } from '@/lib/media-url'
 import type { Media } from '@/payload-types'
+import { trackEvent } from '@/lib/statistics/track'
 import { ResponsiveImage } from './media-image'
 import styles from './project-showcase.module.css'
 import { usePrefersReducedMotion } from './use-prefers-reduced-motion'
@@ -109,7 +110,10 @@ export function ProjectFrame({
           className={styles.screen}
           aria-haspopup="dialog"
           aria-label={t('enlarge', { title })}
-          onClick={() => dialog.current?.showModal()}
+          onClick={() => {
+            dialog.current?.showModal()
+            trackEvent('portfolio_opened')
+          }}
         >
           {image && (
             <ResponsiveImage

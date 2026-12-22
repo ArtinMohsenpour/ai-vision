@@ -41,6 +41,18 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    components: {
+      beforeNavLinks: ['/components/admin/statistics-nav-link'],
+      views: {
+        // Payload does not protect custom views; the page itself lets in only the admin.
+        statistics: {
+          Component: '/components/admin/statistics-view',
+          path: '/statistics',
+          exact: true,
+          meta: { title: 'Statistics' },
+        },
+      },
+    },
   },
   // The order sets the order of the sidebar groups (see ADMIN_GROUPS in src/lib/cms.ts).
   collections: [Services, Guides, Authors, Media, Customers, CustomerMessages, QuoteRequests, FormSubmissions, EnquiryDrafts, Orders, Bills, Invoices, DiscountCodes, MaintenancePlans, MaintenanceEnrollments, Users, StripeEvents],

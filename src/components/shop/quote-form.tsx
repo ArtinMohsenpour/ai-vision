@@ -16,6 +16,7 @@ import { readQuoteDraft, saveQuoteDraft } from '@/lib/shop/quote-draft'
 import type { QuotePageData } from '@/lib/shop/quote-page'
 import { readSavedAnswers, saveAnswers } from '@/lib/shop/saved-selection'
 import type { Answers } from '@/lib/shop/types'
+import { quoteSubmitting } from '@/lib/statistics/track'
 import { OrderQuestions } from './order-questions'
 import { OrderSwitch } from './order-switch'
 import { StepNumber, stepTitleClass } from './step-heading'
@@ -137,7 +138,10 @@ function Form({
       .map((question) => question.id)
     setTried(true)
     setMissing(open)
-    if (!open.length && !tooShort && !tooLong) return
+    if (!open.length && !tooShort && !tooLong) {
+      quoteSubmitting()
+      return
+    }
     event.preventDefault()
     if (open.length)
       document

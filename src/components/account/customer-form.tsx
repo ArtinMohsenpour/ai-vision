@@ -14,6 +14,7 @@ import {
   validateAuthForm,
   type AuthInputs,
 } from '@/lib/customer-auth/validation/fields'
+import { trackEvent } from '@/lib/statistics/track'
 import { FeedbackIcon, FieldFeedback, PasswordRequirements } from './auth-feedback'
 import { AuthSwitchPart, authLink } from './auth-switch'
 import { PortalIcon } from './portal-icons'
@@ -98,6 +99,10 @@ function CustomerFormContent({
     : state.message === 'invalidSecondFactor'
       ? 'invalidSecondFactor'
       : undefined
+
+  useEffect(() => {
+    if (state.sent && signup) trackEvent('signup')
+  }, [state, signup])
 
   useEffect(() => {
     if (state.sent) inboxHeading.current?.focus()

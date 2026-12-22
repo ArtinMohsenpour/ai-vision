@@ -46,7 +46,7 @@ Until the business registration (about six months), the site runs on Vercel so i
 - **Database.** Neon project `ai-vision` (`calm-math-27580126`), branch `production`, Frankfurt. Vercel uses the pooled `DATABASE_URL`. Migrations don't run on deploy: run `pnpm payload migrate` with `DATABASE_URL` set to Neon's unpooled URL before deploying a schema change.
 - **Media.** Neon Object Storage, private bucket `media`, through `@payloadcms/storage-s3` (`src/lib/media-storage.ts`). It is on only when `S3_BUCKET` is set; locally and on Hetzner media stays on disk. Files are still served by Payload at `/api/media/file/...`, so URLs stay on our domain.
 - **Env (Vercel, Production only).** `DATABASE_URL`, `PAYLOAD_SECRET`, `NEXT_PUBLIC_SERVER_URL`, `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`. Preview deployments get none, so they never touch this database.
-- **Not available there.** SMTP (customer sign-up stays off without it), Stripe (no key, so checkout is off), Gemini chat, n8n, Umami, the Caddy IP limit on `/admin`, invoice PDFs (`INVOICE_DIR` needs a lasting disk).
+- **Not available there.** SMTP (customer sign-up stays off without it), Stripe (no key, so checkout is off), Gemini chat, n8n, a self-hosted Umami (Umami Cloud works), the Caddy IP limit on `/admin`, invoice PDFs (`INVOICE_DIR` needs a lasting disk).
 - **Move to Hetzner.** `pg_dump` the Neon database and `pg_restore` it into the server's PostgreSQL; download the bucket into the media volume (`neon buckets object get`); deploy without the `S3_*` variables; point DNS at the server. No database rows change.
 
 
@@ -189,7 +189,7 @@ Admin login remains on the separate `users` collection.
 - **Suspend:** blocks login and ends active sessions.
 - **Grant:** a free plan or bonus until a date. The website gives access if there's a paid subscription **or** an active grant.
 - **"Open in Stripe" links** on customers and orders.
-- **Dashboard:** new sign-ups, open orders, open inquiries.
+- **Statistics** (`/admin/statistics`, sidebar link above the groups): open work with links to the filtered lists, this month next to last month, payments received and counts for the last 12 months. Read live from our own database (`src/lib/statistics/`), nothing is stored. Payments are gross, minus refunds, without maintenance subscriptions (Stripe only); test payments count only until a live Stripe key is set. Payload does not protect custom views, so the page checks for a `users` account itself. Visitor numbers come from Umami Cloud (own Umami on Hetzner later) through our own `/api/visit` message instead of Umami's script; off until `UMAMI_WEBSITE_ID` is set. Umami Cloud's free plan has no API key, so for now the page links to Umami's dashboard; the numbers show in the admin once a key is set. See `docs/statistics.md`.
 
 ## 8. Pages
 
@@ -223,6 +223,7 @@ Each service page includes the problem, the solution, packages with prices, the 
 | Portal messages              | Built on `feature/portal-messages`: `customer-messages`, send hook with email after commit, portal list and detail, unread badge and navbar dot. Spec: `docs/superpowers/specs/2026-12-20-portal-messages-design.md` | – | – |
 | Enquiry assistant (n8n)      | Built on `feature/enquiry-assistant`: `enquiry-drafts` (admin-only), trigger after enquiry save, secret-checked callback, admin draft box, local n8n service, workflow `n8n/workflows/enquiry-assistant.json`. Spec: `docs/superpowers/specs/2026-12-19-enquiry-assistant-design.md` | Deploy repo: n8n container, Caddy block for the callback, backups; privacy policy sentence | – |
 | Live preview (CMS)           | Built on `feature/live-preview`: Payload live preview for `home` and `services` (both languages; Phone, Tablet, Desktop), autosave every 2 s, admin-only uncached preview routes with `RefreshRouteOnSave`, shared render components, toolbar in the admin design. Plan: `docs/superpowers/plans/2026-12-20-live-preview.md` | Other pages can follow with two config lines each | – |
+| Statistics                   | Phases 1–3 built on `feature/statistics`: business numbers, own visit message and events, Umami numbers on `/admin/statistics`. Spec: `docs/superpowers/specs/2026-12-22-statistics-design.md` | Before turning Umami on: privacy policy text, processing agreement. Numbers in the admin: with our own Umami. Phases 4–5 open | – |
 
 Later, optional: live preview for more pages (Pricing, Footer, guides), an AI chat assistant on the site (EU-hosted model with a daily cost cap, disclosed as AI), emailing invoice PDFs, and e-invoices (ZUGFeRD/XRechnung) for Rheino's own invoices.
 
