@@ -5,7 +5,7 @@ The overview targets small businesses comparing websites, software and AI servic
 | Section | German targets | English targets |
 | --- | --- | --- |
 | Introduction | Digitale Leistungen für kleine Unternehmen in Köln · Webdesign, Software, KI | Digital services for small businesses in Cologne · web design, software, AI |
-| Service cards | Leistungen zum Festpreis · Website erstellen lassen, individuelle Softwareentwicklung, KI-Telefonassistent, n8n, lokale SEO | Fixed-price services · small business website design, custom web apps, AI phone assistants, n8n, local SEO |
+| Service cards | Leistungen zum Festpreis · Website erstellen lassen, individuelle Softwareentwicklung, KI-Chat-Assistent, n8n, lokale SEO | Fixed-price services · small business website design, custom web apps, AI chat assistants, n8n, local SEO |
 | Business examples | Digitale Lösungen für kleine Betriebe · Handwerker-Anfragen, Restaurant-Website, lokale Auffindbarkeit | Digital solutions for small businesses · trades, restaurant websites, local shops, freelancers |
 | Scope and care | Festpreis und Lieferzeit · mobile Website, Hosting in Deutschland, Website-Wartung | Fixed pricing and delivery · mobile-friendly websites, German hosting, maintenance plans |
 | Process | Ablauf eines Website- oder Softwareprojekts · Umfang, Test, Übergabe | Website and software delivery process · scope, testing, handover |
@@ -40,4 +40,4 @@ German uses `/leistungen` and English uses `/en/services`. Each has a self-canon
 - [ ] Add an approved project screenshot or original photo with permission to publish.
 - [ ] Add a client reference or testimonial with consent and an approved attribution.
 - [ ] Add a measured result only with its baseline, date range and source.
-- [ ] Document which providers and regions apply to phone, chat and automation deployments before describing where those services process data.
+- [ ] Document which providers and regions apply to chat and automation deployments before describing where those services process data.

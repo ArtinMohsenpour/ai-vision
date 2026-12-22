@@ -59,7 +59,11 @@ const artwork = {
 } satisfies Record<keyof typeof initialServiceHeroFeatures, string[]>
 
 const assets = fileURLToPath(new URL('../assets/service-highlights/', import.meta.url))
-const highlights = Object.entries(initialServiceHeroFeatures).flatMap(([slug, labels]) =>
+/**
+ * The original starter set, as the 20261125_163140 migration knows it. The phone and chat service has
+ * since become the chat assistant with its own set (src/lib/website/chat-assistant-highlights.ts).
+ */
+export const serviceHighlights = Object.entries(initialServiceHeroFeatures).flatMap(([slug, labels]) =>
   labels.map(([de, en], index) => ({
     slug,
     de,
@@ -72,7 +76,7 @@ const highlights = Object.entries(initialServiceHeroFeatures).flatMap(([slug, la
 export async function ensureServiceHighlightMedia(
   payload: Payload,
   req?: PayloadRequest,
-  entries: { slug: string; de: string; en: string; filename: string }[] = highlights,
+  entries: { slug: string; de: string; en: string; filename: string }[] = serviceHighlights,
 ) {
   const { docs } = await payload.find({
     collection: 'media',

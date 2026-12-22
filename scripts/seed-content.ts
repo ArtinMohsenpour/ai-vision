@@ -9,11 +9,13 @@ import config from '@payload-config'
 import { getPayload, type GlobalSlug, type Payload } from 'payload'
 
 import { websitePages } from '../src/lib/pages'
-import { ensureServiceHighlightMedia } from '../src/migrations/data/service-highlight-media'
+import { ensureServiceHighlightMedia, serviceHighlights as starterHighlights } from '../src/migrations/data/service-highlight-media'
 import { homePortfolio } from '../src/migrations/data/home-portfolio'
 import { portfolioRows } from '../src/migrations/data/portfolio-projects'
 import { footerData, navbarData, pageData, serviceData, serviceSeeds } from './seed/content'
 import { eInvoiceHighlights } from './seed/e-invoice'
+import { aiStartHighlights } from '../src/lib/website/ai-start-highlights'
+import { chatAssistantHighlights } from '../src/lib/website/chat-assistant-highlights'
 import { onlineShopHighlights } from '../src/lib/website/online-shop-highlights'
 import { publishSeedService } from './seed/publish-service'
 import { withRowIds } from './seed/row-ids'
@@ -49,10 +51,16 @@ async function publishGlobal(payload: Payload, slug: GlobalSlug, de: Row, en: Ro
 async function seedServices(payload: Payload) {
   const existing = await payload.find({ collection: 'services', limit: 0, depth: 0 })
   if (existing.totalDocs === 0) {
-    const highlights = await ensureServiceHighlightMedia(payload)
+    const highlights = await ensureServiceHighlightMedia(
+      payload,
+      undefined,
+      starterHighlights.filter(({ slug }) => serviceSeeds.some((seed) => seed.slug === slug)),
+    )
+    const aiStartMedia = await ensureServiceHighlightMedia(payload, undefined, aiStartHighlights)
+    const chatMedia = await ensureServiceHighlightMedia(payload, undefined, chatAssistantHighlights)
     const shopMedia = await ensureServiceHighlightMedia(payload, undefined, onlineShopHighlights)
     const invoiceMedia = await ensureServiceHighlightMedia(payload, undefined, eInvoiceHighlights)
-    highlights.push(...shopMedia, ...invoiceMedia)
+    highlights.push(...aiStartMedia, ...chatMedia, ...shopMedia, ...invoiceMedia)
     const created: { id: number; slug: string }[] = []
     for (const seed of serviceSeeds) {
       const serviceHighlights = highlights.filter(({ slug }) => slug === seed.slug)

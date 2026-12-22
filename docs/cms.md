@@ -108,6 +108,12 @@ An unpublished page returns 404, except Home, which shows a short placeholder fr
 
 In **Pages → Service pages**, change **Active on website** and publish to show or hide a service in both languages. Inactive services stay editable in the CMS. Their public pages, listings, and links are hidden, and the site pauses new orders and quote requests for them. Existing orders and requests remain available in customer accounts.
 
+**AI starter package.** The service `ki-einstieg` (starter content: `scripts/seed/ai-start.ts`) is taught live **in English**, and every document comes in German and English. The page, the package description and the FAQ say so; keep them in step. The extra "Workshop und Schulung live auf Deutsch" is prepared but not **Active**. Turn it on only when a German-speaking trainer has agreed, check its price against the trainer's fee, and then update the FAQ answers about the language in both languages.
+
+**Working languages.** The site says that calls and meetings are in English and that customers can also write in German: on the FAQ page, on "How we work" and in the contact details (`Contact.languages` in `messages/*.json`). Change all three together.
+
+**Services in the home page hero.** The hero has six places. **Show in home page hero** in a service's sidebar decides which services take part; the six with the lowest **Sort order** are shown. The others stay in the menu, the footer and on the services page.
+
 ## Editing a page
 
 1. Choose the language with the locale selector. German is the default; English falls back to German.
@@ -187,7 +193,9 @@ pnpm content:seed
 
 Publishes bilingual starter content for the service pages, website pages, navigation and footer. Each area is seeded only while it has no content. The legal pages contain marked placeholders and are hidden from search engines.
 
-The contact page uses the published email, phone and address from **Site settings → Footer → Brand & contact**. Missing details display labelled examples. Set `CONTACT_WHATSAPP_NUMBER` with the country code to enable the WhatsApp link.
+The contact page uses the published email, phone and address from **Site settings → Footer → Brand & contact**. Missing details display labelled examples. Set `CONTACT_WHATSAPP_NUMBER` with the country code to enable the WhatsApp link, and `CONTACT_TELEGRAM_USERNAME` for the Telegram link.
+
+**No phone calls for now.** While **Phone** in the footer settings is empty, the contact page says that calls are not taken, and the site chat says the same. Once you enter a number, the note goes away and the number appears on the contact page, in the footer and in the data for search engines.
 
 Open **Forms → Submissions** to reply. Choose a From address and write a formatted message, or insert **Quick acknowledgement**, **Personal reply**, or **Quote / pricing**. The template follows the enquiry’s language. Edit the subject, fill in any placeholders, save, and choose **Send reply**. The configured SMTP account needs permission to send as `info@rheino.de`, `sale@rheino.de`, and `no-reply@rheino.de`. To send externally, open the plain-text draft in your email app, choose the sender there, and mark it as answered externally. **Reply history** shows each recorded reply and leaves the editor ready for a follow-up.
 

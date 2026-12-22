@@ -11,8 +11,10 @@ test('the contact page shows four channels and validates the form on mobile', as
   await page.goto('/en/contact')
   const details = page.getByRole('region', { name: 'Contact details' })
   await expect(details.getByRole('term')).toHaveCount(4)
-  for (const label of ['Email', 'Phone', 'WhatsApp', 'Office address'])
+  for (const label of ['Email', 'WhatsApp', 'Telegram', 'Office address'])
     await expect(details.getByText(label, { exact: true })).toBeVisible()
+  await expect(details.getByText('we don’t take phone calls')).toBeVisible()
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(0)
   await expect(
     page.getByText('Contact details and the enquiry form will be added here.'),
   ).toHaveCount(0)

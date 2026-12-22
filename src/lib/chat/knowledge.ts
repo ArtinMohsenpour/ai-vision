@@ -9,7 +9,7 @@ import { isServicePagePath } from '@/lib/chat/service-page'
 import { orderPath, quotePath, servicePath, websitePages, type WebsiteLocale } from '@/lib/pages'
 import { offerView } from '@/lib/shop/offer'
 import { WEBSITE_CACHE_BUILD, WEBSITE_CACHE_SECONDS, WEBSITE_CACHE_TAG } from '@/lib/website/cache'
-import { contactEmail, telephoneHref } from '@/lib/website/contact'
+import { contactEmail, telegramUsername, telephoneHref, whatsappNumber } from '@/lib/website/contact'
 import { faqEntries, sectionId } from '@/lib/website/faq'
 import { guidePath } from '@/lib/website/guides'
 import {
@@ -126,12 +126,19 @@ const loadPassages = unstable_cache(
 
       if (definition.slug === 'contact' && footer?.contact) {
         const { email, phone, address } = footer.contact
-        const whatsapp = process.env.CONTACT_WHATSAPP_NUMBER?.trim()
+        const whatsapp = whatsappNumber()
+        const telegram = telegramUsername()
         const body = [
           contactEmail(email),
           telephoneHref(phone) ? phone : null,
           address,
-          whatsapp && /^\+[1-9]\d{6,14}$/.test(whatsapp) ? `WhatsApp: ${whatsapp}` : null,
+          whatsapp && `WhatsApp: ${whatsapp}`,
+          telegram && `Telegram: @${telegram}`,
+          telephoneHref(phone)
+            ? null
+            : de
+              ? 'Rheino nimmt derzeit keine Anrufe an. Bitte schreiben Sie uns eine Nachricht.'
+              : 'Rheino does not take phone calls at the moment. Please send a message.',
         ]
           .filter(Boolean)
           .join('\n')

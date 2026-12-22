@@ -60,6 +60,17 @@ export const Services: CollectionConfig = {
       },
     },
     {
+      name: 'showInHero',
+      label: 'Show in home page hero',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: {
+        position: 'sidebar',
+        description:
+          'The hero has room for six: the ticked services with the lowest sort order. All other services stay in the menu and on the services page.',
+      },
+    },
+    {
       name: 'sortOrder',
       type: 'number',
       required: true,

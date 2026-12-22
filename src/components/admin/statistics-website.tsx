@@ -13,6 +13,7 @@ import {
 const EVENT_LABELS: Record<VisitEvent, string> = {
   contact_sent: 'Contact form sent',
   whatsapp_click: 'WhatsApp clicked',
+  telegram_click: 'Telegram clicked',
   email_click: 'Email address clicked',
   phone_click: 'Phone number clicked',
   chat_opened: 'Chat opened',

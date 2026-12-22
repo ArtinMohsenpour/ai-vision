@@ -170,14 +170,26 @@ const serviceLoops = [
     ],
   },
   {
-    pageName: 'AI Phone and Chat Assistants',
-    route: '/en/services/ki-telefon-und-chat-assistenten',
+    pageName: 'AI Starter Package',
+    route: '/en/services/ki-einstieg',
     features: [
-      ['Available around the clock', 'around-the-clock'],
-      ['Phone and chat', 'phone-and-chat'],
+      ['Workshop on how you work', 'technical-seo-review'],
+      ['Up to three AI uses that fit', 'ai-search-visibility'],
+      ['Training for your team', 'documented-workflows'],
+      ['Clear AI rules', 'e-invoice-approve'],
+      ['A plan with costs', 'map-listings'],
+      ['Documents in German and English', 'own-information'],
+    ],
+  },
+  {
+    pageName: 'AI Chat Assistants',
+    route: '/en/services/ki-chat-assistenten',
+    features: [
+      ['Available around the clock', 'chat-around-the-clock'],
+      ['Chat on your website', 'answers-real-questions'],
       ['Answers from your own information', 'own-information'],
       ['Appointment booking', 'appointment-booking'],
-      ['Callback requests', 'callback-requests'],
+      ['Stores only what is needed', 'privacy-friendly'],
       ['Hands off to your team', 'team-handoff'],
     ],
   },
@@ -268,7 +280,7 @@ for (const { pageName, route, features } of serviceLoops) {
         'src',
         `/service-highlights/rheino-highlight-${filename}.mp4`,
       )
-      await expect(video).toHaveJSProperty('duration', pageName === 'Apps' ? 6 : 3)
+      await expect(video).toHaveJSProperty('duration', pageName === 'Apps' ? 6 : filename === 'privacy-friendly' ? 4 : 3)
       await expect(video).toHaveJSProperty('playsInline', true)
       await expect(video).toHaveJSProperty('loop', true)
       await expect(poster).toBeHidden()

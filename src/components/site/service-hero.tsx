@@ -3,6 +3,8 @@ import { getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 
 import { Link } from '@/i18n/navigation'
+import { AI_START_SLUG, aiStartHighlights } from '@/lib/website/ai-start-highlights'
+import { CHAT_ASSISTANT_SLUG, chatAssistantHighlights } from '@/lib/website/chat-assistant-highlights'
 import { E_INVOICE_SLUG, eInvoiceHighlights } from '@/lib/website/e-invoice-highlights'
 import { onlineShopHighlights } from '@/lib/website/online-shop-highlights'
 import type { Service } from '@/payload-types'
@@ -18,17 +20,8 @@ const highlightColumns = (count: number) =>
 
 // Match the actual illustration so the loop follows it when an editor reorders the cards.
 const animatedHighlightStills = new Map([
-  [
-    'ki-telefon-und-chat-assistenten',
-    new Set([
-      'rheino-highlight-around-the-clock.webp',
-      'rheino-highlight-phone-and-chat.webp',
-      'rheino-highlight-own-information.webp',
-      'rheino-highlight-appointment-booking.webp',
-      'rheino-highlight-callback-requests.webp',
-      'rheino-highlight-team-handoff.webp',
-    ]),
-  ],
+  [AI_START_SLUG, new Set(aiStartHighlights.map(({ filename }) => filename))],
+  [CHAT_ASSISTANT_SLUG, new Set(chatAssistantHighlights.map(({ filename }) => filename))],
   [
     'websites',
     new Set([

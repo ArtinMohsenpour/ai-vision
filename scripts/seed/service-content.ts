@@ -30,36 +30,36 @@ const fixedPrice: Heading = {
 }
 
 export const serviceContent: Record<string, ServiceContent> = {
-  'ki-telefon-und-chat-assistenten': {
+  'ki-chat-assistenten': {
     points: [
       ['**Rund um die Uhr** erreichbar – auch nach Feierabend', 'Reachable **24/7**, even after closing time'],
       ['Antworten **aus Ihren eigenen Informationen**', 'Answers **from your own information**'],
-      ['**Termine und Rückrufe** automatisch aufgenommen', '**Bookings and callbacks** taken automatically'],
+      ['**Anfragen und Terminwünsche** automatisch aufgenommen', '**Enquiries and booking requests** taken automatically'],
       ['**Übergabe an Ihr Team**, wenn es nötig ist', '**Hands over to your team** when needed'],
     ],
     audience: {
       eyebrow: ['Für wen', 'Who it is for'],
       title: ['Für Betriebe mit vielen Anfragen', 'For businesses with lots of questions'],
       subtitle: [
-        'Wenn das Telefon klingelt, während Sie arbeiten, antwortet der Assistent für Sie.',
-        'When the phone rings while you work, the assistant answers for you.',
+        'Wenn jemand eine Frage hat, während Sie arbeiten, antwortet der Assistent im Chat für Sie.',
+        'When someone has a question while you work, the assistant answers in the chat for you.',
       ],
       cards: [
         [['Restaurants und Cafés', 'Restaurants and cafés'], ['Öffnungszeiten, Allergene, Reservierungen – **auch mitten im Service**.', 'Opening hours, allergens, bookings – **even in the middle of service**.'], 'restaurant'],
-        [['Praxen und Studios', 'Practices and studios'], ['Termine vereinbaren und verschieben, **ohne dass jemand ans Telefon muss**.', 'Book and move appointments **without anyone picking up the phone**.'], 'calendar'],
+        [['Praxen und Studios', 'Practices and studios'], ['Termine vereinbaren und verschieben, **ohne Ihr Team zu unterbrechen**.', 'Book and move appointments **without interrupting your team**.'], 'calendar'],
         [['Läden', 'Shops'], ['Fragen zu Sortiment, Verfügbarkeit und Abholung – **rund um die Uhr** beantwortet.', 'Questions about products, stock and pick-up – answered **around the clock**.'], 'shop'],
         [['Handwerk und Dienstleister', 'Trades and services'], ['Anfragen aufnehmen, während Sie **beim Kunden oder auf der Baustelle** sind.', 'Take enquiries while you are **with a customer or on site**.'], 'tools'],
       ],
     },
     benefits: {
       eyebrow: ['Ihre Vorteile', 'Your advantages'],
-      title: ['Weniger Telefon, mehr Zeit', 'Fewer calls, more time'],
+      title: ['Weniger Unterbrechungen, mehr Zeit', 'Fewer interruptions, more time'],
       subtitle: ['Was ein KI-Assistent für Ihr Unternehmen übernimmt.', 'What an AI assistant takes off your plate.'],
       cards: [
-        [['Keine verpassten Anrufe', 'No more missed calls'], ['Der Assistent ist **24/7 erreichbar** – abends, am Wochenende und im Urlaub.', 'The assistant is **available 24/7** – evenings, weekends and holidays included.'], 'clock', ['24/7', '24/7']],
+        [['Keine verpassten Anfragen', 'No more missed enquiries'], ['Der Assistent ist **24/7 erreichbar** – abends, am Wochenende und im Urlaub.', 'The assistant is **available 24/7** – evenings, weekends and holidays included.'], 'clock', ['24/7', '24/7']],
         [['Antworten, die zu Ihnen passen', 'Answers that fit your business'], ['Er ist darauf eingestellt, **nur aus Ihren Informationen** zu antworten – Öffnungszeiten, Preise, FAQ.', 'It is set up to answer **only from your information** – opening hours, prices, FAQ.'], 'chatbot', ['Ihre Inhalte', 'Your content']],
-        [['Termine ohne Hin und Her', 'Bookings without back and forth'], ['Termine, Reservierungen und **Rückrufwünsche** landen direkt bei Ihnen.', 'Appointments, bookings and **callback requests** go straight to you.'], 'calendar', ['Direkt bei Ihnen', 'Straight to you']],
-        [['Ihr Team behält die Kontrolle', 'Your team stays in control'], ['Bei schwierigen Fragen **übergibt der Assistent an Sie** – per E-Mail oder Rückruf.', 'For tricky questions, **the assistant hands over to you** by email or callback.'], 'people', ['Übergabe ans Team', 'Handover to your team']],
+        [['Termine ohne Hin und Her', 'Bookings without back and forth'], ['Termine, Reservierungen und **Kontaktwünsche** landen direkt bei Ihnen.', 'Appointments, bookings and **contact requests** go straight to you.'], 'calendar', ['Direkt bei Ihnen', 'Straight to you']],
+        [['Ihr Team behält die Kontrolle', 'Your team stays in control'], ['Bei schwierigen Fragen **übergibt der Assistent an Sie** – per E-Mail.', 'For tricky questions, **the assistant hands over to you** by email.'], 'people', ['Übergabe ans Team', 'Handover to your team']],
         [['Mehrsprachig', 'Multilingual'], ['Antwortet auf **Deutsch und Englisch** – weitere Sprachen auf Wunsch.', 'Answers in **German and English** – more languages on request.'], 'language', ['2+ Sprachen', '2+ languages']],
         [['Festpreis statt Personalkosten', 'A fixed price, not a salary'], ['**Einmal einrichten zum Festpreis** – ohne Umsatzsteuer obendrauf (§ 19 UStG).', '**Set up once at a fixed price** – with no VAT on top (§19 UStG).'], 'payment', ['Festpreis', 'Fixed price']],
       ],
@@ -76,11 +76,11 @@ export const serviceContent: Record<string, ServiceContent> = {
     },
     price: fixedPrice,
     faq: [
-      [['Gibt sich der Assistent als Mensch aus?', 'Does the assistant pretend to be human?'], ['Nein. Er antwortet freundlich und natürlich, aber **Ihre Kundschaft weiß, dass sie mit einem Assistenten spricht**.', 'No. It answers in a friendly, natural way, but **your customers know they are talking to an assistant**.']],
+      [['Gibt sich der Assistent als Mensch aus?', 'Does the assistant pretend to be human?'], ['Nein. Er antwortet freundlich und natürlich, aber **Ihre Kundschaft weiß, dass sie mit einem Assistenten schreibt**.', 'No. It answers in a friendly, natural way, but **your customers know they are chatting with an assistant**.']],
       [['Was passiert, wenn er eine Frage nicht beantworten kann?', "What if it can't answer a question?"], ['Dann nimmt er das Anliegen auf und **leitet es per E-Mail an Sie weiter** – damit keine Anfrage verloren geht.', 'It takes down the request and **forwards it to you by email**, so no enquiry gets lost.']],
       [['Woher kennt der Assistent die Antworten?', 'Where do the answers come from?'], ['Aus den Informationen, die Sie uns geben: Website, Öffnungszeiten, Preise, FAQ. **Sie können die Inhalte jederzeit ändern lassen.**', 'From the information you give us: website, opening hours, prices, FAQ. **You can have the content updated at any time.**']],
       [['Was ist mit dem Datenschutz?', 'What about data protection?'], ['Wir wählen Dienste, die zur DSGVO passen, und speichern **nur, was für Ihre Anfragen nötig ist**. Die Details stehen in Ihrem Angebot.', 'We choose services that fit the GDPR and store **only what your enquiries need**. The details are in your offer.']],
-      [['Was kostet der Assistent?', 'What does the assistant cost?'], ['Die Einrichtung hat einen **Festpreis** (siehe oben). Änderungen danach kosten ' + rates[0] + '. **Laufende Kosten** für eine Telefonnummer oder die KI-Nutzung nennen wir Ihnen vorab.', 'Setup has a **fixed price** (see above). Later changes cost ' + rates[1] + '. We tell you any **running costs** for a phone number or AI usage up front.']],
+      [['Was kostet der Assistent?', 'What does the assistant cost?'], ['Die Einrichtung hat einen **Festpreis** (siehe oben). Änderungen danach kosten ' + rates[0] + '. **Laufende Kosten** für die KI-Nutzung nennen wir Ihnen vorab.', 'Setup has a **fixed price** (see above). Later changes cost ' + rates[1] + '. We tell you any **running costs** for AI usage up front.']],
     ],
   },
 

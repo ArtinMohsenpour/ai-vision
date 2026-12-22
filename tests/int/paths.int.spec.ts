@@ -114,6 +114,17 @@ describe('redirectTarget', () => {
     expect(redirectTarget('/en/leistungen')).toBe('/en/services')
   })
 
+  it('sends the old chat assistant address to the new one in one step', () => {
+    const old = 'ki-telefon-und-chat-assistenten'
+    expect(redirectTarget(`/leistungen/${old}`)).toBe('/leistungen/ki-chat-assistenten')
+    expect(redirectTarget(`/services/${old}/order`)).toBe('/leistungen/ki-chat-assistenten/order')
+    expect(redirectTarget(`/de/services/${old}`)).toBe('/leistungen/ki-chat-assistenten')
+    expect(redirectTarget(`/en/services/${old}/quote`)).toBe('/en/services/ki-chat-assistenten/quote')
+    expect(redirectTarget(`/en/leistungen/${old}`)).toBe('/en/services/ki-chat-assistenten')
+    expect(redirectTarget(`/leistungen/${old}-x`)).toBeNull()
+    expect(redirectTarget('/leistungen/ki-chat-assistenten')).toBeNull()
+  })
+
   it('leaves canonical paths and paths outside the table alone', () => {
     for (const path of [
       '/ueber-uns',

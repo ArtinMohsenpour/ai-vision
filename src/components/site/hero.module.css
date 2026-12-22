@@ -277,12 +277,6 @@
   stroke-width: 1.25;
 }
 
-.overflow {
-  position: relative;
-  max-width: 68rem;
-  margin: 0.75rem auto;
-}
-.overflow ul,
 .actions {
   display: flex;
   justify-content: center;
@@ -415,12 +409,6 @@
     top: calc(var(--navbar-height) + 0.2rem);
     bottom: auto;
     right: 0.45rem;
-  }
-  .overflow li {
-    max-width: 100%;
-  }
-  .overflow .service {
-    max-width: 100%;
   }
 }
 

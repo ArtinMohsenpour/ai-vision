@@ -11,7 +11,8 @@ import type { Service } from '@/payload-types'
 import styles from './service-cards.module.css'
 
 const illustratedServices = new Set([
-  'ki-telefon-und-chat-assistenten',
+  'ki-chat-assistenten',
+  'ki-einstieg',
   'ki-automatisierung',
   'websites',
   'online-shop',

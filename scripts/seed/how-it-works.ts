@@ -69,7 +69,7 @@ export function howItWorksData(locale: Locale) {
             [
               [t('Passt, wenn …', 'Best if …'), [t('der Umfang eines Pakets zu Ihnen passt', "a package's scope fits your needs"), t('Sie Schnittstellen oder mehrere Abläufe brauchen', 'you need integrations or several workflows')]],
               [t('So starten Sie', 'How you start'), [t('Paket, Extras und Wartung online wählen', 'Choose package, extras and maintenance online'), t('Vorhaben beschreiben, wir melden uns', 'Describe your project, we get back to you')]],
-              [t('Gespräch vorab', 'Call beforehand'), [t('Gern, aber nicht nötig', 'Welcome, but not required'), t('Ja – per Video, Telefon oder vor Ort', 'Yes – by video, phone or in person')]],
+              [t('Gespräch vorab', 'Call beforehand'), [t('Gern, aber nicht nötig', 'Welcome, but not required'), t('Ja – per Video oder vor Ort', 'Yes – by video or in person')]],
               [t('Preis', 'Price'), [t('Festpreis, sofort beim Zusammenstellen', 'Fixed price, shown as you choose'), t('Festpreis im Angebot, bevor wir starten', 'Fixed price in the quote, before we start')]],
               [t('Lieferzeit', 'Delivery time'), [t('Steht bei jedem Paket', 'Stated on every package'), t('Steht mit dem Zeitplan im Angebot', 'In the quote, with the timeline')]],
               [t('Bezahlung', 'Payment'), [t('Anzahlung über Stripe, Rest nach Fertigstellung', 'Deposit via Stripe, the rest when it is done'), t('Anzahlung über Stripe, Rest nach Fertigstellung', 'Deposit via Stripe, the rest when it is done')]],
@@ -95,8 +95,8 @@ export function howItWorksData(locale: Locale) {
             {
               title: t('Kennenlernen', 'Getting to know you'),
               text: t(
-                'Sie erzählen uns, was Sie vorhaben – über unsere Kontaktseite, per Video, Telefon, WhatsApp oder in der Region Köln persönlich. Passt ein Paket, können Sie diesen Schritt überspringen.',
-                'Tell us what you have in mind – via our contact page, by video, phone, WhatsApp or in person around Cologne. If a package fits, you can skip this step.',
+                'Sie erzählen uns, was Sie vorhaben – über unsere Kontaktseite, per WhatsApp, im Videogespräch oder in der Region Köln persönlich. Passt ein Paket, können Sie diesen Schritt überspringen.',
+                'Tell us what you have in mind – via our contact page, on WhatsApp, in a video call or in person around Cologne. If a package fits, you can skip this step.',
               ),
               icon: 'chatbot',
               note: t('Unverbindlich', 'No obligation'),
@@ -237,7 +237,7 @@ export function howItWorksData(locale: Locale) {
             [t('Sicher gebaut', 'Built securely'), t('**SSL-Verschlüsselung, Backups und Updates** – und nur die Bausteine, die Ihre Website wirklich braucht.', '**SSL encryption, backups and updates** – and only the parts your website really needs.'), 'shield'],
             [t('Datensparsam', 'Privacy-friendly'), t('**Ohne unnötige Tracker** – deshalb ist oft kein Cookie-Banner nötig.', '**No unnecessary trackers** – so often no cookie banner is needed.'), 'lock'],
             [t('Es gehört Ihnen', 'It belongs to you'), t('Ihre **Inhalte, Daten und Domain** gehören Ihnen. Sie können jederzeit wechseln.', 'Your **content, data and domain** belong to you. You can switch at any time.'), 'check'],
-            [t('Kurze Wege', 'Short paths'), t('Sie sprechen mit dem Team, das baut – auf **Deutsch oder Englisch**, in Köln auch persönlich.', 'You talk to the team that builds it – in **German or English**, and in person in Cologne.'), 'people'],
+            [t('Kurze Wege', 'Short paths'), t('Sie sprechen mit dem Team, das baut – **live auf Englisch, schriftlich auch auf Deutsch**, in Köln auch persönlich.', 'You talk to the team that builds it – **live in English, in writing in German too**, and in person in Cologne.'), 'people'],
           ]),
         ],
       ),

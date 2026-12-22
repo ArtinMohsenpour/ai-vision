@@ -8,6 +8,7 @@ import type { VisitEvent } from '@/lib/statistics/visit-events'
 
 const CONTACT_LINKS: [string, VisitEvent][] = [
   ['https://wa.me/', 'whatsapp_click'],
+  ['https://t.me/', 'telegram_click'],
   ['mailto:', 'email_click'],
   ['tel:', 'phone_click'],
 ]
