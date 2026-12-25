@@ -122,7 +122,7 @@ const portfolioTab: Tab = {
           maxLength: 90,
           admin: {
             description:
-              'What we did, worded honestly: for example "Concept, design and development" or "Lead development in the art tempi team".',
+              'What we did, worded honestly: for example "Concept, design and development" or "Development in a team".',
           },
         },
         {

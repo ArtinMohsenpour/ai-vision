@@ -21,11 +21,11 @@ Click the eye button beside **Save Draft** to see the page beside the form (on a
 
 Open **Pages → Home → Portfolio** to add a project. Each project becomes a case study above the footer: the **Screenshot** in a browser frame (shown from the top at 16:10; visitors can open it in full) beside its **Category**, **Status badge** ("Live", "New version in progress"), **Our role**, **Explanation**, up to six **Highlights**, **Technology** tags (comma-separated) and an optional **Project website** link that opens in a new tab. Rows alternate sides on wide screens and stack on phones. A screenshot about 1600 px wide works best; crop away test or placeholder content first.
 
-Only show work you may show, and say honestly what your part was. med·today and patients·today belong to art tempi, so their role reads "Lead development in the art tempi team"; keep that wording unless the arrangement changes.
+Only show work you may show, and say honestly what your part was. Leave out work done for an employer unless the employer has agreed to it. The starter list is `src/migrations/data/home-portfolio.ts`.
 
 Under **Project video**, an MP4 or WebM screen recording can replace the still: it plays muted inside the frame while visible, with a pause button, and never for visitors who prefer reduced motion (they see the screenshot). Opening the project shows the recording with controls.
 
-All published projects appear in the order shown in the CMS. Drag rows to change that order and publish Home. Both languages share the media, website address, technology and order. Translate the texts (including highlights) with the locale selector. Removing all rows hides the section. The starter projects come from `src/migrations/data/portfolio-projects.ts`.
+All published projects appear in the order shown in the CMS. Drag rows to change that order and publish Home. Both languages share the media, website address, technology and order. Translate the texts (including highlights) with the locale selector. Removing all rows hides the section.
 
 ## Ratgeber (guides)
 

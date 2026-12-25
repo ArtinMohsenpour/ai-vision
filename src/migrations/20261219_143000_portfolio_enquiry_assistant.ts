@@ -11,7 +11,7 @@ type Row = Record<string, unknown>
 
 const assets = fileURLToPath(new URL('./assets/portfolio/', import.meta.url))
 const filename = 'rheino-portfolio-enquiry-assistant.webp'
-/** Its place in the list: third, after Himmel Studio and med·today. */
+/** Its place in the list: third, or the end of a shorter list. */
 const POSITION = 2
 const STACK = 'n8n, Google Gemini, Next.js, Payload CMS, PostgreSQL'
 

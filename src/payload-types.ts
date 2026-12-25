@@ -3012,7 +3012,7 @@ export interface Home {
          */
         video?: (number | null) | Media;
         /**
-         * What we did, worded honestly: for example "Concept, design and development" or "Lead development in the art tempi team".
+         * What we did, worded honestly: for example "Concept, design and development" or "Development in a team".
          */
         role?: string | null;
         /**
