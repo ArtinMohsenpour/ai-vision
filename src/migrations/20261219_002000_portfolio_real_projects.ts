@@ -35,7 +35,7 @@ async function replaceProjects(
   })
 }
 
-/** Replaces the six sample projects with real work (Himmel Studio, med·today, patients·today). */
+/** Replaces the six sample projects with real work (today only Himmel Studio). */
 export async function up(args: MigrateUpArgs): Promise<void> {
   if (await isEmptyWebsite(args.db)) return // a new database: `pnpm content:seed` writes the content
   const rows = await portfolioRows(args.payload, args.req)

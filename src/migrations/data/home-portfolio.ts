@@ -6,7 +6,7 @@ import { portfolioProjects, type PortfolioProject } from './portfolio-projects'
  * Claims stay provable (memory: provable marketing claims).
  */
 
-const [himmelStudio, medToday, patientsToday] = portfolioProjects
+const [himmelStudio] = portfolioProjects
 
 /** Rheino's own n8n enquiry assistant; the same copy as migration 20261219_143000. */
 export const enquiryAssistant: PortfolioProject = {
@@ -92,4 +92,4 @@ export const taxful: PortfolioProject = {
   },
 }
 
-export const homePortfolio: PortfolioProject[] = [himmelStudio, medToday, enquiryAssistant, patientsToday, taxful]
+export const homePortfolio: PortfolioProject[] = [himmelStudio, enquiryAssistant, taxful]

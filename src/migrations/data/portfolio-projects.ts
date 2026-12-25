@@ -20,7 +20,7 @@ export type PortfolioProject = { title: string; filename: string; stack: string;
 
 /**
  * Real work for the home portfolio. Only show work Rheino may show and state its part honestly:
- * med·today and patients·today belong to art tempi, where our lead developer works in the team.
+ * Work done for an employer stays out unless the employer has agreed to it.
  * Himmel Studio has no link yet: himmelstudio.de belongs to someone else.
  */
 export const portfolioProjects: PortfolioProject[] = [
@@ -57,78 +57,6 @@ export const portfolioProjects: PortfolioProject[] = [
         'Services, prices and projects edited in the CMS',
       ],
       alt: 'Himmel Studio home page with the headline “Produkte im Fokus.” and a concept ad',
-    },
-  },
-  {
-    title: 'med·today',
-    filename: 'rheino-portfolio-medtoday.webp',
-    stack: 'Angular, Next.js, Payload CMS, PostgreSQL, AWS',
-    url: 'https://medtoday.de',
-    de: {
-      category: 'Plattform für ärztliche Fortbildung',
-      status: 'Live · neue Version in Arbeit',
-      role: 'Lead-Entwicklung im Team von art tempi',
-      description:
-        'med·today bringt Ärztinnen und Ärzten die wichtigsten Ergebnisse großer Fachkongresse – als Videos, Fortbildungen mit CME-Punkten und Live-Formate. Unser Lead-Entwickler arbeitet im Team von art tempi an der Plattform und baut ihre neue Version mit Next.js und Payload CMS.',
-      features: [
-        'Kongressberichte, Videos und Fortbildungen mit CME-Punkten',
-        'Live-Streams mit Chat und Teilnahmebescheinigung',
-        'Schnelle Suche über alle Inhalte',
-        'KI-Zusammenfassungen und Transkripte für Dokumente und Videos',
-        'Getrennte Logins für Fachpublikum und Redaktion',
-        'Deutsch und Englisch',
-      ],
-      alt: 'Startseite von med·today mit dem Kongressbericht „ASH today“ und anstehenden Fortbildungen',
-    },
-    en: {
-      category: 'Medical education platform',
-      status: 'Live · new version in progress',
-      role: 'Lead development in the art tempi team',
-      description:
-        'med·today brings doctors the key results of major medical congresses – as videos, CME-accredited courses and live formats. Our lead developer works on the platform in the art tempi team and is building its new version with Next.js and Payload CMS.',
-      features: [
-        'Congress reports, videos and CME-accredited courses',
-        'Live streams with chat and attendance certificates',
-        'Fast search across all content',
-        'AI summaries and transcripts for documents and videos',
-        'Separate logins for medical professionals and editors',
-        'German and English',
-      ],
-      alt: 'med·today home page with the “ASH today” congress report and upcoming courses',
-    },
-  },
-  {
-    title: 'patients·today',
-    filename: 'rheino-portfolio-patientstoday.webp',
-    stack: 'Next.js, Payload CMS, PostgreSQL',
-    url: 'https://patientstoday.de',
-    de: {
-      category: 'Krebsforschung für Patienten',
-      status: 'Neue Version in Arbeit',
-      role: 'Lead-Entwicklung im Team von art tempi',
-      description:
-        'patients·today erklärt Patientinnen und Patienten die Ergebnisse großer Krebskongresse – verständlich, auf Augenhöhe und zum Nachschauen. Unser Lead-Entwickler baut im Team von art tempi die neue Website, auf derselben Technik wie med·today. Der Screenshot zeigt die neue Version, der Link führt zur aktuellen Website.',
-      features: [
-        'Videos mit Fachleuten und Patientenvertretungen',
-        'Erkrankungen, Lexikon und Studiensuche',
-        'Helles und dunkles Design',
-        'Deutsch und Englisch',
-      ],
-      alt: 'Startseite der neuen patients·today-Website mit dem Titel „Krebsforschung, die man versteht.“',
-    },
-    en: {
-      category: 'Cancer research for patients',
-      status: 'New version in progress',
-      role: 'Lead development in the art tempi team',
-      description:
-        'patients·today explains the results of major cancer congresses to patients – clearly, as equals and to watch whenever they like. Our lead developer is building the new website in the art tempi team, on the same technology as med·today. The screenshot shows the new version; the link opens the current website.',
-      features: [
-        'Videos with experts and patient advocates',
-        'Conditions, glossary and clinical trial search',
-        'Light and dark design',
-        'German and English',
-      ],
-      alt: 'Home page of the new patients·today website with the headline “Krebsforschung, die man versteht.”',
     },
   },
 ]
@@ -169,7 +97,7 @@ async function ensureScreenshots(payload: Payload, req: PayloadRequest | undefin
 
 /**
  * The home `projects` rows for one language. Pass the German rows' ids to the English write.
- * `projects` defaults to the three projects of migration 20261219_002000; the seed passes today's list.
+ * `projects` defaults to the project of migration 20261219_002000; the seed passes today's list.
  */
 export async function portfolioRows(payload: Payload, req?: PayloadRequest, projects = portfolioProjects) {
   const screenshots = await ensureScreenshots(payload, req, projects)
