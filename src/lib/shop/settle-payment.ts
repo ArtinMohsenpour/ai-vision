@@ -56,6 +56,10 @@ export function settlePayment<P extends SettleablePayment>(
   }
 }
 
+/** Stripe sends the refunded total so far, but not always in order: the higher total is the later. */
+export const laterRefund = (stored: number | null | undefined, reported: number) =>
+  Math.max(stored ?? 0, reported)
+
 /** The billing details the customer entered on the Stripe page (the same group on orders and bills). */
 export function billingFrom(session: Stripe.Checkout.Session): Order['billing'] {
   const details = session.customer_details

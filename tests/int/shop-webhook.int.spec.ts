@@ -278,6 +278,24 @@ describe('Stripe webhook', () => {
     })
   })
 
+  it('keeps the higher refund when Stripe delivers two refunds in the wrong order', async () => {
+    const { order, sessionId } = await createOrder('full')
+    await deliver(sessionEvent('checkout.session.completed', order, sessionId))
+    const older = refundEvent(`pi_${sessionId}`, 10000)
+    await deliver(refundEvent(`pi_${sessionId}`, 25000))
+    expect((await deliver(older)).status).toBe(200)
+    expect((await reload(order.id)).amountRefunded).toBe(25000)
+  })
+
+  it('asks Stripe to send a refund again when it arrives before its payment', async () => {
+    const { order, sessionId } = await createOrder('full')
+    const refund = refundEvent(`pi_${sessionId}`, 10000, { orderId: String(order.id) })
+    expect((await deliver(refund)).status).toBe(500)
+    await deliver(sessionEvent('checkout.session.completed', order, sessionId))
+    expect((await deliver(refund)).status).toBe(200)
+    expect((await reload(order.id)).amountRefunded).toBe(10000)
+  })
+
   it('answers 500 and records nothing when the database fails, so Stripe retries', async () => {
     const { order, sessionId } = await createOrder('full')
     const event = sessionEvent('checkout.session.completed', order, sessionId)

@@ -1,5 +1,9 @@
+import config from '@payload-config'
 import { after } from 'next/server'
+import { getPayload } from 'payload'
 
+import { takeRateLimit, visitorKey } from '@/lib/customer-auth/rate-limit'
+import { readBody } from '@/lib/http/bearer'
 import { sendToUmami, umamiMessage, visitSchema } from '@/lib/statistics/visit'
 
 const MAX_LENGTH = 4000
@@ -10,12 +14,12 @@ export async function POST(request: Request) {
   // Browsers set this header themselves; other websites cannot report visits for ours.
   if (request.headers.get('sec-fetch-site') !== 'same-origin')
     return new Response(null, { status: 403 })
-  if (Number(request.headers.get('content-length')) > MAX_LENGTH)
-    return new Response(null, { status: 413 })
+  const text = await readBody(request, MAX_LENGTH)
+  if (text === null) return new Response(null, { status: 413 })
 
   let body: unknown
   try {
-    body = JSON.parse((await request.text()).slice(0, MAX_LENGTH))
+    body = JSON.parse(text)
   } catch {
     return new Response(null, { status: 400 })
   }
@@ -31,6 +35,11 @@ export async function POST(request: Request) {
   if (message)
     after(async () => {
       try {
+        // Made-up visits must not distort the statistics or use up Umami's quota.
+        const payload = await getPayload({ config })
+        const visitor = visitorKey(request.headers)
+        if (visitor && !(await takeRateLimit(payload, `visit:${visitor}`, 120, 600))) return
+        if (!(await takeRateLimit(payload, 'visit:all', 600, 60))) return
         await sendToUmami(message)
       } catch (error) {
         console.error(

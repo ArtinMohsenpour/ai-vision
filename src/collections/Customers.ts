@@ -23,6 +23,7 @@ import {
 } from '@/lib/customer-auth/session-grants'
 import { authDatabase } from '@/lib/customer-auth/transaction'
 import { profileFieldRules } from '@/lib/customer-auth/validation/fields'
+import { noteSecurityEvent } from '@/lib/security-log'
 
 const customerRecordAccess: typeof isAdminOrSelf = async (args) =>
   (await hasGrantedCustomerSession(args.req)) ? isAdminOrSelf(args) : false
@@ -193,6 +194,11 @@ export const Customers: CollectionConfig = {
           }
           await advanceCredentialEpoch(db, doc.id)
           await revokeCustomerSessions(db, doc.id)
+          if (suspended)
+            await noteSecurityEvent(req.payload, 'customer-suspended', {
+              account: `customer ${doc.id}`,
+              detail: req.user?.collection === 'users' ? `by admin ${req.user.id}` : undefined,
+            })
         }
         return doc
       },

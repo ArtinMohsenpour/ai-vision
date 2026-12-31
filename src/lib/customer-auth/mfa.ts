@@ -1,22 +1,17 @@
 import { sql } from '@payloadcms/db-postgres'
-import {
-  createCipheriv,
-  createDecipheriv,
-  createHmac,
-  randomBytes,
-  timingSafeEqual,
-} from 'node:crypto'
-import { Secret, TOTP } from 'otpauth'
 import { AuthenticationError, type Payload, type PayloadRequest } from 'payload'
-import QRCode from 'qrcode'
 
+import {
+  decryptFor,
+  encryptFor,
+  matchingRecoveryHash,
+  matchingStep,
+  newAuthenticator,
+  newRecoveryCodes,
+} from './totp'
 import { authDatabase } from './transaction'
 
-const period = 30
-const recoveryCount = 8
 const setupMinutes = 10
-const setupKey = (secret: string) =>
-  createHmac('sha256', secret).update('rheino-mfa-encryption-v1').digest()
 
 class CustomerSecondFactorError extends Error {
   constructor(readonly code: 'secondFactorRequired' | 'invalidSecondFactor') {
@@ -38,38 +33,6 @@ export function secondFactorError(error: unknown) {
     return error.code
   }
 }
-
-function encrypt(secret: string, customerId: number, text: string) {
-  const iv = randomBytes(12)
-  const cipher = createCipheriv('aes-256-gcm', setupKey(secret), iv)
-  cipher.setAAD(Buffer.from(String(customerId)))
-  const ciphertext = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()])
-  return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString('base64url')
-}
-
-function decrypt(secret: string, customerId: number, value: string) {
-  const data = Buffer.from(value, 'base64url')
-  const decipher = createDecipheriv('aes-256-gcm', setupKey(secret), data.subarray(0, 12))
-  decipher.setAAD(Buffer.from(String(customerId)))
-  decipher.setAuthTag(data.subarray(12, 28))
-  return Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString('utf8')
-}
-
-const authenticator = (secret: Secret, email = '') =>
-  new TOTP({ issuer: 'Rheino', label: email, secret, period, digits: 6, algorithm: 'SHA1' })
-
-function matchingStep(secret: string, code: string, timestamp = Date.now()) {
-  if (!/^\d{6}$/.test(code)) return null
-  const delta = authenticator(Secret.fromBase32(secret)).validate({
-    token: code,
-    timestamp,
-    window: 1,
-  })
-  return delta === null ? null : Math.floor(timestamp / (period * 1000)) + delta
-}
-
-const recoveryHash = (secret: string, customerId: number, code: string) =>
-  createHmac('sha256', secret).update(`rheino-mfa-recovery-v1:${customerId}:${code}`).digest('hex')
 
 export async function customerMfaEnabled(payload: Payload, customerId: number) {
   const { rows } = await payload.db.drizzle.execute(sql`
@@ -106,7 +69,7 @@ export async function verifyCustomerLogin(req: PayloadRequest, customerId: numbe
   if (typeof input !== 'string' || !input)
     throw new CustomerSecondFactorError('secondFactorRequired')
   const code = input.trim()
-  const step = matchingStep(decrypt(req.payload.secret, customerId, factor.secret), code)
+  const step = matchingStep(decryptFor(req.payload.secret, String(customerId), factor.secret), code)
   if (step !== null && (factor.last_step === null || step > Number(factor.last_step))) {
     await db.execute(
       sql`UPDATE rheino_auth.customer_mfa SET last_step = ${step} WHERE customer_id = ${customerId}`,
@@ -114,20 +77,19 @@ export async function verifyCustomerLogin(req: PayloadRequest, customerId: numbe
     return
   }
 
-  const hex = code.replaceAll('-', '').toLowerCase()
-  if (/^[a-f0-9]{20}$/.test(hex)) {
-    const hash = recoveryHash(req.payload.secret, customerId, hex)
-    const matches = factor.recovery_hashes.some((stored) =>
-      timingSafeEqual(Buffer.from(stored, 'hex'), Buffer.from(hash, 'hex')),
-    )
-    if (matches) {
-      await db.execute(sql`
-        UPDATE rheino_auth.customer_mfa
-        SET recovery_hashes = array_remove(recovery_hashes, ${hash})
-        WHERE customer_id = ${customerId}
-      `)
-      return
-    }
+  const hash = matchingRecoveryHash(
+    req.payload.secret,
+    String(customerId),
+    code,
+    factor.recovery_hashes,
+  )
+  if (hash) {
+    await db.execute(sql`
+      UPDATE rheino_auth.customer_mfa
+      SET recovery_hashes = array_remove(recovery_hashes, ${hash})
+      WHERE customer_id = ${customerId}
+    `)
+    return
   }
   throw new CustomerSecondFactorError('invalidSecondFactor')
 }
@@ -139,22 +101,17 @@ export async function prepareAuthenticator(
   payload: Payload,
   customer: { id: number; email: string; sid: string },
 ) {
-  const secret = new Secret({ size: 20 })
-  const qr = await QRCode.toDataURL(authenticator(secret, customer.email).toString(), {
-    width: 224,
-    margin: 3,
-    errorCorrectionLevel: 'M',
-  })
+  const { key, qr } = await newAuthenticator(customer.email)
   const { rows } = await db.execute(sql`
     INSERT INTO rheino_auth.customer_mfa (customer_id, pending_secret, pending_session_id, pending_expires_at)
-    VALUES (${customer.id}, ${encrypt(payload.secret, customer.id, secret.base32)}, ${customer.sid},
+    VALUES (${customer.id}, ${encryptFor(payload.secret, String(customer.id), key)}, ${customer.sid},
       clock_timestamp() + ${setupMinutes} * interval '1 minute')
     ON CONFLICT (customer_id) DO UPDATE SET pending_secret = excluded.pending_secret,
       pending_session_id = excluded.pending_session_id, pending_expires_at = excluded.pending_expires_at
     WHERE customer_mfa.secret IS NULL
     RETURNING customer_id
   `)
-  return rows.length ? { key: secret.base32, qr } : undefined
+  return rows.length ? { key, qr } : undefined
 }
 
 export async function activateAuthenticator(
@@ -172,16 +129,16 @@ export async function activateAuthenticator(
   `)
   const pending = rows[0]?.pending_secret
   if (!pending) return { message: 'setupExpired' } as const
-  const step = matchingStep(decrypt(payload.secret, customerId, pending), code)
+  const step = matchingStep(decryptFor(payload.secret, String(customerId), pending), code)
   if (step === null) return { message: 'invalidSecondFactor' } as const
 
-  const codes = Array.from({ length: recoveryCount }, () => randomBytes(10).toString('hex'))
-  const hashes = codes.map((value) => sql`${recoveryHash(payload.secret, customerId, value)}`)
+  const recovery = newRecoveryCodes(payload.secret, String(customerId))
+  const hashes = recovery.hashes.map((hash) => sql`${hash}`)
   await db.execute(sql`
     UPDATE rheino_auth.customer_mfa
     SET secret = pending_secret, last_step = ${step}, recovery_hashes = ARRAY[${sql.join(hashes, sql`, `)}]::text[],
       pending_secret = NULL, pending_session_id = NULL, pending_expires_at = NULL
     WHERE customer_id = ${customerId}
   `)
-  return { recoveryCodes: codes.map((value) => value.match(/.{4}/g)!.join('-')) }
+  return { recoveryCodes: recovery.codes }
 }

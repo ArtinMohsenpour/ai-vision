@@ -16,11 +16,13 @@ import {
 } from 'payload'
 
 import { localizedPath, type Locale } from '@/i18n/routing'
+import { noteFailedCustomerLogin, noteSecurityEvent } from '@/lib/security-log'
+import { switchedOn } from '@/lib/switches'
 import config from '@/payload.config'
 import { customerEmail, customerMailAvailable, verificationToken } from './email'
 import { secondFactorError } from './mfa'
 import { authModes, type AuthMessage, type AuthMode, type FormState } from './policy'
-import { allowAuthRequest } from './rate-limit'
+import { allowAuthRequest, takeRateLimit } from './rate-limit'
 import { safeNextPath, withAuthNext } from './next-path'
 import { customerRequest } from './request'
 import { clearCustomerSession, setCustomerSession } from './session'
@@ -29,6 +31,9 @@ import { authTransaction } from './transaction'
 import { normalizeEmail, readAuthForm, validateAuthForm } from './validation/fields'
 
 const collection = 'customers' as const
+/** New accounts a day for the whole site: each one sends an email to an address somebody typed. */
+const MAX_SIGNUPS_PER_DAY = 100
+
 function deliverAfterResponse(payload: Payload, work: () => Promise<unknown>) {
   // SMTP timings should not reveal whether an address belongs to an account.
   after(async () => {
@@ -93,11 +98,13 @@ export async function submitCustomerAuth(
   // Where to continue after login or verification, e.g. back to an order page.
   const next = safeNextPath(form.get('next'))
   let destination: string | undefined
+  let failed: (() => Promise<void>) | undefined
 
   try {
     const origin = await customerRequest()
     if (!origin) return problem('unavailable')
     const payload = await getPayload({ config })
+    failed = () => noteFailedCustomerLogin(payload, origin.requestHeaders)
     if (!(await allowAuthRequest(payload, mode, origin.requestHeaders, email)))
       return problem('rateLimited')
     const context = {
@@ -127,7 +134,12 @@ export async function submitCustomerAuth(
         break
       }
       case 'signup': {
-        if (!customerMailAvailable) return problem('unavailable')
+        if (!customerMailAvailable || !(await switchedOn(payload, 'signUp')))
+          return problem('unavailable')
+        if (!(await takeRateLimit(payload, 'signup:day', MAX_SIGNUPS_PER_DAY, 86400))) {
+          await noteSecurityEvent(payload, 'signup-limit-reached')
+          return problem('rateLimited')
+        }
         deliverAfterResponse(payload, () =>
           payload.create({
             collection,
@@ -194,6 +206,8 @@ export async function submitCustomerAuth(
   } catch (error) {
     if (mode === 'login') {
       const factorError = secondFactorError(error)
+      if (factorError === 'invalidSecondFactor' || error instanceof AuthenticationError)
+        await failed?.()
       if (factorError) return problem(factorError)
       if (error instanceof UnverifiedEmail) return problem('unverified')
       if (error instanceof AuthenticationError || error instanceof LockedAuth)

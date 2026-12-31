@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import { AuthenticationError, LockedAuth, UnverifiedEmail, type PayloadRequest } from 'payload'
 
 import { localizedPath, type Locale } from '@/i18n/routing'
+import { noteSecurityEvent } from '@/lib/security-log'
 import { activateAuthenticator, prepareAuthenticator, secondFactorError } from './mfa'
 import {
   portalValue,
@@ -224,6 +225,19 @@ export async function updateCustomerSecurity(
       })
       result = outcome.result ?? { message: 'unavailable' }
     }
+    const event =
+      result === 'passwordChanged'
+        ? 'customer-password-changed'
+        : result.recoveryCodes
+          ? 'customer-factor-on'
+          : result.message === 'mfaDisabled'
+            ? 'customer-factor-off'
+            : null
+    if (event)
+      await noteSecurityEvent(payload, event, {
+        account: `customer ${user.id}`,
+        headers: origin.requestHeaders,
+      })
   } catch (error) {
     const factorError = secondFactorError(error)
     if (factorError) return { message: factorError }

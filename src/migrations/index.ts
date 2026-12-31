@@ -54,6 +54,8 @@ import * as migration_20261222_160000_chat_assistants_only from './20261222_1600
 import * as migration_20261222_170000_ai_starter_package from './20261222_170000_ai_starter_package';
 import * as migration_20261222_180000_working_language from './20261222_180000_working_language';
 import * as migration_20261222_190000_message_contact from './20261222_190000_message_contact';
+import * as migration_20261231_144917_security_log_and_switches from './20261231_144917_security_log_and_switches';
+import * as migration_20261231_150000_admin_mfa from './20261231_150000_admin_mfa';
 
 export const migrations = [
   {
@@ -334,6 +336,16 @@ export const migrations = [
   {
     up: migration_20261222_190000_message_contact.up,
     down: migration_20261222_190000_message_contact.down,
-    name: '20261222_190000_message_contact'
+    name: '20261222_190000_message_contact',
+  },
+  {
+    up: migration_20261231_144917_security_log_and_switches.up,
+    down: migration_20261231_144917_security_log_and_switches.down,
+    name: '20261231_144917_security_log_and_switches',
+  },
+  {
+    up: migration_20261231_150000_admin_mfa.up,
+    down: migration_20261231_150000_admin_mfa.down,
+    name: '20261231_150000_admin_mfa'
   },
 ];

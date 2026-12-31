@@ -244,6 +244,21 @@ test('shows and clears actionable registration feedback and focuses the first in
   await expect(page.locator('#error-password')).toHaveText('Please fill in this field.')
 })
 
+test('keeps what was typed before the page finished loading', async ({ page }) => {
+  let load = () => {}
+  const held = new Promise<void>((resolve) => (load = resolve))
+  await page.route('**/_next/static/**/*.js*', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/en/login', { waitUntil: 'commit' })
+  await page.getByLabel('Email address').fill('early@example.test')
+  load()
+  await page.waitForLoadState('networkidle')
+  await page.getByLabel('Password', { exact: true }).fill('something')
+  await expect(page.getByLabel('Email address')).toHaveValue('early@example.test')
+})
+
 test('the server validates registration when JavaScript is disabled', async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false })
   try {

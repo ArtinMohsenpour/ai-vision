@@ -1,5 +1,4 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
-import type { PayloadRequest } from 'payload'
 
 const digest = (value: string) => createHash('sha256').update(value).digest()
 
@@ -13,8 +12,14 @@ export function bearerMatches(header: string | null, token: string): boolean {
   return timingSafeEqual(digest(given), digest(token))
 }
 
-/** The request body as text, or null when it is larger than maxBytes. */
-export async function readBody(req: PayloadRequest, maxBytes: number): Promise<string | null> {
+/**
+ * The request body as text, or null when it is larger than maxBytes. Counts while reading, because
+ * a sender may leave out Content-Length or lie about it.
+ */
+export async function readBody(
+  req: { headers: Headers; body?: ReadableStream<Uint8Array> | null },
+  maxBytes: number,
+): Promise<string | null> {
   if (Number(req.headers.get('content-length')) > maxBytes) return null
   const reader = req.body?.getReader()
   if (!reader) return ''

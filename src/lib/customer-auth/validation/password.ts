@@ -25,11 +25,20 @@ export const passwordRules = {
 
 export const passwordRuleNames = Object.keys(passwordRules) as (keyof typeof passwordRules)[]
 
+const isCommon = (password: string) =>
+  commonPasswords.has(password.toLowerCase()) || /^(.)\1{14,}$/su.test(password)
+
 export function newPasswordError(password: string) {
   if (!passwordRules.passwordLength(password)) return 'passwordLength'
   if (/[\p{Cc}\p{Cs}]|<\s*\/?\s*(?:script|iframe|object|embed)\b/iu.test(password))
     return 'unsafeInput'
-  if (commonPasswords.has(password.toLowerCase()) || /^(.)\1{14,}$/su.test(password))
-    return 'commonPassword'
+  if (isCommon(password)) return 'commonPassword'
   return passwordRuleNames.find((rule) => !passwordRules[rule](password))
+}
+
+/** Admins may use any long password or passphrase, but none from the list above. */
+export function adminPasswordProblem(password: string) {
+  if (!passwordRules.passwordLength(password))
+    return `Use ${PASSWORD_MIN} to ${PASSWORD_MAX} characters, for example a few random words.`
+  if (isCommon(password)) return 'This password is too easy to guess. Choose another one.'
 }

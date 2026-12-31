@@ -32,7 +32,7 @@ group use slate.
 | Guides & media  | Guides overview, Ratgeber (guides), Authors, Media library                                                 |
 | Customers       | Customers, Customer messages, Quote requests, Contact enquiries                                            |
 | Sales & billing | Orders, Bills, Invoices, Discount codes, Maintenance plans, Maintenance subscriptions, Shop settings       |
-| Settings        | Navigation, Footer, Legal notice, Privacy policy, Terms and conditions, Admin users                       |
+| Settings        | Navigation, Footer, Legal notice, Privacy policy, Terms and conditions, Admin users, Security log, Off switches |
 
 Group names live in `ADMIN_GROUPS` (`src/lib/cms.ts`). The item order and each group's color and
 icon live in the maps at the top of `admin-design.scss`. A new collection or global needs a group
@@ -59,6 +59,9 @@ in its config and a line in the order map.
   (orders, bills) violet, recurring (maintenance) blue, archive (invoices) slate. Map in
   `$related-lists` in `admin-design.scss`.
 - **Sign-in block** (customers, admin users): a card titled "Sign-in & security" above the tabs.
+- **Login** (`src/components/admin/login-form.tsx`, styles in `admin-login.scss`): one step at a time
+  (password, then code, or the setup with QR code and recovery codes); errors in red below the
+  fields.
 - **Live preview** (Home and service pages): the eye button beside Save turns the accent tint when
   the preview is open; the toolbar above the page is a quiet raised strip (semibold breakpoint and
   zoom menus, size inputs like fields, accent focus ring). A chosen device size (Phone 390×844,

@@ -100,6 +100,15 @@ function CustomerFormContent({
       ? 'invalidSecondFactor'
       : undefined
 
+  // What was typed before the page finished loading is only in the fields, not in the state yet;
+  // without this the next change would empty them.
+  useEffect(() => {
+    if (!form.current) return
+    const typed = Object.entries(readAuthForm(mode, new FormData(form.current)).inputs)
+    const filled = Object.fromEntries(typed.filter(([, value]) => value))
+    if (Object.keys(filled).length) setInputs((current) => ({ ...current, ...filled }))
+  }, [mode])
+
   useEffect(() => {
     if (state.sent && signup) trackEvent('signup')
   }, [state, signup])

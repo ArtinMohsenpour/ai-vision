@@ -6,7 +6,11 @@ import { z } from 'zod'
 
 import { findPassages } from '@/lib/chat/knowledge'
 import { accountOrigin } from '@/lib/customer-auth/email'
-import { pruneRateLimits, takeRateLimit, trustedClientIp } from '@/lib/customer-auth/rate-limit'
+import { maskContactDetails } from '@/lib/enquiry-assistant/request-body'
+import { pruneRateLimits, takeRateLimit, visitorKey } from '@/lib/customer-auth/rate-limit'
+import { readBody } from '@/lib/http/bearer'
+import { noteSecurityEvent } from '@/lib/security-log'
+import { switchedOn } from '@/lib/switches'
 
 export const runtime = 'nodejs'
 
@@ -37,26 +41,9 @@ function errorResponse(code: string, status: number) {
   return new Response(code, { status, headers: { 'Cache-Control': 'no-store' } })
 }
 
-async function readBody(request: Request): Promise<unknown> {
-  const reader = request.body?.getReader()
-  if (!reader) return null
-  const decoder = new TextDecoder()
-  let bytes = 0
-  let text = ''
-  try {
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) return JSON.parse(text + decoder.decode())
-      bytes += value.byteLength
-      if (bytes > 32_000) {
-        await reader.cancel()
-        return null
-      }
-      text += decoder.decode(value, { stream: true })
-    }
-  } finally {
-    reader.releaseLock()
-  }
+async function readJson(request: Request): Promise<unknown> {
+  const text = await readBody(request, 32_000)
+  return text === null ? null : JSON.parse(text)
 }
 
 export async function POST(request: Request) {
@@ -69,9 +56,14 @@ export async function POST(request: Request) {
     return errorResponse('forbidden', 403)
   }
 
-  const body = requestSchema.safeParse(await readBody(request).catch(() => null))
+  const body = requestSchema.safeParse(await readJson(request).catch(() => null))
   if (!body.success) return errorResponse('invalid', 400)
-  const { locale, path, messages } = body.data
+  const { locale, path } = body.data
+  // Google never gets the email addresses and phone numbers people type anyway.
+  const messages = body.data.messages.map(({ role, content }) => ({
+    role,
+    content: maskContactDetails(content),
+  }))
   const de = locale === 'de'
   const latest = messages.at(-1)!
   const previous = messages
@@ -81,7 +73,7 @@ export async function POST(request: Request) {
 
   try {
     const payload = await getPayload({ config })
-    const ip = trustedClientIp(request.headers)
+    const ip = visitorKey(request.headers)
     await pruneRateLimits(payload)
 
     if (
@@ -97,8 +89,13 @@ export async function POST(request: Request) {
       previous?.content ?? '',
       path,
     )
+    // Off by the admin's switch or with RHEINO_CHAT_DAILY_LIMIT=0: matching pages only, no costs.
+    const configured = Number(process.env.RHEINO_CHAT_DAILY_LIMIT?.trim() || 150)
+    const dailyMax = Number.isSafeInteger(configured) && configured >= 0 ? configured : 150
     const key =
-      process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() || process.env.GEMINI_API_KEY?.trim()
+      dailyMax > 0 && matches.length && (await switchedOn(payload, 'aiChat'))
+        ? process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() || process.env.GEMINI_API_KEY?.trim()
+        : undefined
     const missingEvidence = de
       ? 'Dazu finde ich auf unserer Website keine verlässliche Antwort. Kannst du deine Frage genauer stellen? Du kannst auch direkt Rheino kontaktieren.'
       : 'I couldn’t find a reliable answer on the website. Can you make your question more specific? You can also contact Rheino directly.'
@@ -110,9 +107,8 @@ export async function POST(request: Request) {
       .filter(({ href }, index) => matches.findIndex((entry) => entry.href === href) === index)
       .slice(0, 3)
     if (matches.length && key) {
-      const configured = Number(process.env.RHEINO_CHAT_DAILY_LIMIT ?? 150)
-      const dailyMax = Number.isSafeInteger(configured) && configured > 0 ? configured : 150
       if (!(await takeRateLimit(payload, 'chat:gemini-budget', dailyMax, 86400))) {
+        await noteSecurityEvent(payload, 'ai-budget-reached', { detail: `Limit: ${dailyMax} a day` })
         return errorResponse('rate_limit', 429)
       }
     }

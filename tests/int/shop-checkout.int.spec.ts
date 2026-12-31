@@ -23,6 +23,7 @@ const origin = 'http://localhost:3000'
 
 function fakeStripe() {
   const sessions: { input: CheckoutSessionInput; key: string }[] = []
+  const closed: string[] = []
   const gateway: StripeGateway = {
     async ensureCustomer({ customerId, existing }) {
       return existing ?? `cus_test_${customerId}`
@@ -32,9 +33,11 @@ function fakeStripe() {
       const id = `cs_test_${stamp}_${sessions.length}`
       return { id, url: `https://checkout.stripe.com/c/pay/${id}`, expiresAt: input.expiresAt }
     },
-    async expireCheckoutSession() {},
+    async expireCheckoutSession(id) {
+      closed.push(id)
+    },
   }
-  return { gateway, sessions }
+  return { gateway, sessions, closed }
 }
 
 const customerData = (label: string) => ({
@@ -530,6 +533,13 @@ describe('checkout', () => {
   it('charges a repeated extra once', async () => {
     const { gateway, sessions } = fakeStripe()
     const [cms] = extraIds()
+    // An earlier test ordered the same with this customer; without its open payment page the
+    // repeated checkout is a new order.
+    await payload.delete({
+      collection: 'orders',
+      where: { customer: { equals: customer.id } },
+      context: { shopSystem: true },
+    })
     await start(gateway, [cms, cms])
     expect(sessions[0].input.lines.map((line) => line.amount)).toEqual([20000, 35000, 10450])
   })
@@ -615,6 +625,62 @@ describe('checkout', () => {
       await pay(gateway, requested.id)
       expect(sessions).toHaveLength(2)
       expect(sessions[1].key).not.toBe(sessions[0].key)
+    })
+
+    it('never charges an old amount after a bank transfer was recorded', async () => {
+      const { gateway, sessions, closed } = fakeStripe()
+      const requested = await depositOrder(customer, true)
+      const first = await pay(gateway, requested.id)
+      await payload.update({
+        collection: 'orders',
+        id: requested.id,
+        data: {
+          manualPayments: [
+            { amount: 5000, method: 'bank_transfer', date: new Date().toISOString() },
+          ],
+        },
+      })
+      const second = await pay(gateway, requested.id)
+      expect(second).not.toEqual(first)
+      expect(closed).toEqual([(await order(requested.id)).payments![1].checkoutSessionId])
+      expect(sessions[1].input.lines[0].amount).toBe(65450 - 19635 - 5000)
+      expect((await order(requested.id)).payments!.map(({ status }) => status)).toEqual([
+        'paid',
+        'expired',
+        'open',
+      ])
+    })
+
+    it('opens no second payment while a bank payment is processing', async () => {
+      const { gateway, sessions } = fakeStripe()
+      const requested = await depositOrder(customer, true)
+      await pay(gateway, requested.id)
+      const current = await order(requested.id)
+      await payload.update({
+        collection: 'orders',
+        id: requested.id,
+        data: {
+          payments: current.payments!.map((payment) =>
+            payment.kind === 'balance' ? { ...payment, status: 'pending' } : payment,
+          ),
+        },
+        overrideAccess: true,
+        context: { shopSystem: true },
+      })
+      expect(await pay(gateway, requested.id)).toEqual({ error: 'nothingDue' })
+      expect(sessions).toHaveLength(1)
+    })
+
+    it('opens one payment page for two simultaneous clicks', async () => {
+      const { gateway, sessions } = fakeStripe()
+      const requested = await depositOrder(customer, true)
+      const [first, second] = await Promise.all([
+        pay(gateway, requested.id),
+        pay(gateway, requested.id),
+      ])
+      expect(second).toEqual(first)
+      expect(sessions).toHaveLength(1)
+      expect((await order(requested.id)).payments).toHaveLength(2)
     })
   })
 

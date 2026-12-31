@@ -28,7 +28,7 @@ The public website for a small software and AI studio in Cologne, Germany. It pr
 | Analytics        | Umami, self-hosted, no cookies                                                                                                      |
 | Hosting          | One Hetzner CX33 VPS in Germany, Docker Compose: app, PostgreSQL, Caddy (TLS), Umami (see "Production hosting" below)            |
 | Deploy           | GitHub Actions builds the image → GHCR → SSH to the server → `docker compose pull && up -d`                                         |
-| Admin protection | Caddy allows `/admin` and the `users` login API only from the owner's IP or Tailscale network                                       |
+| Admin protection | Two-factor login for every admin, enforced in production ([docs/security.md](docs/security.md)). On Hetzner, Caddy also allows `/admin` and the `users` API only from the owner's IP or Tailscale network |
 
 Rules:
 
@@ -45,7 +45,7 @@ Until the business registration (about six months), the site runs on Vercel so i
 - **Functions.** Pinned to `fra1` (`vercel.json`), next to the database. Request bodies are capped at 4.5 MB, so uploads in the admin must be smaller.
 - **Database.** Neon project `ai-vision` (`calm-math-27580126`), branch `production`, Frankfurt. Vercel uses the pooled `DATABASE_URL`. Migrations don't run on deploy: run `pnpm payload migrate` with `DATABASE_URL` set to Neon's unpooled URL before deploying a schema change.
 - **Media.** Neon Object Storage, private bucket `media`, through `@payloadcms/storage-s3` (`src/lib/media-storage.ts`). It is on only when `S3_BUCKET` is set; locally and on Hetzner media stays on disk. Files are still served by Payload at `/api/media/file/...`, so URLs stay on our domain.
-- **Env (Vercel, Production only).** `DATABASE_URL`, `PAYLOAD_SECRET`, `NEXT_PUBLIC_SERVER_URL`, `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`. Preview deployments get none, so they never touch this database.
+- **Env (Vercel, Production only).** `DATABASE_URL`, `PAYLOAD_SECRET` (at least 32 characters, or the server does not start), `NEXT_PUBLIC_SERVER_URL`, `CUSTOMER_AUTH_IP_HEADER=x-real-ip`, `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`. Preview deployments get none, so they never touch this database.
 - **Not available there.** SMTP (customer sign-up stays off without it), Stripe (no key, so checkout is off), Gemini chat, n8n, a self-hosted Umami (Umami Cloud works), the Caddy IP limit on `/admin`, invoice PDFs (`INVOICE_DIR` needs a lasting disk).
 - **Move to Hetzner.** `pg_dump` the Neon database and `pg_restore` it into the server's PostgreSQL; download the bucket into the media volume (`neon buckets object get`); deploy without the `S3_*` variables; point DNS at the server. No database rows change.
 
@@ -184,7 +184,7 @@ Customers can update contact and business details, change their password, and se
 two-step verification with an authenticator app and single-use recovery codes.
 Authenticator secrets and recovery codes depend on `PAYLOAD_SECRET`: changing or losing it breaks
 every customer's two-step verification, so back it up together with the database.
-Admin login remains on the separate `users` collection.
+Admin login remains on the separate `users` collection and always needs a second factor in production.
 
 - Registration with email verification
 - Login, logout, forgot password, reset password
@@ -233,7 +233,7 @@ Each service page includes the problem, the solution, packages with prices, the 
 | D. Customer accounts         | `customers` auth collection, registration, verification, login, reset, profile, business confirmation, account pages, access tests                                                                  | A customer can't reach `/admin` or other customers' data; tests pass             | ~25   |
 | E. Orders and payments       | Round 1 built and tested in Stripe test mode: `orders` with snapshots, one-off and deposit Checkout, balance requests, idempotent webhooks, emails, account orders. Quote requests and bills built (2026-11-29). Round 2: subscriptions, Customer Portal, grants | A full purchase works in Stripe test mode, including subscription and deposit    | ~35   |
 | F. Admin tools               | Customer list columns, reset-email button, suspend, Stripe links, dashboard                                                                                                                         | The admin can do every task in section 7                                         | ~12   |
-| G. Hardening                 | Security headers, rate limits on login and forms, backups of the database and media with a tested restore, uptime monitoring, accessibility (WCAG 2.2 AA) and performance checks, draft legal texts. Lock the order/bill row (`SELECT … FOR UPDATE` or an advisory lock) in the Stripe webhook and in checkout before rewriting `payments`, and merge by session ID — closes a sub-second lost-update window between a checkout and a webhook (orders and bills). Must be done before live payments. | Restore test passed; Lighthouse ≥ 90                                             | ~20   |
+| G. Hardening                 | Security headers, rate limits on login and forms, backups of the database and media with a tested restore, uptime monitoring, accessibility (WCAG 2.2 AA) and performance checks, draft legal texts. Built 2026-12-31 (`docs/security.md`): security headers, rate limits, admin two-factor login, API isolation tests, locks around balance checkouts and Stripe events. Also built: security log with emails, off switches, encrypted backup with a tested restore, data export and deletion, permission matrix, restricted database user. Open items: the owner's private list (see `docs/security.md`), monitoring, legal texts. | Restore test passed; Lighthouse ≥ 90                                             | ~20   |
 | H. Launch                    | After the business registration: Stripe live keys, final legal texts, real customer testimonials on Home (or remove the placeholders), confirm the §19 UStG small-business status (the Pricing page advertises "no VAT"; if it changes, switch Shop settings → VAT and update the Pricing texts), remove basic auth, set `SITE_INDEXING=on` and `INDEXNOW_KEY` (read per request, no rebuild) and check `/robots.txt` on the live domain, Search Console with DNS verification, import it into Bing Webmaster Tools from Search Console, submit the sitemap in both, restrict `/api/guides/draft` in Caddy to the owner's network (deploy repo), set `GUIDE_DRAFT_TOKEN` (32+ characters) only where drafts are imported, on an install that existed before the guides migration run `pnpm content:seed` (fills only empty pages) or publish Pages → Guides overview before the first guide, fill the author profile (name, photo, German and English role and bio), Google Business Profile | The site is public and taking payments                                           | ~8    |
 | Search and AI visibility     | Built: robots.txt behind `SITE_INDEXING`, Organization/WebSite/Service JSON-LD, `llms.txt`, IndexNow, German public URLs, Ratgeber (`guides`, `authors`, draft endpoint). Plan: `docs/superpowers/plans/2026-12-15-search-visibility.md`; spec: `docs/superpowers/specs/2026-12-15-search-visibility-design.md` | Owner and deploy tasks open: see phase H. Goal since 2026-12-22: all of Germany from the start, specific services first, plus pages for software, websites and shops; steps and timeline in `docs/seo-top-3-report.md` | –     |
 | Portal messages              | Built on `feature/portal-messages`: `customer-messages`, send hook with email after commit, portal list and detail, unread badge and navbar dot. Spec: `docs/superpowers/specs/2026-12-20-portal-messages-design.md` | – | – |
@@ -248,7 +248,7 @@ Later, optional: live preview for more pages (Pricing, Footer, guides), an AI ch
 - A custom checkout or billing management UI
 - External object storage (exception: the temporary Vercel deployment, section 2)
 - A second auth library
-- Two-factor methods beyond the optional authenticator app and recovery codes (no SMS, email codes or passkeys)
+- Two-factor methods beyond the authenticator app and recovery codes (optional for customers, required for admins; no SMS, email codes or passkeys)
 - Background workers or queues inside the app (n8n is a separate, optional container)
 - File uploads from customers
 - Crypto payments

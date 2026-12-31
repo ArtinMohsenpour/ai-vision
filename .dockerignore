@@ -1,0 +1,20 @@
+# Never part of a server image: secrets, customers' invoices, uploads and local work files.
+.env
+.env.*
+private
+media
+.git
+.idea
+.next
+.projects
+.neon
+.vercel
+node_modules
+output
+playwright-report
+test-results
+tests
+docs
+n8n
+content/drafts
+*.zip

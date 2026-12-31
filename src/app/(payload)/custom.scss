@@ -2,6 +2,8 @@
 @use './admin-design';
 // The statistics page and its sidebar link.
 @use './admin-statistics';
+// The login with two-factor codes.
+@use './admin-login';
 
 // Admin tweaks for editing on a phone. Payload's admin is responsive; these make it denser.
 @media (max-width: 768px) {

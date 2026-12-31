@@ -3,7 +3,7 @@ import type Stripe from 'stripe'
 
 import type { Bill } from '@/payload-types'
 import { lockBill } from './bill-lock'
-import { billingFrom, settlePayment } from './settle-payment'
+import { billingFrom, laterRefund, settlePayment } from './settle-payment'
 
 const system = { overrideAccess: true, context: { shopSystem: true } } as const
 
@@ -90,7 +90,9 @@ export async function applyBillRefund(
     overrideAccess: true,
   })
   const payments = (bill.payments ?? []).map((payment) =>
-    payment.paymentIntentId === intent ? { ...payment, refunded } : payment,
+    payment.paymentIntentId === intent
+      ? { ...payment, refunded: laterRefund(payment.refunded, refunded) }
+      : payment,
   )
   await req.payload.update({
     collection: 'bills',

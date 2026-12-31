@@ -4,6 +4,8 @@ import createNextIntlPlugin from 'next-intl/plugin'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
+import { contentSecurityPolicy, securityHeaders } from './src/lib/security-headers'
+
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
@@ -11,9 +13,34 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // Don't tell visitors which software and versions to look up.
+  poweredByHeader: false,
   // The invoice PDF renderer runs in Node as is; its fonts ship with the standalone build.
   serverExternalPackages: ['@react-pdf/renderer'],
   outputFileTracingIncludes: { '/**/*': ['./src/lib/invoices/pdf/fonts/**/*'] },
+  // Next.js sees file paths built at runtime and copies the whole project into the server build.
+  // Issued invoices, uploads and everything that is not the website must never end up in an image.
+  // (The `postbuild` script removes the .env files Next.js copies on its own.)
+  outputFileTracingExcludes: {
+    '**/*': [
+      './private/**/*',
+      './media/**/*',
+      './.env*',
+      './.git/**/*',
+      './.idea/**/*',
+      './.projects/**/*',
+      './content/**/*',
+      './docs/**/*',
+      './n8n/**/*',
+      './output/**/*',
+      './playwright-report/**/*',
+      './scripts/**/*',
+      './test-results/**/*',
+      './tests/**/*',
+      './*.md',
+      './docker-compose.yml',
+    ],
+  },
   env: {
     // New for every build: cached CMS data from an older build (maybe before a migration) is never reused.
     WEBSITE_CACHE_BUILD: Date.now().toString(36),
@@ -25,17 +52,26 @@ const nextConfig: NextConfig = {
     const cacheForADay = [
       { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
     ]
-    return ['/hero/:file*', '/service-highlights/:file*', '/service-icons/:file*', '/icon.svg'].map(
-      (source) => ({ source, headers: cacheForADay }),
-    )
-  },
-  images: {
-    localPatterns: [
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // Uploaded files bring their own, stricter policy (mediaResponseHeaders in src/lib/media.ts).
       {
-        pathname: '/api/media/file/**',
+        source: '/:path((?!api/media/file/).*)',
+        headers: [{ key: 'Content-Security-Policy', value: contentSecurityPolicy() }],
       },
-    ],
+      // Answers of the API can hold private data: no browser or proxy may keep them.
+      {
+        source: '/api/:path((?!media/file/).*)',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+      },
+      ...['/hero/:file*', '/service-highlights/:file*', '/service-icons/:file*', '/icon.svg'].map(
+        (source) => ({ source, headers: cacheForADay }),
+      ),
+    ]
   },
+  // Images come in ready-made sizes (src/lib/media.ts). This closes /_next/image, which would resize
+  // the same picture again for every made-up address and use up the server or the Vercel quota.
+  images: { unoptimized: true },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],

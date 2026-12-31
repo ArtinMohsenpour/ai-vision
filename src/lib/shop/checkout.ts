@@ -1,9 +1,10 @@
+import { sql } from '@payloadcms/db-postgres'
 import type { Payload, PayloadRequest, RequiredDataFromCollectionSlug } from 'payload'
 
 import { localizedPath } from '@/i18n/routing'
-import { authTransaction } from '@/lib/customer-auth/transaction'
+import { authDatabase, authTransaction } from '@/lib/customer-auth/transaction'
 import { orderSelectionPath } from '@/lib/pages'
-import type { Customer, DiscountCode, Order } from '@/payload-types'
+import type { Customer, DiscountCode, Order, Service } from '@/payload-types'
 import { discountProblemError, type CheckoutError } from './checkout-state'
 import { orderingConfig, readShopSettings, vatRateOf } from './config'
 import type { DiscountTerms } from './discount'
@@ -17,6 +18,8 @@ import {
   usedBy,
 } from './discount-codes'
 import { chargeLabels } from './labels'
+import { lockMaintenance } from './maintenance'
+import { balancePayable, openCheckout } from './order-visibility'
 import {
   chargeFor,
   hostingPrices,
@@ -121,9 +124,10 @@ async function openSession(
   kind: PaymentKind,
   charge: Pick<Charge, 'lines' | 'discount' | 'total'>,
   cancelPath: string,
+  req?: PayloadRequest,
 ) {
   const now = deps.now?.() ?? new Date()
-  const stripeCustomerId = await stripeCustomerFor(deps, input.customer)
+  const stripeCustomerId = await stripeCustomerFor(deps, input.customer, req)
   const attempt = order.payments?.length ?? 0
   const session = await deps.stripe.createCheckoutSession(
     {
@@ -157,6 +161,7 @@ async function openSession(
         },
       ],
     },
+    req,
     ...system,
   })
   return { url: session.url }
@@ -296,11 +301,80 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
       maintenancePlusHours: maintenance?.plusHours ?? null,
     },
   }
-  const order =
-    code?.usage === 'single'
-      ? await createWithSingleUseCode(ready, input.customer.id, code, now, data)
-      : await deps.payload.create({ collection: 'orders', data, ...system })
-  if (!order) return { error: 'discountUsed' } as const
+  return authTransaction(deps.payload, async (req): Promise<CheckoutResult> => {
+    // One checkout at a time per customer, so a second click finds the first one's payment page.
+    await lockCustomer(req, input.customer.id)
+    const open = await sameOpenCheckout(deps.payload, data, now, req)
+    if (open) return { url: open }
+    const order =
+      code?.usage === 'single'
+        ? await createWithSingleUseCode(ready, input.customer.id, code, now, data, req)
+        : await deps.payload.create({ collection: 'orders', data, req, ...system })
+    if (!order) return { error: 'discountUsed' }
+    return openNewOrder(ready, input, order, quote, maintenance, service, req)
+  })
+}
+
+/** Serializes what one customer starts; also taken by quote requests. */
+export async function lockCustomer(req: PayloadRequest, customerId: number) {
+  await authDatabase(req).execute(
+    sql`SELECT pg_advisory_xact_lock(784524::integer, ${customerId}::integer)`,
+  )
+}
+
+/** The same value for equal contents: key order, empty values and Payload's row IDs don't count. */
+function fingerprint(value: unknown): string {
+  const clean = (entry: unknown): unknown => {
+    if (Array.isArray(entry)) return entry.length ? entry.map(clean) : undefined
+    if (!entry || typeof entry !== 'object') return entry ?? undefined
+    const fields = Object.entries(entry)
+      .filter(([key]) => key !== 'id')
+      .map(([key, field]) => [key, clean(field)] as const)
+      .filter(([, field]) => field !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+    return fields.length ? Object.fromEntries(fields) : undefined
+  }
+  return JSON.stringify(clean(value)) ?? ''
+}
+
+/** The payment page of the customer's unpaid order with exactly this offer, while it stays open. */
+async function sameOpenCheckout(
+  payload: Payload,
+  data: RequiredDataFromCollectionSlug<'orders'>,
+  now: Date,
+  req: PayloadRequest,
+) {
+  const { docs } = await payload.find({
+    collection: 'orders',
+    where: {
+      customer: { equals: data.customer },
+      status: { equals: 'awaiting_payment' },
+      createdAt: { greater_than: new Date(now.getTime() - SESSION_SECONDS * 1000).toISOString() },
+    },
+    sort: '-id',
+    limit: 20,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  const offer = (order: Pick<Order, 'locale' | 'snapshot' | 'maintenanceBilling'>) =>
+    fingerprint([order.locale, order.snapshot, order.maintenanceBilling?.monthlyNet])
+  const wanted = offer(data as Order)
+  // Five minutes are left to pay; an almost expired page is replaced.
+  const later = new Date(now.getTime() + 5 * 60_000)
+  const order = docs.find((doc) => openCheckout(doc, later) && offer(doc) === wanted)
+  return order && openCheckout(order, later)?.checkoutUrl
+}
+
+function openNewOrder(
+  deps: ReadyDeps,
+  input: Extract<CheckoutInput, { kind: 'new' }>,
+  order: Order,
+  quote: OrderQuote,
+  maintenance: MaintenanceQuote | null,
+  service: Service,
+  req: PayloadRequest,
+) {
   const kind: PaymentKind = quote.depositPercent ? 'deposit' : 'full'
   const charge = chargeFor(quote, kind, {
     orderNumber: order.number ?? `#${order.id}`,
@@ -309,7 +383,7 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
   })
   const extras = quote.lines.flatMap((line) => (line.kind === 'extra' && line.id ? [line.id] : []))
   return openSession(
-    ready,
+    deps,
     input,
     order,
     kind,
@@ -321,6 +395,7 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
       Object.fromEntries(quote.answers.map((answer) => [answer.questionId, answer.answerId])),
       quote.discount?.code ?? null,
     ),
+    req,
   )
 }
 
@@ -336,46 +411,86 @@ async function createWithSingleUseCode(
   code: DiscountCode,
   now: Date,
   data: RequiredDataFromCollectionSlug<'orders'>,
+  req: PayloadRequest,
 ): Promise<Order | null> {
-  return authTransaction(deps.payload, async (req) => {
-    await lockDiscountCode(req, code.id)
-    const holders = await usedBy(deps.payload, code.id, now, {}, req)
-    const own = holders.orders.filter(
-      (order) => relationId(order.customer) === customerId && !orderHasMoney(order),
-    )
-    if (holders.bills.length || holders.orders.length > own.length) return null
-    for (const attempt of own)
-      for (const payment of attempt.payments ?? [])
-        if (payment.status === 'open' && payment.checkoutSessionId)
-          await deps.stripe.expireCheckoutSession(payment.checkoutSessionId)
-    return deps.payload.create({ collection: 'orders', data, req, ...system })
-  })
+  await lockDiscountCode(req, code.id)
+  const holders = await usedBy(deps.payload, code.id, now, {}, req)
+  const own = holders.orders.filter(
+    (order) => relationId(order.customer) === customerId && !orderHasMoney(order),
+  )
+  if (holders.bills.length || holders.orders.length > own.length) return null
+  for (const attempt of own)
+    for (const payment of attempt.payments ?? [])
+      if (payment.status === 'open' && payment.checkoutSessionId)
+        await deps.stripe.expireCheckoutSession(payment.checkoutSessionId)
+  return deps.payload.create({ collection: 'orders', data, req, ...system })
 }
 
+/**
+ * Opens a Checkout Session for the order's balance, or returns the open one. Holds the order's lock
+ * (the Stripe webhook takes the same one), so neither overwrites the other's payments and two
+ * clicks open one payment page.
+ */
 async function startBalance(
   deps: CheckoutDeps,
   input: Extract<CheckoutInput, { kind: 'balance' }>,
-) {
-  const order = await deps.payload
-    .findByID({ collection: 'orders', id: input.orderId, depth: 0, overrideAccess: true })
-    .catch(() => null)
-  const owner = order && (typeof order.customer === 'object' ? order.customer.id : order.customer)
-  if (!order || owner !== input.customer.id) return { error: 'notFound' } as const
-  if (order.paymentStatus !== 'deposit_paid' || !order.balanceRequested || !order.balanceDue)
-    return { error: 'nothingDue' } as const
+): Promise<CheckoutResult> {
+  return authTransaction(deps.payload, async (req) => {
+    await lockMaintenance(req, input.orderId)
+    return balanceOfLockedOrder(deps, input, req)
+  })
+}
+
+async function balanceOfLockedOrder(
+  deps: CheckoutDeps,
+  input: Extract<CheckoutInput, { kind: 'balance' }>,
+  req: PayloadRequest,
+): Promise<CheckoutResult> {
+  const order = await deps.payload.findByID({
+    collection: 'orders',
+    id: input.orderId,
+    depth: 0,
+    overrideAccess: true,
+    disableErrors: true,
+    req,
+  })
+  const owner = order && relationId(order.customer)
+  if (!order || owner !== input.customer.id) return { error: 'notFound' }
+  // The same rule as the Pay button: requested, something due, and no bank payment processing.
+  if (!balancePayable(order) || !order.balanceDue) return { error: 'nothingDue' }
 
   const now = deps.now?.() ?? new Date()
-  const open = order.payments?.find(
+  const live = (order.payments ?? []).filter(
     (payment) =>
       payment.kind === 'balance' &&
       payment.status === 'open' &&
-      payment.checkoutUrl &&
+      payment.checkoutSessionId &&
       payment.expiresAt &&
       new Date(payment.expiresAt) > now,
   )
-  if (open?.checkoutUrl) return { url: open.checkoutUrl }
+  const reusable = live.find(
+    (payment) => payment.amount === order.balanceDue && payment.checkoutUrl,
+  )
+  if (!deps.stripe)
+    return reusable?.checkoutUrl ? { url: reusable.checkoutUrl } : { error: 'unavailable' }
+  // A session for another amount (a bank transfer was recorded meanwhile) must not take money.
+  const stale = live.filter((payment) => payment !== reusable)
+  for (const payment of stale) await deps.stripe.expireCheckoutSession(payment.checkoutSessionId!)
+  const payments = (order.payments ?? []).map((payment) =>
+    stale.includes(payment) ? { ...payment, status: 'expired' as const } : payment,
+  )
+  if (reusable?.checkoutUrl) {
+    if (stale.length)
+      await deps.payload.update({
+        collection: 'orders',
+        id: order.id,
+        data: { payments },
+        req,
+        ...system,
+      })
+    return { url: reusable.checkoutUrl }
+  }
 
-  if (!deps.stripe) return { error: 'unavailable' } as const
   const quote = quoteFromSnapshot(order)
   const charge = chargeFor(
     quote,
@@ -390,10 +505,11 @@ async function startBalance(
   return openSession(
     deps as ReadyDeps,
     input,
-    order,
+    { ...order, payments },
     'balance',
     charge,
     `/account/orders/${order.id}`,
+    req,
   )
 }
 

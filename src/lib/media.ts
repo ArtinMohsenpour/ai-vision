@@ -19,6 +19,9 @@ export const MEDIA_MIME_TYPES = [
   'video/webm',
 ]
 
+/** 50 MB: far above the videos in use (under 1 MB), low enough that one request can't fill memory. */
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+
 /** Upload fields that render an <img> accept images only. */
 export const imagesOnly = { mimeType: { contains: 'image/' } } as const
 

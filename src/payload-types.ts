@@ -619,6 +619,7 @@ export interface Config {
     'maintenance-plans': MaintenancePlan;
     'maintenance-enrollments': MaintenanceEnrollment;
     users: User;
+    'security-events': SecurityEvent;
     'stripe-events': StripeEvent;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -666,6 +667,7 @@ export interface Config {
     'maintenance-plans': MaintenancePlansSelect<false> | MaintenancePlansSelect<true>;
     'maintenance-enrollments': MaintenanceEnrollmentsSelect<false> | MaintenanceEnrollmentsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    'security-events': SecurityEventsSelect<false> | SecurityEventsSelect<true>;
     'stripe-events': StripeEventsSelect<false> | StripeEventsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -691,6 +693,7 @@ export interface Config {
     navbar: Navbar;
     footer: Footer;
     'shop-settings': ShopSetting;
+    'site-switches': SiteSwitch;
   };
   globalsSelect: {
     home: HomeSelect<false> | HomeSelect<true>;
@@ -707,6 +710,7 @@ export interface Config {
     navbar: NavbarSelect<false> | NavbarSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
     'shop-settings': ShopSettingsSelect<false> | ShopSettingsSelect<true>;
+    'site-switches': SiteSwitchesSelect<false> | SiteSwitchesSelect<true>;
   };
   locale: 'de' | 'en';
   widgets: {
@@ -2030,6 +2034,42 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Logins, account changes and downloads of the last 90 days. Written by the system.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "security-events".
+ */
+export interface SecurityEvent {
+  id: number;
+  event:
+    | 'admin-login'
+    | 'admin-login-failed'
+    | 'admin-locked'
+    | 'admin-codes-paused'
+    | 'admin-factor-on'
+    | 'admin-factor-removed'
+    | 'admin-created'
+    | 'admin-deleted'
+    | 'admin-password-changed'
+    | 'customer-login-failed'
+    | 'many-failed-logins'
+    | 'customer-password-changed'
+    | 'customer-factor-on'
+    | 'customer-factor-off'
+    | 'customer-suspended'
+    | 'invoice-downloaded'
+    | 'many-downloads'
+    | 'webhook-rejected'
+    | 'webhook-failed'
+    | 'ai-budget-reached'
+    | 'signup-limit-reached';
+  account?: string | null;
+  detail?: string | null;
+  visitor?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "stripe-events".
  */
@@ -2128,6 +2168,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'security-events';
+        value: number | SecurityEvent;
       } | null)
     | ({
         relationTo: 'stripe-events';
@@ -2893,6 +2937,18 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "security-events_select".
+ */
+export interface SecurityEventsSelect<T extends boolean = true> {
+  event?: T;
+  account?: T;
+  detail?: T;
+  visitor?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3901,6 +3957,29 @@ export interface ShopSetting {
   createdAt?: string | null;
 }
 /**
+ * Untick and save to stop a part of the website at once. Online ordering is in Shop settings.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-switches".
+ */
+export interface SiteSwitch {
+  id: number;
+  /**
+   * Off: the chat still suggests matching pages, but nothing goes to Google Gemini and nothing is charged.
+   */
+  aiChat?: boolean | null;
+  /**
+   * Off: new enquiries arrive as usual, without a draft. No enquiry text leaves the website.
+   */
+  aiDrafts?: boolean | null;
+  /**
+   * Off: nobody can create an account. Existing customers sign in as usual.
+   */
+  signUp?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "home_select".
  */
@@ -4477,6 +4556,18 @@ export interface ShopSettingsSelect<T extends boolean = true> {
         footerNote?: T;
         invoicingSince?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-switches_select".
+ */
+export interface SiteSwitchesSelect<T extends boolean = true> {
+  aiChat?: T;
+  aiDrafts?: T;
+  signUp?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

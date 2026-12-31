@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
+    "postbuild": "rm -f .next/standalone/.env .next/standalone/.env.*",
     "content:seed": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/seed-content.ts",
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
     "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev",
@@ -45,7 +46,7 @@
     "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "sharp": "0.35.4",
+    "sharp": "0.35.6",
     "simple-icons": "16.38.1",
     "stripe": "23.1.0",
     "zod": "^4.6.7"
@@ -70,7 +71,7 @@
     "tsx": "4.23.15",
     "typescript": "5.9.3",
     "vite-tsconfig-paths": "6.0.5",
-    "vitest": "4.0.18"
+    "vitest": "4.1.12"
   },
   "engines": {
     "node": ">=26.13.1 <27"
@@ -82,5 +83,5 @@
       "onFail": "download"
     }
   },
-  "packageManager": "pnpm@12.4.2"
+  "packageManager": "pnpm@12.30.1"
 }
