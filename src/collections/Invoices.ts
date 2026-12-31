@@ -183,7 +183,11 @@ export const Invoices: CollectionConfig = {
       name: 'data',
       type: 'json',
       required: true,
-      admin: { ...readOnly, description: 'Everything printed on the invoice, as issued.' },
+      admin: {
+        ...readOnly,
+        description: 'Everything printed on the invoice, as issued.',
+        components: { Field: '/components/admin/json-view' },
+      },
     },
     {
       name: 'pdf',

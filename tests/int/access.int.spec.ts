@@ -4,7 +4,7 @@ import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
-import { allowAuthRequest } from '@/lib/customer-auth/rate-limit'
+import { allowAuthRequest, trustedClientIp } from '@/lib/customer-auth/rate-limit'
 import { hasCustomerSessionGrant, issuedSessionId } from '@/lib/customer-auth/session-grants'
 import type { Customer, User } from '@/payload-types'
 
@@ -144,6 +144,64 @@ describe('access control', () => {
         attempts.push(await allowAuthRequest(payload, 'login', from(attacker)))
       expect(attempts.filter(Boolean).length).toBeLessThanOrEqual(15)
       expect(await allowAuthRequest(payload, 'login', from(customer))).toBe(true)
+    } finally {
+      if (previous === undefined) delete process.env.CUSTOMER_AUTH_IP_HEADER
+      else process.env.CUSTOMER_AUTH_IP_HEADER = previous
+    }
+  })
+
+  it('treats another spelling of an address as the same account', async () => {
+    const { email } = customerData('a')
+    for (const spelling of [email, email.toUpperCase(), ` ${email.replace('test-a', 'Test-A')} `])
+      await expect(
+        payload.create({
+          collection: 'customers',
+          data: { ...customerData('a'), email: spelling },
+          disableVerificationEmail: true,
+        }),
+      ).rejects.toThrow()
+    const { totalDocs } = await payload.count({
+      collection: 'customers',
+      where: { email: { like: `test-a-${stamp}` } },
+    })
+    expect(totalDocs).toBe(1)
+  })
+
+  it('counts one IPv6 network and one IPv4 address in any spelling as one visitor', async () => {
+    const previous = process.env.CUSTOMER_AUTH_IP_HEADER
+    process.env.CUSTOMER_AUTH_IP_HEADER = 'x-test-client-ip'
+    const net = (stamp % 0xffff).toString(16)
+    const allowed = (ip: string) =>
+      allowAuthRequest(payload, 'signup', new Headers({ 'x-test-client-ip': ip }))
+    try {
+      // A single customer line owns a whole /64: new addresses must not mean new attempts.
+      const ipv6: boolean[] = []
+      for (let i = 1; i <= 14; i++) ipv6.push(await allowed(`2001:db8:${net}:7::${i.toString(16)}`))
+      expect(ipv6.filter(Boolean)).toHaveLength(10)
+      expect(await allowed(`2001:0DB8:${net}:0007:ffff:1:2:3`)).toBe(false)
+      expect(await allowed(`2001:db8:${net}:8::1`)).toBe(true)
+      const ipv4: boolean[] = []
+      const host = stamp % 250
+      for (let i = 0; i < 7; i++)
+        ipv4.push(await allowed(`203.0.113.${host}`), await allowed(`::ffff:203.0.113.${host}`))
+      expect(ipv4.filter(Boolean)).toHaveLength(10)
+    } finally {
+      if (previous === undefined) delete process.env.CUSTOMER_AUTH_IP_HEADER
+      else process.env.CUSTOMER_AUTH_IP_HEADER = previous
+    }
+  })
+
+  it('trusts only a single address in the configured header', () => {
+    const previous = process.env.CUSTOMER_AUTH_IP_HEADER
+    const ip = (headers: Record<string, string>) => trustedClientIp(new Headers(headers))
+    try {
+      delete process.env.CUSTOMER_AUTH_IP_HEADER
+      expect(ip({ 'x-forwarded-for': '203.0.113.9', 'x-real-ip': '203.0.113.9' })).toBeUndefined()
+      process.env.CUSTOMER_AUTH_IP_HEADER = 'x-real-ip'
+      expect(ip({ 'x-real-ip': '203.0.113.9' })).toBe('203.0.113.9')
+      expect(ip({ 'x-forwarded-for': '203.0.113.9' })).toBeUndefined()
+      expect(ip({ 'x-real-ip': '198.51.100.1, 203.0.113.9' })).toBeUndefined()
+      expect(ip({ 'x-real-ip': 'evil' })).toBeUndefined()
     } finally {
       if (previous === undefined) delete process.env.CUSTOMER_AUTH_IP_HEADER
       else process.env.CUSTOMER_AUTH_IP_HEADER = previous

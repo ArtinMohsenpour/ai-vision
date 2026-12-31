@@ -283,7 +283,7 @@ describe('quote requests', () => {
   })
 
   it('a reply marks the request answered once', async () => {
-    const created = await send(service)
+    const created = await send(service, { description: `${description} First request.` })
     const id = (created as { id: number }).id
     const update = (data: Record<string, unknown>) =>
       payload.update({
@@ -300,7 +300,7 @@ describe('quote requests', () => {
     expect(second.status).toBe('answered')
     expect(second.repliedAt).toBe(first.repliedAt)
 
-    const other = await send(service)
+    const other = await send(service, { description: `${description} Second request.` })
     const declined = await payload.update({
       collection: 'quote-requests',
       id: (other as { id: number }).id,
@@ -310,7 +310,7 @@ describe('quote requests', () => {
     expect(declined.status).toBe('declined')
     expect(declined.repliedAt).toBeTruthy()
 
-    const untouched = await send(service)
+    const untouched = await send(service, { description: `${description} Third request.` })
     const note = await payload.update({
       collection: 'quote-requests',
       id: (untouched as { id: number }).id,

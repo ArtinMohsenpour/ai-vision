@@ -10,7 +10,7 @@ import { deferAfterCommit } from './defer'
 import { sendPaymentEmails } from './email'
 import { applyMaintenanceChargeEvent, applyMaintenanceEvent } from './maintenance-webhook'
 import { lockMaintenance, maintenanceCanStart } from './maintenance'
-import { billingFrom, settlePayment } from './settle-payment'
+import { billingFrom, laterRefund, settlePayment } from './settle-payment'
 
 type Outcome = 'processed' | 'duplicate' | 'ignored'
 type Applied = {
@@ -62,6 +62,30 @@ async function applySessionEvent(req: PayloadRequest, event: Stripe.Event): Prom
   return { outcome: 'processed', confirmedOrder: confirmed ? order.id : null, confirmedBill: null }
 }
 
+/**
+ * True when the refunded charge belongs to an order or bill whose payment is not recorded yet:
+ * Stripe does not promise any order of events. Checkout puts the metadata on the payment intent
+ * and Stripe copies it to the charge.
+ */
+async function refundIsEarly(req: PayloadRequest, charge: Stripe.Charge) {
+  const collection = charge.metadata?.billId ? 'bills' : 'orders'
+  const id = Number(charge.metadata?.billId ?? charge.metadata?.orderId)
+  if (!Number.isSafeInteger(id) || id < 1) return false
+  const record = await req.payload.findByID({
+    collection,
+    id,
+    depth: 0,
+    req,
+    overrideAccess: true,
+    disableErrors: true,
+  })
+  return Boolean(
+    (record?.payments as { status: string; checkoutSessionId?: string | null }[] | undefined)?.some(
+      ({ status, checkoutSessionId }) => checkoutSessionId && status !== 'paid',
+    ),
+  )
+}
+
 /** Stores Stripe's refunded total on the payment of that payment intent: orders first, then bills. */
 async function applyRefund(req: PayloadRequest, event: Stripe.Event): Promise<Applied> {
   const charge = event.data.object as Stripe.Charge
@@ -76,13 +100,25 @@ async function applyRefund(req: PayloadRequest, event: Stripe.Event): Promise<Ap
     req,
     overrideAccess: true,
   })
-  const order = docs[0]
-  if (!order) {
-    const matched = await applyBillRefund(req, intent, charge.amount_refunded)
-    return matched ? processed : ignored
+  if (!docs[0]) {
+    if (await applyBillRefund(req, intent, charge.amount_refunded)) return processed
+    if (await refundIsEarly(req, charge))
+      throw new Error('The refund arrived before its payment; Stripe sends it again')
+    return ignored
   }
+  // Read again under the lock that checkout and the payment events take, too.
+  await lockMaintenance(req, docs[0].id)
+  const order = await req.payload.findByID({
+    collection: 'orders',
+    id: docs[0].id,
+    depth: 0,
+    req,
+    overrideAccess: true,
+  })
   const payments = (order.payments ?? []).map((payment) =>
-    payment.paymentIntentId === intent ? { ...payment, refunded: charge.amount_refunded } : payment,
+    payment.paymentIntentId === intent
+      ? { ...payment, refunded: laterRefund(payment.refunded, charge.amount_refunded) }
+      : payment,
   )
   await req.payload.update({
     collection: 'orders',

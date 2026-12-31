@@ -1,8 +1,10 @@
 import type { Payload } from 'payload'
 
 import { deferEnquiryDraft } from '@/lib/enquiry-assistant/request'
+import { authTransaction } from '@/lib/customer-auth/transaction'
 import type { Customer, QuoteRequest } from '@/payload-types'
 import { sendQuoteRequestEmail } from './bill-email'
+import { lockCustomer } from './checkout'
 import { orderingConfig } from './config'
 import { deferAfterCommit } from './defer'
 import { chooseAnswers, unansweredQuestions } from './pricing'
@@ -57,27 +59,54 @@ export async function createQuoteRequest(
   if (description.length < DESCRIPTION_MIN || description.length > DESCRIPTION_MAX)
     return { error: 'descriptionLength' }
 
-  const request = await payload.create({
-    collection: 'quote-requests',
-    data: {
-      customer: input.customer.id,
-      status: 'new',
-      projectStatus: 'quote_only',
-      service: service.id,
-      serviceTitle: service.title,
-      serviceSlug: service.slug,
-      locale: input.locale,
-      answers: chosen.map((answer) => ({
-        questionId: answer.questionId,
-        question: answer.question,
-        answerId: answer.answerId,
-        answer: answer.label,
-      })),
-      description,
-    },
-    overrideAccess: true,
-    context: { shopSystem: true },
+  const { request, repeated } = await authTransaction(payload, async (req) => {
+    // The same text and answers for the same service within ten minutes are a second click.
+    await lockCustomer(req, input.customer.id)
+    const { docs } = await payload.find({
+      collection: 'quote-requests',
+      where: {
+        customer: { equals: input.customer.id },
+        serviceSlug: { equals: service.slug },
+        description: { equals: description },
+        createdAt: { greater_than: new Date(Date.now() - 600_000).toISOString() },
+      },
+      limit: 10,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+    const wanted = JSON.stringify(chosen.map(({ questionId, answerId }) => [questionId, answerId]))
+    const same = docs.find(
+      ({ answers }) =>
+        JSON.stringify((answers ?? []).map(({ questionId, answerId }) => [questionId, answerId])) ===
+        wanted,
+    )
+    if (same) return { request: same, repeated: true }
+    const created = await payload.create({
+      collection: 'quote-requests',
+      data: {
+        customer: input.customer.id,
+        status: 'new',
+        projectStatus: 'quote_only',
+        service: service.id,
+        serviceTitle: service.title,
+        serviceSlug: service.slug,
+        locale: input.locale,
+        answers: chosen.map((answer) => ({
+          questionId: answer.questionId,
+          question: answer.question,
+          answerId: answer.answerId,
+          answer: answer.label,
+        })),
+        description,
+      },
+      overrideAccess: true,
+      context: { shopSystem: true },
+      req,
+    })
+    return { request: created, repeated: false }
   })
+  if (repeated) return { id: request.id }
   await deferAfterCommit(
     () => sendQuoteRequestEmail(payload, request as QuoteRequest, input.customer),
     payload.logger,

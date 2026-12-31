@@ -92,8 +92,12 @@ export function stripeWebhook(stamp: string) {
     }
   }
 
-  /** A `charge.refunded` event for the payment intent of a paid session. */
-  function refundEvent(paymentIntent: string, amountRefunded: number) {
+  /** A `charge.refunded` event for a payment intent; Stripe copies the intent's metadata. */
+  function refundEvent(
+    paymentIntent: string,
+    amountRefunded: number,
+    metadata: Record<string, string> = {},
+  ) {
     return {
       id: nextId('evt_test'),
       object: 'event',
@@ -106,6 +110,7 @@ export function stripeWebhook(stamp: string) {
           object: 'charge',
           payment_intent: paymentIntent,
           amount_refunded: amountRefunded,
+          metadata,
         },
       },
     }

@@ -395,6 +395,7 @@ describe('discount codes', () => {
       customer: Customer,
       discountCode: string | undefined,
       service = website,
+      extraIds = [service.ordering!.extras![0].id!],
     ) =>
       createCheckout(
         { payload, stripe },
@@ -404,7 +405,7 @@ describe('discount codes', () => {
           origin,
           kind: 'new',
           slug: service.slug,
-          extraIds: [service.ordering!.extras![0].id!],
+          extraIds,
           termsAccepted: true,
           discountCode,
         },
@@ -472,7 +473,8 @@ describe('discount codes', () => {
     it('lets a single-use code be used by one order only', async () => {
       const single = await code({ usage: 'single' })
       const { gateway, sessions, expired } = fakeStripe()
-      expect(await start(gateway, customerA, single.code)).toHaveProperty('url')
+      const open = await start(gateway, customerA, single.code)
+      expect(open).toHaveProperty('url')
       const first = (await latestOrder(customerA))!
 
       // While A's payment page is open, nobody else gets the code.
@@ -482,8 +484,12 @@ describe('discount codes', () => {
         problem: 'used',
       })
 
-      // A comes back from Stripe and checks out again: the old page is closed first.
-      expect(await start(gateway, customerA, single.code)).toHaveProperty('url')
+      // A comes back from Stripe and continues with the same offer: the same payment page.
+      expect(await start(gateway, customerA, single.code)).toEqual(open)
+      expect(expired).toEqual([])
+
+      // A changes the selection and checks out again: the old page is closed first.
+      expect(await start(gateway, customerA, single.code, website, [])).toHaveProperty('url')
       expect(expired).toEqual([first.payments![0].checkoutSessionId])
       expect(
         await checkDiscountCode(payload, single.code, new Date(), { customerId: customerA.id }),

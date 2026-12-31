@@ -39,6 +39,8 @@ export const Media: CollectionConfig = {
   upload: {
     staticDir: mediaStaticDir,
     mimeTypes: MEDIA_MIME_TYPES,
+    // The server never downloads a file from an address someone pastes.
+    pasteURL: false,
     // Applied to raster images only; SVG is stored unchanged.
     formatOptions: webp,
     resizeOptions: { width: MAX_IMAGE_SIDE, height: MAX_IMAGE_SIDE, fit: 'inside', withoutEnlargement: true },

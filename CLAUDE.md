@@ -34,6 +34,7 @@ The company name is Rheino.
 - Public pages are cached (ISR + one `website` cache tag). New collections or globals that the website reads need the `revalidate` hooks from `src/hooks/revalidate.ts`.
 - The website has one dark theme (dark olive, cream text, sage accents; no theme switch). Use only the color tokens from `src/app/(frontend)/globals.css` (`bg-background`, `bg-tint`, `bg-surface`, `bg-chip`, `text-muted`, `border-border`, `shadow-card`, ...), never fixed colors. Layers step up from page → section panel → card.
 - GraphQL is turned off.
+- Security rules, admin two-factor login and production settings: `docs/security.md`. A new private collection goes into `tests/int/api-isolation.int.spec.ts` and, with every new sensitive action, into `tests/int/permission-matrix.int.spec.ts`; a new outside service (script, image, API called from the browser) needs an entry in `src/lib/security-headers.ts`.
 
 ## Database and generated files
 

@@ -1,0 +1,103 @@
+// Login with the second factor (src/components/admin/login-form.tsx) and the two-factor box on an
+// admin user. Colors and sizes follow docs/admin-design.md.
+
+.admin-login {
+  .admin-login__error {
+    margin: 0 0 1rem;
+    color: var(--rh-red);
+    font-size: 0.875rem;
+  }
+
+  > a {
+    display: block;
+    width: fit-content;
+    margin-block: 1rem;
+  }
+
+  > .btn {
+    display: block;
+    margin-block: 1rem 0.5rem;
+  }
+}
+
+.admin-login__setup {
+  h1 {
+    margin: 0 0 0.5rem;
+    font-size: 1.25rem;
+    font-weight: 650;
+    outline: none;
+  }
+
+  ol {
+    display: grid;
+    gap: 1.25rem;
+    margin: 1rem 0;
+    padding-inline-start: 1.25rem;
+  }
+
+  img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-block: 0.75rem;
+    border-radius: var(--style-radius-m);
+  }
+}
+
+.admin-login__key {
+  overflow-wrap: anywhere;
+}
+
+.admin-login__codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.35rem;
+  margin: 0.75rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  list-style: none;
+}
+
+.admin-login__saved {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+
+.second-factor {
+  p {
+    margin: 0 0 0.75rem;
+  }
+
+  input {
+    width: 100%;
+    margin-block: 0.35rem 0.75rem;
+  }
+
+  [role='alert'] {
+    color: var(--rh-red);
+  }
+
+  .btn {
+    margin: 0;
+  }
+}
+
+.second-factor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+// Read-only data of an invoice (src/components/admin/json-view.tsx).
+.json-view pre {
+  max-height: 24rem;
+  margin: 0.5rem 0;
+  padding: 0.75rem;
+  overflow: auto;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  font-size: 0.8125rem;
+}

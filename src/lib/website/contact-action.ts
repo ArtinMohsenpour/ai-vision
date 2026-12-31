@@ -3,7 +3,7 @@
 import config from '@payload-config'
 import { getPayload } from 'payload'
 
-import { allowAuthRequest } from '@/lib/customer-auth/rate-limit'
+import { allowAuthRequest, takeRateLimit } from '@/lib/customer-auth/rate-limit'
 import { customerRequest } from '@/lib/customer-auth/request'
 import { normalizeEmail } from '@/lib/customer-auth/validation/fields'
 import { deferEnquiryDraft } from '@/lib/enquiry-assistant/request'
@@ -13,8 +13,14 @@ export type ContactState = {
   status?: 'sent' | 'invalid' | 'rateLimited' | 'unavailable'
 }
 
+/** Line breaks and hidden characters have no place in a name, and could fake one in the CMS. */
+const HIDDEN = /[\p{Cc}\p{Cs}\p{Bidi_Control}]/u
+/** The message may have line breaks and tabs. */
+const HIDDEN_IN_TEXT = /(?![\n\r\t])[\p{Cc}\p{Cs}\p{Bidi_Control}]/u
+
 export async function submitEnquiry(locale: string, form: FormData): Promise<ContactState> {
-  if (locale !== 'en' && locale !== 'de') return { status: 'invalid' }
+  if ((locale !== 'en' && locale !== 'de') || !(form instanceof FormData))
+    return { status: 'invalid' }
   const read = (field: string) => {
     const value = form.get(field)
     return typeof value === 'string' ? value.trim() : ''
@@ -31,7 +37,10 @@ export async function submitEnquiry(locale: string, form: FormData): Promise<Con
     company.length > 120 ||
     !topic ||
     message.length < 10 ||
-    message.length > 4000
+    message.length > 4000 ||
+    HIDDEN.test(name) ||
+    HIDDEN.test(company) ||
+    HIDDEN_IN_TEXT.test(message)
   )
     return { status: 'invalid' }
 
@@ -45,6 +54,10 @@ export async function submitEnquiry(locale: string, form: FormData): Promise<Con
       !(await allowAuthRequest(payload, 'contact', request.requestHeaders, normalizeEmail(email)))
     )
       return { status: 'rateLimited' }
+
+    // The same text again within ten minutes is a second click, not a second enquiry.
+    const same = `contact-same:${normalizeEmail(email)}:${topic}:${message}`
+    if (!(await takeRateLimit(payload, same, 1, 600))) return { status: 'sent' }
 
     const submission = await payload.create({
       collection: 'form-submissions',

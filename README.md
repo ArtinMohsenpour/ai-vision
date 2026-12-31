@@ -38,8 +38,8 @@ With Mailpit disabled, development falls back to the private, git-ignored
 In production, use an HTTPS `NEXT_PUBLIC_SERVER_URL`, configure the `SMTP_*` values from
 `.env.example`, and apply the migrations before starting the site. Authentication uses the
 existing Payload customer collection and a separate secure session cookie. Configure
-`CUSTOMER_AUTH_IP_HEADER` only behind a reverse proxy that strips the incoming value and
-sets a single verified client IP. Database-backed shared limits and account lockouts apply
+`CUSTOMER_AUTH_IP_HEADER` (`x-real-ip` on Vercel) only behind a reverse proxy that overwrites the
+incoming value with a single verified client IP. Database-backed shared limits and account lockouts apply
 even when that header is unset.
 
 The customer portal is at `/account`, with password and authenticator settings at
@@ -47,6 +47,10 @@ The customer portal is at `/account`, with password and authenticator settings a
 are displayed once, and email password resets preserve two-step verification. Apply the
 auth migrations before deploying portal code. Authenticator secrets are encrypted with a
 key derived from `PAYLOAD_SECRET`, so keep that secret stable across deployments.
+
+Admins sign in at `/admin` with a password and, in production, always with an authenticator code.
+Setup, lost phones, the first admin of a new database and all production settings:
+[docs/security.md](docs/security.md).
 
 ## Website assistant
 

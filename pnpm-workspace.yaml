@@ -4,3 +4,13 @@ allowBuilds:
   unrs-resolver: true
   '@parcel/watcher': false
   '@swc/core': false
+# Fixed versions of packages that others bring in and that had known security holes (`pnpm audit`,
+# 2026-12-31). Remove an entry once the package that needs it asks for a fixed version itself.
+overrides:
+  cross-spawn@7: 7.1.2
+  dompurify@3: 3.5.1
+  happy-dom@20: 21.0.4
+  js-yaml@4: 4.3.3
+  minimatch@11: 11.0.26
+  '@isaacs/nonrecursive-glob-match@1': 1.1.11
+  ws@8: 8.23.4

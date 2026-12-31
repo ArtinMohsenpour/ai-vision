@@ -3,6 +3,7 @@ import type { Payload } from 'payload'
 
 import { takeRateLimit } from '@/lib/customer-auth/rate-limit'
 import { deferAfterCommit } from '@/lib/shop/defer'
+import { switchedOn } from '@/lib/switches'
 import type { EnquiryDraft } from '@/payload-types'
 import { enquiryAssistantConfig } from './config'
 import { buildDraftRequest } from './request-body'
@@ -56,6 +57,7 @@ export async function requestEnquiryDraft(
   if (!config) return 'off'
   const requestId = randomUUID()
   try {
+    if (!(await switchedOn(payload, 'aiDrafts'))) return 'off'
     const doc = await payload.findByID({
       collection,
       id,
