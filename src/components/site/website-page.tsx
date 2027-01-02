@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { ClientMessages } from '@/i18n/client-messages'
 import { websitePage, type WebsiteLocale, type WebsitePageSlug } from '@/lib/pages'
 import { loadPage, loadServices, usesServiceCards, type WebsitePage } from '@/lib/website/load'
-import { SITE_NAME, seoMetadata } from '@/lib/website/metadata'
+import { SITE_NAME, defaultShareImage, seoMetadata } from '@/lib/website/metadata'
 import { faqJsonLd, faqPageJsonLd } from '@/lib/website/structured-data'
 import { FaqTopics } from './faq-topics'
 import { Hero } from './hero'
@@ -21,6 +21,7 @@ export type PageProps = { params: Promise<{ locale: string }> }
 // Marketing pages get the faint landscape band; legal pages stay plain. Home has its own hero.
 const BAND_PAGES: ReadonlySet<WebsitePageSlug> = new Set([
   'services-overview',
+  'products-overview',
   'pricing',
   'about',
   'how-it-works',
@@ -51,8 +52,7 @@ export async function websitePageMetadata(
       page?.subtitle ||
       (page ? undefined : fallback?.description) ||
       (slug === 'home' ? t('description') : undefined),
-    // Pages without their own sharing image show the Cologne skyline in link previews.
-    fallbackImage: { url: '/hero/rhine-services-share.jpg', alt: t('sharingAlt'), width: 1200, height: 630 },
+    fallbackImage: defaultShareImage(t('sharingAlt')),
     locale,
   })
 }

@@ -33,6 +33,21 @@ async function jsonBody(req: PayloadRequest): Promise<Record<string, unknown> | 
   }
 }
 
+/** Payload's own reset page posts form data, with the fields as JSON in `_payload`. */
+async function formBody(req: PayloadRequest): Promise<Record<string, unknown> | null> {
+  const type = req.headers.get('content-type') ?? ''
+  if (!type.startsWith('multipart/form-data')) return jsonBody(req)
+  const body = await readBody(req, MAX_BODY_BYTES)
+  if (!body) return null
+  try {
+    const form = await new Response(body, { headers: { 'Content-Type': type } }).formData()
+    const value: unknown = JSON.parse(text(form.get('_payload')))
+    return value && typeof value === 'object' ? (value as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
+}
+
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 
 /**
@@ -114,7 +129,7 @@ export const adminResetPasswordEndpoint: Endpoint = {
   path: '/reset-password',
   method: 'post',
   handler: async (req) => {
-    const body = await jsonBody(req)
+    const body = await formBody(req)
     const token = text(body?.token)
     const password = text(body?.password)
     if (!/^[a-f0-9]{40}$/.test(token) || !password || password.length > 1024)

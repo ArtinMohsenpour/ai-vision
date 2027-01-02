@@ -32,9 +32,12 @@
     "topicPlaceholder": "Thema auswählen",
     "topics": {
       "project": "Ein neues Projekt",
+      "product": "Eines unserer Produkte",
       "existing": "Ein laufendes Projekt",
       "other": "Etwas anderes"
     },
+    "product": "Welches Produkt?",
+    "productPlaceholder": "Produkt auswählen",
     "message": "Ihre Nachricht",
     "messagePlaceholder": "Was möchten Sie umsetzen oder verbessern? Wenn Sie schon einen Zeitrahmen haben, schreiben Sie ihn gerne dazu.",
     "privacyNote": "Wir verwenden Ihre Angaben zur Bearbeitung Ihrer Anfrage.",
@@ -50,7 +53,7 @@
   },
   "Meta": {
     "sharingAlt": "Kölner Rheinpanorama mit Dom und Hohenzollernbrücke",
-    "title": "Rheino",
+    "title": "Software, Websites und KI für Ihr Unternehmen | Rheino",
     "description": "Software, Websites und KI-Lösungen für kleine Unternehmen."
   },
   "Home": {
@@ -217,6 +220,21 @@
     "offerClosed": "Die Online-Bestellung ist gerade geschlossen. Schreiben Sie uns, wir erstellen Ihnen gern ein Angebot.",
     "priceFacts": "Preis und Lieferzeit",
     "atAGlance": "Auf einen Blick"
+  },
+  "Products": {
+    "overview": "Produkte",
+    "breadcrumb": "Brotkrumen-Navigation",
+    "listTitle": "Alle Produkte",
+    "onRequest": "Preis auf Anfrage",
+    "preparing": "In Vorbereitung",
+    "readMore": "Mehr erfahren",
+    "demo": "Live ausprobieren",
+    "newTab": "öffnet in neuem Tab",
+    "enquire": "Anfragen",
+    "interest": "Interesse melden",
+    "closingTitle": "Klingt das nach Ihnen?",
+    "closingText": "Schreiben Sie uns kurz, was Sie brauchen. Wir antworten per E-Mail.",
+    "empty": "Hier stehen bald unsere Produkte."
   },
   "NotFound": {
     "title": "Seite nicht gefunden",

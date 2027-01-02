@@ -12,6 +12,7 @@ export const GERMAN_SEGMENTS: Readonly<Record<string, string>> = Object.freeze({
   privacy: 'datenschutz',
   terms: 'agb',
   services: 'leistungen',
+  products: 'produkte',
   guides: 'ratgeber',
 })
 

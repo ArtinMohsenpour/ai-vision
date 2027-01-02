@@ -20,7 +20,7 @@ const when =
   (_: unknown, sibling: Record<string, unknown> | undefined): boolean =>
     sibling?.type === type
 
-type LinkSibling = { type?: string; service?: unknown }
+type LinkSibling = { type?: string; service?: unknown; product?: unknown }
 
 /** Saves only the destination of the chosen link type, so no stale page or URL stays behind. */
 const keepFor =
@@ -32,9 +32,9 @@ const keepFor =
  * Fields of one link: a page on this website or an external URL. Used inside a `group` field by
  * the navbar, footer, page headings and button items.
  *
- * An internal link stores either `page` (a fixed page from src/lib/pages.ts) or `service` (a
- * service page, so the link follows slug changes). Editors set both through one grouped,
- * color-coded picker (src/components/admin/link-target-field.tsx); `service` itself is hidden.
+ * An internal link stores either `page` (a fixed page from src/lib/pages.ts), `service` or
+ * `product` (one of those pages, so the link follows slug changes). Editors set them through one
+ * grouped, color-coded picker (src/components/admin/link-target-field.tsx); the last two are hidden.
  */
 export const linkFields = (): Field[] => [
   {
@@ -60,6 +60,7 @@ export const linkFields = (): Field[] => [
         sibling?.type !== 'internal' ||
         Boolean(value) ||
         Boolean(sibling.service) ||
+        Boolean(sibling.product) ||
         'Choose a page.'
       )
     }) as SelectFieldSingleValidation,
@@ -73,6 +74,14 @@ export const linkFields = (): Field[] => [
     name: 'service',
     type: 'relationship',
     relationTo: 'services',
+    maxDepth: 1,
+    hooks: { beforeChange: [keepFor('internal')] },
+    admin: { hidden: true },
+  },
+  {
+    name: 'product',
+    type: 'relationship',
+    relationTo: 'products',
     maxDepth: 1,
     hooks: { beforeChange: [keepFor('internal')] },
     admin: { hidden: true },

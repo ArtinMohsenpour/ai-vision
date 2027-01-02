@@ -1,7 +1,7 @@
 import type { CollectionAfterChangeHook, GlobalAfterChangeHook, Payload } from 'payload'
 
 import { guideLanguages, guidePath, indexable } from '@/lib/website/guides'
-import { servicePath, websitePage, type WebsiteLocale } from '@/lib/pages'
+import { productPath, servicePath, websitePage, type WebsiteLocale } from '@/lib/pages'
 import { pingIndexNow, publicUrls } from '@/lib/website/indexnow'
 
 /**
@@ -62,6 +62,27 @@ export const indexNowService: CollectionAfterChangeHook = async ({ doc, previous
           ._status,
     })
     if (ping) pingPublicPaths([servicePath(doc.slug)], ['de', 'en'], req.payload?.logger)
+  }
+  return doc
+}
+
+/** The overview lists every product; only an available one has a page of its own. */
+export const indexNowProduct: CollectionAfterChangeHook = async ({ doc, previousDoc, req }) => {
+  if (!req.context?.skipRevalidate && doc?.slug) {
+    const ping = await shouldPingIndexNow({
+      doc,
+      previousDoc,
+      mainStatus: async () =>
+        (await req.payload.findByID({ collection: 'products', id: doc.id, draft: false, depth: 0, req }))
+          ._status,
+    })
+    const hasPage = doc.state === 'available' || previousDoc?.state === 'available'
+    if (ping)
+      pingPublicPaths(
+        [websitePage('products-overview')!.path, ...(hasPage ? [productPath(doc.slug)] : [])],
+        ['de', 'en'],
+        req.payload?.logger,
+      )
   }
   return doc
 }

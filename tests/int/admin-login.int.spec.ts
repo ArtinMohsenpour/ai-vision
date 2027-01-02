@@ -236,6 +236,27 @@ describe('admin login with a second factor', () => {
     await payload.update({ collection: 'users', id: admin.id, data: { password } })
   })
 
+  it('changes the password from the form data the admin reset page sends', async () => {
+    const token = (await payload.forgotPassword({
+      collection: 'users',
+      data: { email: admin.email },
+      disableEmail: true,
+    })) as string
+    const changed = `Password from the form ${stamp}`
+    // Payload's form component posts multipart data with the fields as JSON in `_payload`.
+    const body = new FormData()
+    body.set('_payload', JSON.stringify({ token, password: changed, 'confirm-password': changed }))
+    const response = await handleEndpoints({
+      config,
+      request: new Request('http://localhost:3000/api/users/reset-password', { method: 'POST', body }),
+    })
+    expect(response.status).toBe(200)
+    expect(response.headers.get('set-cookie')).toBeNull()
+    const signIn = await post('/users/login', { email: admin.email, password: changed })
+    expect(signIn.json.factor).toBe('setupRequired')
+    await payload.update({ collection: 'users', id: admin.id, data: { password } })
+  })
+
   it('refuses short and well-known admin passwords everywhere', async () => {
     for (const weak of ['abc', 'Short1!', 'passwordpassword', 'a'.repeat(20)]) {
       await expect(

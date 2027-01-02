@@ -4,9 +4,9 @@ import { localizedPath } from '@/i18n/routing'
 import type { WebsiteLocale } from '@/lib/pages'
 
 /**
- * Live preview in the admin (docs/superpowers/plans/2026-12-20-live-preview.md): Home and the
- * service pages show the real page beside the form. Drafts autosave a moment after the last
- * change, and the preview route re-renders from the saved draft (`RefreshRouteOnSave`), so the
+ * Live preview in the admin (docs/superpowers/plans/2026-12-20-live-preview.md): Home, the service
+ * pages and the product pages show the real page beside the form. Drafts autosave a moment after
+ * the last change, and the preview route re-renders from the saved draft (`RefreshRouteOnSave`), so the
  * preview follows a few seconds behind typing. Only an admin can open a preview route.
  */
 
@@ -32,6 +32,10 @@ export const homePreviewPath = (locale: WebsiteLocale) => localizedPath(locale, 
 export const servicePreviewPath = (id: number | string, locale: WebsiteLocale) =>
   localizedPath(locale, `/preview/services/${id}`)
 
+/** /preview/products/<id> and /en/preview/products/<id>, by id like service pages. */
+export const productPreviewPath = (id: number | string, locale: WebsiteLocale) =>
+  localizedPath(locale, `/preview/products/${id}`)
+
 export const homeLivePreview: LivePreviewConfig = {
   breakpoints: PREVIEW_BREAKPOINTS,
   url: ({ locale }) => homePreviewPath(previewLocale(locale?.code)),
@@ -42,4 +46,10 @@ export const serviceLivePreview: LivePreviewConfig = {
   // A new service has no id until its first save, so it has no preview yet.
   url: ({ data, locale }) =>
     data?.id ? servicePreviewPath(data.id as number, previewLocale(locale?.code)) : null,
+}
+
+export const productLivePreview: LivePreviewConfig = {
+  breakpoints: PREVIEW_BREAKPOINTS,
+  url: ({ data, locale }) =>
+    data?.id ? productPreviewPath(data.id as number, previewLocale(locale?.code)) : null,
 }

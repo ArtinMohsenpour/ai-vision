@@ -13,6 +13,7 @@ import type { WebsiteLocale } from '@/lib/pages'
 import {
   loadFooter,
   loadPage,
+  loadProducts,
   loadServices,
   usesServiceCards,
   type WebsitePage,
@@ -46,9 +47,10 @@ function contactSections(sections: WebsitePage['sections']) {
 export default async function ContactPage({ params }: PageProps) {
   const locale = (await params).locale as WebsiteLocale
   setRequestLocale(locale)
-  const [page, { footer }, t] = await Promise.all([
+  const [page, { footer }, products, t] = await Promise.all([
     loadPage('contact', locale),
     loadFooter(locale),
+    loadProducts(locale),
     getTranslations('Contact'),
   ])
   if (!page) notFound()
@@ -89,7 +91,7 @@ export default async function ContactPage({ params }: PageProps) {
       <div className="grid items-start gap-5 sm:gap-6 lg:grid-cols-[minmax(0,0.83fr)_minmax(0,1.5fr)]">
         <ContactDetails contact={footer?.contact} />
         <ClientMessages namespaces={['Contact']}>
-          <ContactForm />
+          <ContactForm products={products.map(({ slug, title }) => ({ slug, title }))} />
         </ClientMessages>
       </div>
       <Sections sections={sections} locale={locale} services={services} />

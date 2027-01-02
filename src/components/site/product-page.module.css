@@ -1,0 +1,27 @@
+/* The product name in the italic display face of the service names (service-hero.module.css). */
+.title {
+  font:
+    italic 400 clamp(2.5rem, 5.4vw, 4.25rem) / 1.05 Didot,
+    'Bodoni MT',
+    Georgia,
+    serif;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+/* A plain phone around an upright screenshot. */
+.phone {
+  width: min(100%, 18.5rem);
+  padding: 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 34%, var(--border));
+  border-radius: 2.5rem;
+  background: linear-gradient(160deg, var(--surface), var(--background));
+  box-shadow: var(--card-shadow-hover);
+}
+
+.screen {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1.9rem;
+}

@@ -20,6 +20,31 @@ test.describe('Frontend', () => {
     )
   })
 
+  test('names what we do in the home page title, and gives service pages a sharing image', async ({
+    page,
+    request,
+  }) => {
+    // The title is the search result headline, so it must say more than the brand name.
+    await page.goto('/')
+    await expect(page).toHaveTitle('Software, Websites und KI für Ihr Unternehmen | Rheino')
+    await page.goto('/en')
+    await expect(page).toHaveTitle('Software, websites and AI for your business | Rheino')
+    // A service without its own sharing image shows the skyline in link previews.
+    const response = await request.get('/api/services', { params: { depth: 0, limit: 100 } })
+    const { docs } = (await response.json()) as {
+      docs: { slug: string; seo?: { image?: number | null } }[]
+    }
+    const service = docs.find((doc) => !doc.seo?.image)
+    expect(service).toBeDefined()
+    for (const route of [`/leistungen/${service!.slug}`, `/en/services/${service!.slug}`]) {
+      await page.goto(route)
+      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+        'content',
+        /^https?:\/\/.+\/hero\/rhine-services-share\.jpg$/,
+      )
+    }
+  })
+
   test('shows every published project as a case study in CMS order, with a lightbox, on desktop and phone', async ({
     page,
     request,

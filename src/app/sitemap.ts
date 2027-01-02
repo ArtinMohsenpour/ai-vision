@@ -1,9 +1,9 @@
 import type { MetadataRoute } from 'next'
 
 import { localizedPath, routing } from '@/i18n/routing'
-import { servicePath, websitePages } from '@/lib/pages'
+import { productPath, servicePath, websitePages } from '@/lib/pages'
 import { guideDates, guidePath, indexable } from '@/lib/website/guides'
-import { loadGuides, loadPage, loadServices } from '@/lib/website/load'
+import { loadGuides, loadPage, loadProducts, loadServices } from '@/lib/website/load'
 import { siteOrigin } from '@/lib/website/metadata'
 
 // Fetch the published index on request, sharing the same CMS cache and publish invalidation as pages.
@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const localized = await Promise.all(
     routing.locales.map(async (locale) => {
       // loadGuides lists a guide only in the languages it exists in (it can be German only).
-      const [pages, services, guides] = await Promise.all([
+      const [pages, services, products, guides] = await Promise.all([
         Promise.all(
           websitePages.map(async ({ slug, path }) => ({
             path,
@@ -22,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           })),
         ),
         loadServices(locale),
+        loadProducts(locale),
         loadGuides(locale),
       ])
       return {
@@ -29,6 +30,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         entries: [
           ...pages,
           ...services.map((service) => ({ path: servicePath(service.slug), content: service })),
+          // A product in preparation has no page of its own.
+          ...products
+            .filter(({ state }) => state === 'available')
+            .map((product) => ({ path: productPath(product.slug), content: product })),
         ]
           .flatMap(({ path, content }) =>
             content && !content.seo?.noIndex

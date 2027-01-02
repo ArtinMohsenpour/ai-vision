@@ -126,7 +126,7 @@ Checked on the live site on 2026-12-22.
 | Website page: about 120 words, no price, no FAQ | `/leistungen/websites` | Medium |
 | Software page: no price | `/leistungen/software-und-apps` | Medium |
 | No guides published | `/ratgeber` is empty | Ongoing |
-| Home page title is only "Rheino" | `messages/de.json:51` | Small |
+| Home page title was only "Rheino" (fixed 2026-12-31) | `messages/de.json`, `Meta.title` | Done |
 | Old address would stay online as a copy | No redirect exists | Small |
 
 **First pages to write:** software development with a "from" price, website creation with a "from" price, n8n agency, e-invoice interfaces, and one page per project, all written for customers in all of Germany (section 8). The online shop page is already strong.

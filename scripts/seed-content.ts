@@ -1,5 +1,5 @@
 /**
- * Publishes bilingual starter content: service pages, every page global, the navbar and
+ * Publishes bilingual starter content: service and product pages, every page global, the navbar and
  * the footer. Each area is seeded only while it is empty (no versions / no service pages), so it
  * is safe to run again and never overwrites edits.
  *
@@ -17,6 +17,7 @@ import { eInvoiceHighlights } from './seed/e-invoice'
 import { aiStartHighlights } from '../src/lib/website/ai-start-highlights'
 import { chatAssistantHighlights } from '../src/lib/website/chat-assistant-highlights'
 import { onlineShopHighlights } from '../src/lib/website/online-shop-highlights'
+import { publishProducts } from './seed/publish-products'
 import { publishSeedService } from './seed/publish-service'
 import { withRowIds } from './seed/row-ids'
 
@@ -93,6 +94,7 @@ async function seedServices(payload: Payload) {
 
 const payload = await getPayload({ config })
 const services = await seedServices(payload)
+await publishProducts(payload)
 
 const de = pageData('de', services.de)
 const en = pageData('en', services.en)

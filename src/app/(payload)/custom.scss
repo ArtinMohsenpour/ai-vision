@@ -60,6 +60,7 @@
 .link-target {
   --link-page: #2e9d78;
   --link-service: #7c5cd6;
+  --link-product: #c77a1f;
 
   .rs__group:nth-child(1) {
     --link-dot: var(--link-page);
@@ -67,11 +68,17 @@
   .rs__group:nth-child(2) {
     --link-dot: var(--link-service);
   }
+  .rs__group:nth-child(3) {
+    --link-dot: var(--link-product);
+  }
   &--page .rs__single-value {
     --link-dot: var(--link-page);
   }
   &--service .rs__single-value {
     --link-dot: var(--link-service);
+  }
+  &--product .rs__single-value {
+    --link-dot: var(--link-product);
   }
 
   .rs__group-heading {
