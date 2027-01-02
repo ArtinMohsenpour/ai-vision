@@ -60,6 +60,7 @@ import * as migration_20270102_105705_products from './20270102_105705_products'
 import * as migration_20270102_114416_product_orders from './20270102_114416_product_orders';
 import * as migration_20270102_120000_products_content from './20270102_120000_products_content';
 import * as migration_20270102_130000_product_orders_content from './20270102_130000_product_orders_content';
+import * as migration_20270102_150000_try_on_prices from './20270102_150000_try_on_prices';
 
 export const migrations = [
   {
@@ -371,5 +372,10 @@ export const migrations = [
     up: migration_20270102_130000_product_orders_content.up,
     down: migration_20270102_130000_product_orders_content.down,
     name: '20270102_130000_product_orders_content'
+  },
+  {
+    up: migration_20270102_150000_try_on_prices.up,
+    down: migration_20270102_150000_try_on_prices.down,
+    name: '20270102_150000_try_on_prices'
   },
 ];

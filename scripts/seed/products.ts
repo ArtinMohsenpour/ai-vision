@@ -29,9 +29,10 @@ export const TRY_ON_PRICE_ANSWER = {
 
 /** The packages of the try-on: net cents per month. */
 const TRY_ON_PACKAGES = [
-  { frames: ['20', '20'], price: 1000, de: 'Für den Anfang mit Ihren beliebtesten Modellen.', en: 'To start with your most popular models.' },
-  { frames: ['100', '100'], price: 2000, de: 'Für das Sortiment eines Ladens.', en: 'For the range of one shop.' },
-  { frames: ['1.000', '1,000'], price: 15000, de: 'Für große Läden und mehrere Filialen.', en: 'For large shops and several branches.' },
+  { frames: ['30', '30'], price: 995, de: 'Für den Anfang mit Ihren beliebtesten Modellen.', en: 'To start with your most popular models.' },
+  { frames: ['150', '150'], price: 2495, de: 'Für eine gute Auswahl aus Ihrem Laden.', en: 'For a good selection from your shop.' },
+  { frames: ['500', '500'], price: 4995, de: 'Für das Sortiment eines Ladens.', en: 'For the range of one shop.' },
+  { frames: ['1.000', '1,000'], price: 9900, de: 'Für große Läden und mehrere Filialen.', en: 'For large shops and several branches.' },
 ]
 
 export function tryOnOrdering(locale: Locale) {

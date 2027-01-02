@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useActionState, useEffect, useState, useTransition } from 'react'
 
 import { buttonClass } from '@/components/site/cms-link'
+import { FreeTrial } from '@/components/site/free-trial'
 import { useCustomerStatus } from '@/components/site/use-customer-session'
 import { Link } from '@/i18n/navigation'
 import { productOrderPath, productPath } from '@/lib/pages'
@@ -181,6 +182,13 @@ function Order({
         {t('heading', { product: offer.title })}
       </h1>
       <p className="mt-3 max-w-2xl text-lg text-muted">{t('intro')}</p>
+      {months > 0 && (
+        <div className="mt-8">
+          <FreeTrial title={t('trial', { months })}>
+            {t(offer.needsSetup ? 'trialBannerSetup' : 'trialBanner')}
+          </FreeTrial>
+        </div>
+      )}
 
       <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="min-w-0">
@@ -283,7 +291,10 @@ function Order({
                     <dt>{t('freeNow')}</dt>
                     <dd className="tabular-nums">{euros(0)}</dd>
                   </div>
-                  <div className="flex justify-between gap-4 text-primary" data-trial={months}>
+                  <div
+                    className="flex justify-between gap-4 rounded-xl bg-accent px-3 py-2 font-semibold text-primary"
+                    data-trial={months}
+                  >
                     <dt>{t('trial', { months })}</dt>
                     <dd aria-hidden="true">✓</dd>
                   </div>

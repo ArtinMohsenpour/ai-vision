@@ -100,11 +100,15 @@ async function signedIn(page: Page, label: string) {
 test('a visitor chooses a package and is asked to sign in, with the choice kept', async ({ page }) => {
   await page.goto(`/produkte/${slug}`)
   const hero = page.locator('[data-product-hero]')
-  await expect(hero).toContainText(/Ab 10\s€ im Monat · 1 Monat kostenlos testen/)
+  await expect(hero.locator('[data-free-trial]')).toContainText('1 Monat kostenlos testen')
+  await expect(hero).toContainText(/Ab 10\s€ im Monat/)
   await expect(hero.getByRole('link', { name: 'Online bestellen' })).toHaveAttribute('href', `/produkte/${slug}/order`)
   await page.getByRole('link', { name: 'Kostenlos testen · Klein' }).click()
   await expect(page).toHaveURL(new RegExp(`/produkte/${slug}/order\\?package=${packageId('Klein')}$`))
   await expect(page.getByRole('radio', { name: /Klein/ })).toBeChecked()
+  const free = page.locator('[data-free-trial]')
+  await expect(free).toContainText('1 Monat kostenlos')
+  await expect(free).toContainText('Heute zahlen Sie nichts.')
   const summary = page.locator('#order-summary')
   await expect(summary).toContainText(/Heute zu zahlen\s*0\s€/)
   await expect(summary).toContainText(/Danach pro Monat\s*10\s€/)
@@ -116,6 +120,7 @@ test('a visitor chooses a package and is asked to sign in, with the choice kept'
   await page.getByRole('radio', { name: /Einmalig/ }).check()
   await expect(summary).toContainText(/Gesamt\s*99\s€/)
   await expect(summary.locator('[data-trial]')).toHaveCount(0)
+  await expect(free).toHaveCount(0)
 })
 
 test('a code from a link gives three free months, a wrong one says so', async ({ page }) => {
@@ -123,6 +128,7 @@ test('a code from a link gives three free months, a wrong one says so', async ({
   const summary = page.locator('#order-summary')
   await expect(summary.locator('[data-trial="3"]')).toBeVisible()
   await expect(summary).toContainText('3 Monate kostenlos')
+  await expect(page.locator('[data-free-trial]')).toContainText('3 Monate kostenlos')
   await summary.getByRole('button', { name: 'Entfernen' }).click()
   await expect(summary.locator('[data-trial="1"]')).toBeVisible()
   await summary.getByLabel('Aktionscode').fill('FALSCH')
