@@ -61,9 +61,7 @@ export async function ProductPageView({
   const hasDemo = Boolean(externalHref(product.demoUrl))
   const offer = productOffer(product, settings)
   const price = offer && (await productPriceLine(offer, locale))
-  const state = price
-    ? [price.price, price.trial].filter(Boolean).join(' · ')
-    : t(product.state === 'available' ? 'onRequest' : 'preparing')
+  const state = t(product.state === 'available' ? 'onRequest' : 'preparing')
   // The main way on: order when that is possible, otherwise try it or ask.
   const order = offer?.open ? productOrderPath(product.slug) : null
   const main = order
@@ -132,8 +130,19 @@ export async function ProductPageView({
           <div data-service-actions="" className="mt-8 flex flex-wrap items-center gap-3">
             {actions}
           </div>
-          <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted">
-            {state}
+          {price?.trial && (
+            <p
+              data-free-trial=""
+              className="mt-6 w-fit rounded-full border border-primary bg-accent px-4 py-1.5 font-semibold"
+            >
+              <span aria-hidden="true" className="mr-2 text-primary">
+                ✓
+              </span>
+              {price.trial}
+            </p>
+          )}
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">
+            {price?.price ?? state}
             {hasDemo && product.demoNote?.trim() ? ` · ${product.demoNote}` : ''}
           </p>
         </div>

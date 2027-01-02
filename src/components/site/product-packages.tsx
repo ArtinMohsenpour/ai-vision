@@ -5,6 +5,7 @@ import { productEnquiryPath, productOrderPath, type WebsiteLocale } from '@/lib/
 import { formatEuros } from '@/lib/shop/money'
 import type { ProductOffer } from '@/lib/shop/product-packages'
 import { buttonClass } from './cms-link'
+import { FreeTrial } from './free-trial'
 
 /** "Ab 10 € im Monat · 1 Monat kostenlos testen": the shortest true line about the price. */
 export async function productPriceLine(offer: ProductOffer, locale: WebsiteLocale) {
@@ -38,18 +39,24 @@ export async function ProductPackages({
   const { trialMonths: months } = offer
   return (
     <section id="pakete" aria-labelledby="product-packages" className="scroll-mt-24 py-8 sm:py-12">
-      <div className="mb-8 max-w-2xl">
+      <div className="mb-8">
         <h2
           id="product-packages"
           className="text-2xl font-semibold tracking-tight text-balance sm:text-[2rem] sm:leading-tight"
         >
           {t('packagesTitle')}
         </h2>
-        <p className="mt-4 leading-relaxed text-pretty text-muted">
-          {months
-            ? t(offer.needsSetup ? 'packagesTrialSetup' : 'packagesTrial', { months })
-            : t('packagesIntro')}
-        </p>
+        {months ? (
+          <div className="mt-6">
+            <FreeTrial title={t('trialShort', { months })}>
+              {t(offer.needsSetup ? 'packagesTrialSetup' : 'packagesTrial')}
+            </FreeTrial>
+          </div>
+        ) : (
+          <p className="mt-4 max-w-2xl leading-relaxed text-pretty text-muted">
+            {t('packagesIntro')}
+          </p>
+        )}
       </div>
       <ul
         role="list"
@@ -79,6 +86,11 @@ export async function ProductPackages({
                   {t(entry.billing === 'monthly' ? 'perMonth' : 'once')}
                 </span>
               </p>
+              {months > 0 && entry.billing === 'monthly' && (
+                <p className="mt-2 text-sm font-semibold text-primary">
+                  {t('trialCard', { months })}
+                </p>
+              )}
               {entry.description && (
                 <p className="mt-3 text-sm leading-relaxed text-pretty text-muted">
                   {entry.description}
