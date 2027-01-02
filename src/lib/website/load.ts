@@ -3,7 +3,7 @@ import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 import { cache } from 'react'
 
-import type { Author, Footer, Guide, Home, Media, Navbar, Service } from '@/payload-types'
+import type { Author, Footer, Guide, Home, Media, Navbar, Product, Service } from '@/payload-types'
 import type { WebsiteLocale, WebsitePageSlug } from '@/lib/pages'
 import { vatRateOf } from '@/lib/shop/config'
 import type { VatRate } from '@/lib/shop/types'
@@ -126,6 +126,31 @@ export const loadService = cached(
     return docs[0] ?? null
   },
 )
+
+/** Published products in their sort order, also those in preparation. */
+export const loadProducts = cached(
+  'loadProducts',
+  async (locale: WebsiteLocale): Promise<Product[]> => {
+    const payload = await publicRead()
+    const { docs } = await payload.find({
+      collection: 'products',
+      locale,
+      fallbackLocale: 'de',
+      overrideAccess: false,
+      depth: 1,
+      limit: 50,
+      sort: 'sortOrder',
+      where: { _status: { equals: 'published' } },
+    })
+    return docs
+  },
+)
+
+/** A product that has its own page, or null. */
+export async function loadProduct(slug: string, locale: WebsiteLocale): Promise<Product | null> {
+  const products = await loadProducts(locale)
+  return products.find((product) => product.slug === slug && product.state === 'available') ?? null
+}
 
 /**
  * A guide as lists show it (index, service page, sitemap, llms.txt): no body, FAQ or sources, and

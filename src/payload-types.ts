@@ -429,6 +429,7 @@ export type ContentItem =
                   | (
                       | 'home'
                       | 'services-overview'
+                      | 'products-overview'
                       | 'pricing'
                       | 'about'
                       | 'how-it-works'
@@ -441,6 +442,7 @@ export type ContentItem =
                     )
                   | null;
                 service?: (number | null) | Service;
+                product?: (number | null) | Product;
                 url?: string | null;
                 newTab?: boolean | null;
               };
@@ -516,6 +518,7 @@ export type ContentItem =
                 | (
                     | 'home'
                     | 'services-overview'
+                    | 'products-overview'
                     | 'pricing'
                     | 'about'
                     | 'how-it-works'
@@ -528,6 +531,7 @@ export type ContentItem =
                   )
                 | null;
               service?: (number | null) | Service;
+              product?: (number | null) | Product;
               url?: string | null;
               newTab?: boolean | null;
             };
@@ -604,6 +608,7 @@ export interface Config {
   };
   collections: {
     services: Service;
+    products: Product;
     guides: Guide;
     authors: Author;
     media: Media;
@@ -652,6 +657,7 @@ export interface Config {
   };
   collectionsSelect: {
     services: ServicesSelect<false> | ServicesSelect<true>;
+    products: ProductsSelect<false> | ProductsSelect<true>;
     guides: GuidesSelect<false> | GuidesSelect<true>;
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -681,6 +687,7 @@ export interface Config {
   globals: {
     home: Home;
     'services-overview': ServicesOverview;
+    'products-overview': ProductsOverview;
     pricing: Pricing;
     about: About;
     'how-it-works': HowItWork;
@@ -698,6 +705,7 @@ export interface Config {
   globalsSelect: {
     home: HomeSelect<false> | HomeSelect<true>;
     'services-overview': ServicesOverviewSelect<false> | ServicesOverviewSelect<true>;
+    'products-overview': ProductsOverviewSelect<false> | ProductsOverviewSelect<true>;
     pricing: PricingSelect<false> | PricingSelect<true>;
     about: AboutSelect<false> | AboutSelect<true>;
     'how-it-works': HowItWorksSelect<false> | HowItWorksSelect<true>;
@@ -1081,6 +1089,72 @@ export interface ThreeColumnSection {
   id?: string | null;
   blockName?: string | null;
   blockType: 'threeColumns';
+}
+/**
+ * Published products appear on the website. Changes save as a draft by themselves and show in Live Preview; publish to make them live. Switch the language at the top.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products".
+ */
+export interface Product {
+  id: number;
+  /**
+   * Shared by both languages: /produkte/<slug> (German) and /en/products/<slug> (English). Avoid changing it after publishing.
+   */
+  slug: string;
+  state: 'available' | 'preparing';
+  /**
+   * Lower numbers appear first.
+   */
+  sortOrder: number;
+  title: string;
+  /**
+   * Short line above the name, for example "For opticians".
+   */
+  audience?: string | null;
+  /**
+   * What the customer gets, in one sentence. Shown large on the product page.
+   */
+  headline?: string | null;
+  /**
+   * Two or three sentences. Shown on the product page and the overview.
+   */
+  summary: string;
+  /**
+   * Optional. Adds a "Try it live" button that opens in a new tab.
+   */
+  demoUrl?: string | null;
+  /**
+   * Say honestly what the demo is, for example "Klarvik is our invented example shop".
+   */
+  demoNote?: string | null;
+  /**
+   * Optional. An upright screenshot, about 780 × 1560 px. The page shows it in a phone frame, the overview only its upper part.
+   */
+  image?: (number | null) | Media;
+  /**
+   * For example "Real screenshot. The person was made with AI."
+   */
+  imageNote?: string | null;
+  /**
+   * Add, reorder and reuse layouts. Columns stack in reading order on mobile. Each language has its own sections; English falls back to German until you add English sections.
+   */
+  sections?: (FullWidthSection | TwoColumnSection | ThreeColumnSection)[] | null;
+  seo?: {
+    /**
+     * Optional. Falls back to the page title and the site name.
+     */
+    title?: string | null;
+    /**
+     * Optional search-result text (about 120–160 characters). Falls back to the subtitle.
+     */
+    description?: string | null;
+    image?: (number | null) | Media;
+    noIndex?: boolean | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * Published guides appear on the website. Publish changes to make them live. Switch the language at the top.
@@ -1943,7 +2017,8 @@ export interface FormSubmission {
   name: string;
   email: string;
   company?: string | null;
-  topic: 'project' | 'existing' | 'other';
+  topic: 'project' | 'product' | 'existing' | 'other';
+  productTitle?: string | null;
   message: string;
   /**
    * Choose a sender address authorized by your email provider.
@@ -2108,6 +2183,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'services';
         value: number | Service;
+      } | null)
+    | ({
+        relationTo: 'products';
+        value: number | Product;
       } | null)
     | ({
         relationTo: 'guides';
@@ -2314,6 +2393,35 @@ export interface ServicesSelect<T extends boolean = true> {
               id?: T;
             };
       };
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        noIndex?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products_select".
+ */
+export interface ProductsSelect<T extends boolean = true> {
+  slug?: T;
+  state?: T;
+  sortOrder?: T;
+  title?: T;
+  audience?: T;
+  headline?: T;
+  summary?: T;
+  demoUrl?: T;
+  demoNote?: T;
+  image?: T;
+  imageNote?: T;
+  sections?: T | {};
   seo?:
     | T
     | {
@@ -2553,6 +2661,7 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
   email?: T;
   company?: T;
   topic?: T;
+  productTitle?: T;
   message?: T;
   replyFrom?: T;
   replySubject?: T;
@@ -3022,6 +3131,7 @@ export interface Home {
             | (
                 | 'home'
                 | 'services-overview'
+                | 'products-overview'
                 | 'pricing'
                 | 'about'
                 | 'how-it-works'
@@ -3034,6 +3144,7 @@ export interface Home {
               )
             | null;
           service?: (number | null) | Service;
+          product?: (number | null) | Product;
           url?: string | null;
           newTab?: boolean | null;
         };
@@ -3132,6 +3243,7 @@ export interface ServicesOverview {
             | (
                 | 'home'
                 | 'services-overview'
+                | 'products-overview'
                 | 'pricing'
                 | 'about'
                 | 'how-it-works'
@@ -3144,6 +3256,68 @@ export interface ServicesOverview {
               )
             | null;
           service?: (number | null) | Service;
+          product?: (number | null) | Product;
+          url?: string | null;
+          newTab?: boolean | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Add, reorder and reuse layouts. Columns stack in reading order on mobile. Each language has its own sections; English falls back to German until you add English sections.
+   */
+  sections?: (FullWidthSection | TwoColumnSection | ThreeColumnSection)[] | null;
+  seo?: {
+    /**
+     * Optional. Falls back to the page title and the site name.
+     */
+    title?: string | null;
+    /**
+     * Optional search-result text (about 120–160 characters). Falls back to the subtitle.
+     */
+    description?: string | null;
+    image?: (number | null) | Media;
+    noIndex?: boolean | null;
+  };
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Page at /produkte (German) and /en/products (English). Save a draft while editing, then publish. Switch the language at the top.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products-overview".
+ */
+export interface ProductsOverview {
+  id: number;
+  eyebrow?: string | null;
+  title?: string | null;
+  subtitle?: string | null;
+  actions?:
+    | {
+        label: string;
+        appearance?: ('primary' | 'secondary') | null;
+        link: {
+          type: 'internal' | 'external';
+          page?:
+            | (
+                | 'home'
+                | 'services-overview'
+                | 'products-overview'
+                | 'pricing'
+                | 'about'
+                | 'how-it-works'
+                | 'faq'
+                | 'guides-overview'
+                | 'contact'
+                | 'impressum'
+                | 'privacy'
+                | 'terms'
+              )
+            | null;
+          service?: (number | null) | Service;
+          product?: (number | null) | Product;
           url?: string | null;
           newTab?: boolean | null;
         };
@@ -3191,6 +3365,7 @@ export interface Pricing {
             | (
                 | 'home'
                 | 'services-overview'
+                | 'products-overview'
                 | 'pricing'
                 | 'about'
                 | 'how-it-works'
@@ -3203,6 +3378,7 @@ export interface Pricing {
               )
             | null;
           service?: (number | null) | Service;
+          product?: (number | null) | Product;
           url?: string | null;
           newTab?: boolean | null;
         };
@@ -3250,6 +3426,7 @@ export interface About {
             | (
                 | 'home'
                 | 'services-overview'
+                | 'products-overview'
                 | 'pricing'
                 | 'about'
                 | 'how-it-works'
@@ -3262,6 +3439,7 @@ export interface About {
               )
             | null;
           service?: (number | null) | Service;
+          product?: (number | null) | Product;
           url?: string | null;
           newTab?: boolean | null;
         };
@@ -3309,6 +3487,7 @@ export interface HowItWork {
             | (
                 | 'home'
                 | 'services-overview'
+                | 'products-overview'
                 | 'pricing'
                 | 'about'
                 | 'how-it-works'
@@ -3321,6 +3500,7 @@ export interface HowItWork {
               )
             | null;
           service?: (number | null) | Service;
+          product?: (number | null) | Product;
           url?: string | null;
           newTab?: boolean | null;
         };
@@ -3368,6 +3548,7 @@ export interface Faq {
             | (
                 | 'home'
                 | 'services-overview'
+                | 'products-overview'
                 | 'pricing'
                 | 'about'
                 | 'how-it-works'
@@ -3380,6 +3561,7 @@ export interface Faq {
               )
             | null;
           service?: (number | null) | Service;
+          product?: (number | null) | Product;
           url?: string | null;
           newTab?: boolean | null;
         };
@@ -3427,6 +3609,7 @@ export interface GuidesOverview {
             | (
                 | 'home'
                 | 'services-overview'
+                | 'products-overview'
                 | 'pricing'
                 | 'about'
                 | 'how-it-works'
@@ -3439,6 +3622,7 @@ export interface GuidesOverview {
               )
             | null;
           service?: (number | null) | Service;
+          product?: (number | null) | Product;
           url?: string | null;
           newTab?: boolean | null;
         };
@@ -3486,6 +3670,7 @@ export interface Contact {
             | (
                 | 'home'
                 | 'services-overview'
+                | 'products-overview'
                 | 'pricing'
                 | 'about'
                 | 'how-it-works'
@@ -3498,6 +3683,7 @@ export interface Contact {
               )
             | null;
           service?: (number | null) | Service;
+          product?: (number | null) | Product;
           url?: string | null;
           newTab?: boolean | null;
         };
@@ -3545,6 +3731,7 @@ export interface Impressum {
             | (
                 | 'home'
                 | 'services-overview'
+                | 'products-overview'
                 | 'pricing'
                 | 'about'
                 | 'how-it-works'
@@ -3557,6 +3744,7 @@ export interface Impressum {
               )
             | null;
           service?: (number | null) | Service;
+          product?: (number | null) | Product;
           url?: string | null;
           newTab?: boolean | null;
         };
@@ -3604,6 +3792,7 @@ export interface Privacy {
             | (
                 | 'home'
                 | 'services-overview'
+                | 'products-overview'
                 | 'pricing'
                 | 'about'
                 | 'how-it-works'
@@ -3616,6 +3805,7 @@ export interface Privacy {
               )
             | null;
           service?: (number | null) | Service;
+          product?: (number | null) | Product;
           url?: string | null;
           newTab?: boolean | null;
         };
@@ -3663,6 +3853,7 @@ export interface Term {
             | (
                 | 'home'
                 | 'services-overview'
+                | 'products-overview'
                 | 'pricing'
                 | 'about'
                 | 'how-it-works'
@@ -3675,6 +3866,7 @@ export interface Term {
               )
             | null;
           service?: (number | null) | Service;
+          product?: (number | null) | Product;
           url?: string | null;
           newTab?: boolean | null;
         };
@@ -3724,6 +3916,7 @@ export interface Navbar {
             | (
                 | 'home'
                 | 'services-overview'
+                | 'products-overview'
                 | 'pricing'
                 | 'about'
                 | 'how-it-works'
@@ -3736,6 +3929,7 @@ export interface Navbar {
               )
             | null;
           service?: (number | null) | Service;
+          product?: (number | null) | Product;
           url?: string | null;
           newTab?: boolean | null;
         };
@@ -3749,6 +3943,7 @@ export interface Navbar {
                   | (
                       | 'home'
                       | 'services-overview'
+                      | 'products-overview'
                       | 'pricing'
                       | 'about'
                       | 'how-it-works'
@@ -3761,6 +3956,7 @@ export interface Navbar {
                     )
                   | null;
                 service?: (number | null) | Service;
+                product?: (number | null) | Product;
                 url?: string | null;
                 newTab?: boolean | null;
               };
@@ -3819,6 +4015,7 @@ export interface Footer {
                   | (
                       | 'home'
                       | 'services-overview'
+                      | 'products-overview'
                       | 'pricing'
                       | 'about'
                       | 'how-it-works'
@@ -3831,6 +4028,7 @@ export interface Footer {
                     )
                   | null;
                 service?: (number | null) | Service;
+                product?: (number | null) | Product;
                 url?: string | null;
                 newTab?: boolean | null;
               };
@@ -3866,6 +4064,7 @@ export interface Footer {
             | (
                 | 'home'
                 | 'services-overview'
+                | 'products-overview'
                 | 'pricing'
                 | 'about'
                 | 'how-it-works'
@@ -3878,6 +4077,7 @@ export interface Footer {
               )
             | null;
           service?: (number | null) | Service;
+          product?: (number | null) | Product;
           url?: string | null;
           newTab?: boolean | null;
         };
@@ -3998,6 +4198,7 @@ export interface HomeSelect<T extends boolean = true> {
               type?: T;
               page?: T;
               service?: T;
+              product?: T;
               url?: T;
               newTab?: T;
             };
@@ -4057,6 +4258,46 @@ export interface ServicesOverviewSelect<T extends boolean = true> {
               type?: T;
               page?: T;
               service?: T;
+              product?: T;
+              url?: T;
+              newTab?: T;
+            };
+        id?: T;
+      };
+  sections?: T | {};
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        noIndex?: T;
+      };
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products-overview_select".
+ */
+export interface ProductsOverviewSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  subtitle?: T;
+  actions?:
+    | T
+    | {
+        label?: T;
+        appearance?: T;
+        link?:
+          | T
+          | {
+              type?: T;
+              page?: T;
+              service?: T;
+              product?: T;
               url?: T;
               newTab?: T;
             };
@@ -4095,6 +4336,7 @@ export interface PricingSelect<T extends boolean = true> {
               type?: T;
               page?: T;
               service?: T;
+              product?: T;
               url?: T;
               newTab?: T;
             };
@@ -4133,6 +4375,7 @@ export interface AboutSelect<T extends boolean = true> {
               type?: T;
               page?: T;
               service?: T;
+              product?: T;
               url?: T;
               newTab?: T;
             };
@@ -4171,6 +4414,7 @@ export interface HowItWorksSelect<T extends boolean = true> {
               type?: T;
               page?: T;
               service?: T;
+              product?: T;
               url?: T;
               newTab?: T;
             };
@@ -4209,6 +4453,7 @@ export interface FaqSelect<T extends boolean = true> {
               type?: T;
               page?: T;
               service?: T;
+              product?: T;
               url?: T;
               newTab?: T;
             };
@@ -4247,6 +4492,7 @@ export interface GuidesOverviewSelect<T extends boolean = true> {
               type?: T;
               page?: T;
               service?: T;
+              product?: T;
               url?: T;
               newTab?: T;
             };
@@ -4285,6 +4531,7 @@ export interface ContactSelect<T extends boolean = true> {
               type?: T;
               page?: T;
               service?: T;
+              product?: T;
               url?: T;
               newTab?: T;
             };
@@ -4323,6 +4570,7 @@ export interface ImpressumSelect<T extends boolean = true> {
               type?: T;
               page?: T;
               service?: T;
+              product?: T;
               url?: T;
               newTab?: T;
             };
@@ -4361,6 +4609,7 @@ export interface PrivacySelect<T extends boolean = true> {
               type?: T;
               page?: T;
               service?: T;
+              product?: T;
               url?: T;
               newTab?: T;
             };
@@ -4399,6 +4648,7 @@ export interface TermsSelect<T extends boolean = true> {
               type?: T;
               page?: T;
               service?: T;
+              product?: T;
               url?: T;
               newTab?: T;
             };
@@ -4436,6 +4686,7 @@ export interface NavbarSelect<T extends boolean = true> {
               type?: T;
               page?: T;
               service?: T;
+              product?: T;
               url?: T;
               newTab?: T;
             };
@@ -4450,6 +4701,7 @@ export interface NavbarSelect<T extends boolean = true> {
                     type?: T;
                     page?: T;
                     service?: T;
+                    product?: T;
                     url?: T;
                     newTab?: T;
                   };
@@ -4490,6 +4742,7 @@ export interface FooterSelect<T extends boolean = true> {
                     type?: T;
                     page?: T;
                     service?: T;
+                    product?: T;
                     url?: T;
                     newTab?: T;
                   };
@@ -4515,6 +4768,7 @@ export interface FooterSelect<T extends boolean = true> {
               type?: T;
               page?: T;
               service?: T;
+              product?: T;
               url?: T;
               newTab?: T;
             };

@@ -12,6 +12,7 @@ import { AI_START_SLUG, aiStartSeed, aiStartService } from './ai-start'
 import { serviceContent } from './service-content'
 import { contactCta, serviceSections } from './service-sections'
 import { ONLINE_SHOP_SLUG, onlineShopSeed, onlineShopService } from './online-shop'
+import { productsOverviewData } from './products'
 import { servicesOverviewData } from './services-overview'
 import {
   action,
@@ -411,6 +412,7 @@ export function pageData(locale: Locale, services: ServiceRef[] = []): Record<st
       ],
     },
     'services-overview': servicesOverviewData(locale, services),
+    'products-overview': productsOverviewData(locale),
     pricing: {
       eyebrow: t('Pakete & Preise', 'Packages & pricing'),
       title: t('Klare Pakete, feste Preise', 'Clear packages, fixed prices'),
@@ -748,6 +750,7 @@ export function navbarData(locale: Locale, services: { id: number; title: string
           ...services.map((entry) => ({ ...navLink(entry.title, service(entry.id)), description: null })),
         ],
       },
+      { label: t('Produkte', 'Products'), type: 'link', appearance: 'link', link: { ...page('products-overview'), newTab: false } },
       { label: t('Preise', 'Pricing'), type: 'link', appearance: 'link', link: { ...page('pricing'), newTab: false } },
       { label: t('So arbeiten wir', 'How we work'), type: 'link', appearance: 'link', link: { ...page('how-it-works'), newTab: false } },
       { label: t('Über uns', 'About'), type: 'link', appearance: 'link', link: { ...page('about'), newTab: false } },
@@ -771,6 +774,7 @@ export function footerData(locale: Locale, services: { id: number; title: string
         links: [
           navLink(t('Über uns', 'About us'), page('about')),
           navLink(t('So arbeiten wir', 'How we work'), page('how-it-works')),
+          navLink(t('Produkte', 'Products'), page('products-overview')),
           navLink(t('Pakete & Preise', 'Packages & pricing'), page('pricing')),
           navLink('FAQ', page('faq')),
           navLink(t('Kontakt', 'Contact'), page('contact')),

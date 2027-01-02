@@ -6,14 +6,14 @@ Every public page, the navigation and the footer are edited in Payload at `/admi
 
 | Group         | Contents                                                                                                        |
 | ------------- | --------------------------------------------------------------------------------------------------------------- |
-| Pages         | Service pages (collection), Home, Services overview, Packages & pricing, About us, How we work, FAQ, Contact, Legal notice (Impressum), Privacy policy, Terms and conditions (AGB), Guides overview, Guides |
+| Pages         | Service pages and Product pages (collections), Home, Services overview, Products overview, Packages & pricing, About us, How we work, FAQ, Contact, Legal notice (Impressum), Privacy policy, Terms and conditions (AGB), Guides overview, Guides |
 | Media         | Media library                                                                                                   |
 | Shop, Admin   | Customers, orders, shop settings (see `docs/shop.md`), admins                                                   |
 | Site settings | Navigation, Footer, Authors                                                                                              |
 
 Groups are defined in `ADMIN_GROUPS` (`src/lib/cms.ts`). Payload lists groups that contain collections first, so the order of `collections` in `src/payload.config.ts` sets the order. Every page, including service pages, has the same tabs: **Heading** (Home: **Hero**), **Content** and **SEO**. Service pages also have an **Ordering** tab for prices, order questions (for example design or hosting, asked first on the order page) and extras (`docs/shop.md`).
 
-### Live preview (Home and service pages)
+### Live preview (Home, service pages and product pages)
 
 Click the eye button beside **Save Draft** to see the page beside the form (on a phone it replaces the form; click again to go back). Changes save as a draft by themselves about 2 seconds after you stop typing, and the preview shows them a moment later. Choose **Phone**, **Tablet** or **Desktop** in the bar above the preview; the language follows the language selector. Nothing is live until you publish. Only admins can open a preview, and autosaves add no extra versions (Save Draft and Publish still do). Other pages may get a preview later: two lines in their config (`src/lib/preview.ts`).
 
@@ -75,7 +75,7 @@ Code: `src/collections/Guides.ts`, `src/collections/Authors.ts`, `src/lib/websit
 ## Search settings
 
 - `SITE_INDEXING` must equal `on` for `/robots.txt` to allow crawling (everything except `/admin` and `/api`; images under `/api/media/file/` stay allowed); otherwise it disallows everything. `INDEXNOW_KEY` enables IndexNow and serves the key at `/indexnow.txt`. Both are read per request, so changing them needs no rebuild.
-- Sitewide Organization and WebSite structured data come from the Footer (business details). Service pages add Service and Offer data. `/llms.txt` gives a short summary of Rheino, the published services with their summaries and starting prices, and the published guides with their summaries (German URLs; guides hidden from search engines are left out).
+- Sitewide Organization and WebSite structured data come from the Footer (business details). Service pages add Service and Offer data. `/llms.txt` gives a short summary of Rheino, the published services with their summaries and starting prices, the available products, and the published guides with their summaries (German URLs; guides hidden from search engines are left out).
 - German public paths come from `src/i18n/paths.ts`; old German paths redirect with 308.
 
 ## Editing on a phone
@@ -91,6 +91,8 @@ Each page has its own route folder under `src/app/(frontend)/[locale]/` and its 
 | Home                 | `home`              | `/`             |
 | Services overview    | `services-overview` | `/leistungen` · `/en/services` |
 | Service pages        | `services` (collection) | `/leistungen/<slug>` · `/en/services/<slug>` |
+| Products overview    | `products-overview` | `/produkte` · `/en/products` |
+| Product pages        | `products` (collection) | `/produkte/<slug>` · `/en/products/<slug>` |
 | Packages & pricing   | `pricing`           | `/preise` · `/en/pricing` |
 | About us             | `about`             | `/ueber-uns` · `/en/about` |
 | How we work          | `how-it-works`      | `/so-arbeiten-wir` · `/en/how-it-works` |
@@ -107,6 +109,14 @@ To add a fixed page: add it to `websitePages` in `src/lib/pages.ts`, add a route
 An unpublished page returns 404, except Home, which shows a short placeholder from `messages/*.json` until it is published.
 
 In **Pages → Service pages**, change **Active on website** and publish to show or hide a service in both languages. Inactive services stay editable in the CMS. Their public pages, listings, and links are hidden, and the site pauses new orders and quote requests for them. Existing orders and requests remain available in customer accounts.
+
+**Products.** A product is ready-made software, the same for every customer; a service is made for one customer. Products live in **Pages → Product pages** and are listed on `/produkte` between the heading and the sections of the **Products overview** page, in their **Sort order**.
+
+- **State** in the sidebar: _On request_ gives the product its own page with "Anfragen" and "Price on request". _In preparation_ lists it on the overview only, with "Interesse melden"; its address answers 404, and links to it lead to the overview.
+- **Heading** tab: name, who it is for, one main sentence, summary, a **demo link** ("Live ausprobieren", one address per language), a note that says honestly what the demo is, and an upright phone screenshot with its own note. Say so when a person in a picture was made with AI.
+- "Anfragen" opens the contact form with the product already chosen (`/kontakt?product=<slug>`). The enquiry keeps the product's name under **Product**. The closing call to action and the buttons are texts in `messages/*.json` (`Products`).
+- There are no prices, orders or subscriptions for products yet.
+- Starter content: `scripts/seed/products.ts` (glasses try-on, Taxful). Its first lines hold the wording rules for the try-on: it shows how a frame looks, never whether the size is right.
 
 **AI starter package.** The service `ki-einstieg` (starter content: `scripts/seed/ai-start.ts`) is taught live **in English**, and every document comes in German and English. The page, the package description and the FAQ say so; keep them in step. The extra "Workshop und Schulung live auf Deutsch" is prepared but not **Active**. Turn it on only when a German-speaking trainer has agreed, check its price against the trainer's fee, and then update the FAQ answers about the language in both languages.
 

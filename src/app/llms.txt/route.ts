@@ -1,5 +1,5 @@
 import { guidePath, indexable } from '@/lib/website/guides'
-import { loadGuides, loadServices, loadShopSettings } from '@/lib/website/load'
+import { loadGuides, loadProducts, loadServices, loadShopSettings } from '@/lib/website/load'
 import { llmsText } from '@/lib/website/llms'
 import { siteOrigin } from '@/lib/website/metadata'
 
@@ -7,14 +7,16 @@ import { siteOrigin } from '@/lib/website/metadata'
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
-  const [services, settings, guides] = await Promise.all([
+  const [services, products, settings, guides] = await Promise.all([
     loadServices('de'),
+    loadProducts('de'),
     loadShopSettings('de'),
     loadGuides('de'),
   ])
   const body = llmsText({
     origin: siteOrigin(),
     services,
+    products,
     settings,
     guides: guides.filter(indexable).map(({ title, summary, slug }) => ({
       title,

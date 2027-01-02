@@ -37,7 +37,12 @@ export function buildDraftRequest(
   const base = { collection, id: doc.id, requestId, locale: doc.locale === 'en' ? 'en' : 'de' } as const
   if (collection === 'form-submissions') {
     const submission = doc as FormSubmission
-    return { ...base, topic: submission.topic, message: maskContactDetails(submission.message) }
+    return {
+      ...base,
+      topic: submission.topic,
+      ...(submission.productTitle ? { serviceTitle: submission.productTitle } : {}),
+      message: maskContactDetails(submission.message),
+    }
   }
   const quote = doc as QuoteRequest
   return {

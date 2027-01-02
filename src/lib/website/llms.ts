@@ -1,8 +1,8 @@
 import { localizedPath } from '@/i18n/routing'
-import { servicePath } from '@/lib/pages'
+import { productPath, servicePath } from '@/lib/pages'
 import { formatEuros } from '@/lib/shop/money'
 import { offerView } from '@/lib/shop/offer'
-import type { Service } from '@/payload-types'
+import type { Product, Service } from '@/payload-types'
 
 type Guide = { title?: string | null; summary?: string | null; path: string }
 
@@ -15,11 +15,13 @@ const after = (summary: string | null | undefined) => (line(summary) ? `: ${line
 export function llmsText({
   origin,
   services,
+  products = [],
   settings,
   guides,
 }: {
   origin: string
   services: Service[]
+  products?: Product[]
   settings: Parameters<typeof offerView>[1]
   guides: Guide[]
 }): string {
@@ -35,6 +37,14 @@ export function llmsText({
       return `- [${line(service.title)}](${url(servicePath(service.slug))})${after(service.summary)}${price}`
     })
     sections.push(`## Leistungen\n\n${bullets.join('\n')}`)
+  }
+  const available = products.filter(({ state, seo }) => state === 'available' && !seo?.noIndex)
+  if (available.length) {
+    const bullets = available.map(
+      (product) =>
+        `- [${line(product.title)}](${url(productPath(product.slug))})${after(product.summary)}`,
+    )
+    sections.push(`## Produkte\n\n${bullets.join('\n')}`)
   }
   const titled = guides.filter((guide) => line(guide.title))
   if (titled.length) {

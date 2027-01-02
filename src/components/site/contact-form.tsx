@@ -1,7 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { useActionState, useState } from 'react'
+import { useActionState, useState, useSyncExternalStore } from 'react'
 
 import { Link } from '@/i18n/navigation'
 import { trackEvent } from '@/lib/statistics/track'
@@ -10,11 +10,15 @@ import { contactTopics } from '@/lib/website/contact'
 import { buttonClass } from './cms-link'
 import { SiteIcon } from './site-icon'
 
-const empty = { name: '', email: '', company: '', topic: '', message: '' }
+const empty = { name: '', email: '', company: '', topic: '', product: '', message: '' }
 const control =
   'min-h-12 w-full min-w-0 rounded-xl border border-border bg-background px-3.5 py-2.5 text-base text-foreground outline-none placeholder:text-muted/75 focus:border-primary focus:ring-1 focus:ring-primary'
 
-export function ContactForm() {
+/** `?product=<slug>` of a link on a product page. Empty on the server, so the page stays cached. */
+const neverChanges = () => () => {}
+const askedProduct = () => new URLSearchParams(location.search).get('product') ?? ''
+
+export function ContactForm({ products }: { products: { slug: string; title: string }[] }) {
   const t = useTranslations('Contact')
   const locale = useLocale()
   const [fields, setFields] = useState(empty)
@@ -28,6 +32,11 @@ export function ContactForm() {
   }, {})
   const change = (name: keyof typeof empty, value: string) =>
     setFields((previous) => ({ ...previous, [name]: value }))
+  const asked = useSyncExternalStore(neverChanges, askedProduct, () => '')
+  const preset = products.some(({ slug }) => slug === asked) ? asked : ''
+  const topic = fields.topic || (preset && 'product')
+  const product = fields.product || preset
+  const topics = contactTopics.filter((option) => option !== 'product' || products.length > 0)
   const status = state.status
   const error = status === 'invalid' || status === 'rateLimited' || status === 'unavailable'
 
@@ -77,20 +86,41 @@ export function ContactForm() {
             <select
               name="topic"
               className={control}
-              value={fields.topic}
+              value={topic}
               onChange={(event) => change('topic', event.target.value)}
               required
             >
               <option value="" disabled>
                 {t('topicPlaceholder')}
               </option>
-              {contactTopics.map((topic) => (
-                <option key={topic} value={topic}>
-                  {t(`topics.${topic}`)}
+              {topics.map((option) => (
+                <option key={option} value={option}>
+                  {t(`topics.${option}`)}
                 </option>
               ))}
             </select>
           </label>
+          {topic === 'product' && (
+            <label className="grid min-w-0 gap-2 text-sm font-medium sm:col-span-2">
+              {t('product')}
+              <select
+                name="product"
+                className={control}
+                value={product}
+                onChange={(event) => change('product', event.target.value)}
+                required
+              >
+                <option value="" disabled>
+                  {t('productPlaceholder')}
+                </option>
+                {products.map(({ slug, title }) => (
+                  <option key={slug} value={slug}>
+                    {title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="grid gap-2 text-sm font-medium sm:col-span-2">
             {t('message')}
             <textarea

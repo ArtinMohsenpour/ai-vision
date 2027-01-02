@@ -1,6 +1,6 @@
 import { validateAuthField } from '@/lib/customer-auth/validation/fields'
 
-export const contactTopics = ['project', 'existing', 'other'] as const
+export const contactTopics = ['project', 'product', 'existing', 'other'] as const
 
 export function contactEmail(value: string | null | undefined) {
   const email = value?.trim()

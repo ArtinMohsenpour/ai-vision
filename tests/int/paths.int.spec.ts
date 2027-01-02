@@ -16,6 +16,7 @@ describe('German path table', () => {
       privacy: 'datenschutz',
       terms: 'agb',
       services: 'leistungen',
+      products: 'produkte',
       guides: 'ratgeber',
     })
   })

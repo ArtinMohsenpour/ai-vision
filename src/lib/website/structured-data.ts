@@ -2,10 +2,10 @@ import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintex
 import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
 
 import { localizedPath } from '@/i18n/routing'
-import { orderPath, quotePath, servicePath, websitePage, type WebsiteLocale } from '@/lib/pages'
+import { orderPath, productPath, quotePath, servicePath, websitePage, type WebsiteLocale } from '@/lib/pages'
 import { offerView } from '@/lib/shop/offer'
 import { mediaPath } from '@/lib/media-url'
-import type { Author, Footer, Guide, Media, Service } from '@/payload-types'
+import type { Author, Footer, Guide, Media, Product, Service } from '@/payload-types'
 
 import { contactEmail, telephoneHref } from './contact'
 import { faqEntries, type FaqEntry } from './faq'
@@ -244,6 +244,63 @@ export function servicesOverviewJsonLd(
             },
           ]
         : []),
+    ],
+  }
+}
+
+/**
+ * The products overview (Home › Products) with its list, or one product page
+ * (Home › Products › product) with the software it describes. Products in preparation have no page
+ * and are left out. No price and no rating: there is none to show yet.
+ */
+export function productsJsonLd(locale: WebsiteLocale, products: Product[], current?: Product) {
+  const url = (path: string) => absoluteUrl(locale, path)
+  const overview = websitePage('products-overview')!
+  const crumbs = [
+    { name: websitePage('home')![locale], item: url(websitePage('home')!.path) },
+    { name: overview[locale], item: url(overview.path) },
+    ...(current ? [{ name: current.title, item: url(productPath(current.slug)) }] : []),
+  ]
+  const software = (product: Product) => {
+    const productUrl = url(productPath(product.slug))
+    return {
+      '@type': 'SoftwareApplication',
+      '@id': `${productUrl}#product`,
+      name: product.title,
+      description: product.summary,
+      url: productUrl,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      publisher: { '@id': organizationId() },
+    }
+  }
+  const available = products.filter(({ state }) => state === 'available')
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: crumbs.map((crumb, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          ...crumb,
+        })),
+      },
+      ...(current
+        ? [software(current)]
+        : available.length
+          ? [
+              {
+                '@type': 'ItemList',
+                name: overview[locale],
+                itemListElement: available.map((product, index) => ({
+                  '@type': 'ListItem',
+                  position: index + 1,
+                  item: software(product),
+                })),
+              },
+            ]
+          : []),
     ],
   }
 }

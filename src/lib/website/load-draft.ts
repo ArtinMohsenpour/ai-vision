@@ -1,7 +1,7 @@
 import config from '@payload-config'
 import { getPayload } from 'payload'
 
-import type { Service, User } from '@/payload-types'
+import type { Product, Service, User } from '@/payload-types'
 import type { WebsiteLocale } from '@/lib/pages'
 import type { WebsitePage } from './load'
 
@@ -52,6 +52,26 @@ export async function loadDraftService(
   const payload = await getPayload({ config })
   return payload.findByID({
     collection: 'services',
+    id,
+    locale,
+    fallbackLocale: 'de',
+    draft: true,
+    user,
+    overrideAccess: false,
+    depth: 1,
+    disableErrors: true,
+  })
+}
+
+/** The newest draft of a product by id, or null when there is none. */
+export async function loadDraftProduct(
+  id: number,
+  locale: WebsiteLocale,
+  user: User,
+): Promise<Product | null> {
+  const payload = await getPayload({ config })
+  return payload.findByID({
+    collection: 'products',
     id,
     locale,
     fallbackLocale: 'de',

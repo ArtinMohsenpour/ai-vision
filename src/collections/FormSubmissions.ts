@@ -78,6 +78,7 @@ export const FormSubmissions: CollectionConfig = {
                 value,
                 label: {
                   project: 'New project',
+                  product: 'Product',
                   existing: 'Existing project',
                   other: 'Other enquiry',
                 }[value],
@@ -85,6 +86,13 @@ export const FormSubmissions: CollectionConfig = {
               ...submissionField,
             },
           ],
+        },
+        {
+          name: 'productTitle',
+          label: 'Product',
+          type: 'text',
+          ...submissionField,
+          admin: { readOnly: true, condition: (data) => Boolean(data?.productTitle) },
         },
         {
           name: 'message',

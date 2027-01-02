@@ -273,7 +273,7 @@ describe('live preview', () => {
       expect(servicePreviewPath(7, 'en')).toBe('/en/preview/services/7')
     })
 
-    it('enables preview and autosave on Home and service pages only', () => {
+    it('enables preview and autosave on Home, service and product pages only', () => {
       const urlArgs = (data: Record<string, unknown>, code: string) =>
         ({ data, locale: { code } }) as unknown as Parameters<
           Extract<NonNullable<typeof homeLivePreview.url>, (...args: never[]) => unknown>
@@ -288,7 +288,7 @@ describe('live preview', () => {
         ...payload.config.collections.filter((c) => c.admin.livePreview).map((c) => c.slug),
         ...payload.config.globals.filter((g) => g.admin.livePreview).map((g) => g.slug),
       ]
-      expect(withPreview.sort()).toEqual(['home', 'services'])
+      expect(withPreview.sort()).toEqual(['home', 'products', 'services'])
 
       const autosaving = [
         ...payload.config.collections.filter(
@@ -298,7 +298,7 @@ describe('live preview', () => {
           (g) => g.versions && g.versions.drafts && g.versions.drafts.autosave,
         ),
       ].map((entity) => entity.slug)
-      expect(autosaving.sort()).toEqual(['home', 'services'])
+      expect(autosaving.sort()).toEqual(['home', 'products', 'services'])
 
       const services = payload.config.collections.find((c) => c.slug === 'services')!
       expect(services.versions && services.versions.maxPerDoc).toBe(CMS_VERSION_LIMIT)

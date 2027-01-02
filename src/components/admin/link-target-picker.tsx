@@ -2,11 +2,15 @@
 
 import { FieldError, FieldLabel, ReactSelect, useField, WatchCondition } from '@payloadcms/ui'
 
+type Reference = number | { id: number } | null
+const idOf = (value: Reference | undefined) =>
+  value && typeof value === 'object' ? value.id : value
+
 export type TargetGroup = { label: string; options: { label: string; value: string }[] }
 
 /**
- * Writes the chosen target into the link's `page` field (fixed pages) or its hidden `service`
- * field (service pages); the other one is cleared. Colors per group: src/app/(payload)/custom.scss.
+ * Writes the chosen target into the link's `page` field (fixed pages) or its hidden `service` or
+ * `product` field; the other two are cleared. Colors per group: src/app/(payload)/custom.scss.
  */
 export function LinkTargetPicker({
   path,
@@ -20,12 +24,17 @@ export function LinkTargetPicker({
   readOnly?: boolean
 }) {
   const page = useField<string | null>({ path })
-  const service = useField<number | { id: number } | null>({
-    path: path.replace(/page$/, 'service'),
-  })
-  const serviceID =
-    service.value && typeof service.value === 'object' ? service.value.id : service.value
-  const current = page.value ? `page:${page.value}` : serviceID ? `service:${serviceID}` : null
+  const service = useField<Reference>({ path: path.replace(/page$/, 'service') })
+  const product = useField<Reference>({ path: path.replace(/page$/, 'product') })
+  const serviceID = idOf(service.value)
+  const productID = idOf(product.value)
+  const current = page.value
+    ? `page:${page.value}`
+    : serviceID
+      ? `service:${serviceID}`
+      : productID
+        ? `product:${productID}`
+        : null
   const selected = groups
     .flatMap((group) => group.options)
     .find((option) => option.value === current)
@@ -59,6 +68,7 @@ export function LinkTargetPicker({
               const [type, id] = String(option.value).split(':')
               page.setValue(type === 'page' ? id : null)
               service.setValue(type === 'service' ? Number(id) : null)
+              product.setValue(type === 'product' ? Number(id) : null)
             }}
           />
         </div>

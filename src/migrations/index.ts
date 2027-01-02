@@ -56,6 +56,8 @@ import * as migration_20261222_180000_working_language from './20261222_180000_w
 import * as migration_20261222_190000_message_contact from './20261222_190000_message_contact';
 import * as migration_20261231_144917_security_log_and_switches from './20261231_144917_security_log_and_switches';
 import * as migration_20261231_150000_admin_mfa from './20261231_150000_admin_mfa';
+import * as migration_20270102_105705_products from './20270102_105705_products';
+import * as migration_20270102_120000_products_content from './20270102_120000_products_content';
 
 export const migrations = [
   {
@@ -346,6 +348,16 @@ export const migrations = [
   {
     up: migration_20261231_150000_admin_mfa.up,
     down: migration_20261231_150000_admin_mfa.down,
-    name: '20261231_150000_admin_mfa'
+    name: '20261231_150000_admin_mfa',
+  },
+  {
+    up: migration_20270102_105705_products.up,
+    down: migration_20270102_105705_products.down,
+    name: '20270102_105705_products',
+  },
+  {
+    up: migration_20270102_120000_products_content.up,
+    down: migration_20270102_120000_products_content.down,
+    name: '20270102_120000_products_content'
   },
 ];

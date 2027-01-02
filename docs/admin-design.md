@@ -28,7 +28,7 @@ group use slate.
 
 | Group           | Items, top to bottom                                                                                       |
 | --------------- | ---------------------------------------------------------------------------------------------------------- |
-| Website         | Home, Services overview, Service pages, Packages & pricing, How we work, About us, FAQ, Contact            |
+| Website         | Home, Services overview, Service pages, Products overview, Product pages, Packages & pricing, How we work, About us, FAQ, Contact |
 | Guides & media  | Guides overview, Ratgeber (guides), Authors, Media library                                                 |
 | Customers       | Customers, Customer messages, Quote requests, Contact enquiries                                            |
 | Sales & billing | Orders, Bills, Invoices, Discount codes, Maintenance plans, Maintenance subscriptions, Shop settings       |

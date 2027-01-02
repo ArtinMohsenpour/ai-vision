@@ -6,6 +6,7 @@ import { getPayload } from 'payload'
 import { allowAuthRequest, takeRateLimit } from '@/lib/customer-auth/rate-limit'
 import { customerRequest } from '@/lib/customer-auth/request'
 import { normalizeEmail } from '@/lib/customer-auth/validation/fields'
+import { isSlug } from '@/fields/slug'
 import { deferEnquiryDraft } from '@/lib/enquiry-assistant/request'
 import { contactEmail, contactTopics } from './contact'
 
@@ -55,13 +56,33 @@ export async function submitEnquiry(locale: string, form: FormData): Promise<Con
     )
       return { status: 'rateLimited' }
 
+    // The form sends the product's short name; only a published one counts, and its title is kept.
+    let productTitle: string | undefined
+    if (topic === 'product') {
+      const slug = read('product')
+      const { docs } = isSlug(slug)
+        ? await payload.find({
+            collection: 'products',
+            locale,
+            fallbackLocale: 'de',
+            overrideAccess: false,
+            depth: 0,
+            limit: 1,
+            select: { title: true },
+            where: { and: [{ slug: { equals: slug } }, { _status: { equals: 'published' } }] },
+          })
+        : { docs: [] }
+      productTitle = docs[0]?.title
+      if (!productTitle) return { status: 'invalid' }
+    }
+
     // The same text again within ten minutes is a second click, not a second enquiry.
-    const same = `contact-same:${normalizeEmail(email)}:${topic}:${message}`
+    const same = `contact-same:${normalizeEmail(email)}:${topic}:${productTitle ?? ''}:${message}`
     if (!(await takeRateLimit(payload, same, 1, 600))) return { status: 'sent' }
 
     const submission = await payload.create({
       collection: 'form-submissions',
-      data: { name, email, company, topic, message, locale, status: 'new' },
+      data: { name, email, company, topic, productTitle, message, locale, status: 'new' },
       overrideAccess: true,
     })
     await deferEnquiryDraft(payload, 'form-submissions', submission.id)

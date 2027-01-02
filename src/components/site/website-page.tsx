@@ -21,6 +21,7 @@ export type PageProps = { params: Promise<{ locale: string }> }
 // Marketing pages get the faint landscape band; legal pages stay plain. Home has its own hero.
 const BAND_PAGES: ReadonlySet<WebsitePageSlug> = new Set([
   'services-overview',
+  'products-overview',
   'pricing',
   'about',
   'how-it-works',

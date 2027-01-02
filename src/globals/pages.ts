@@ -26,6 +26,7 @@ const pageGroups: Partial<Record<WebsitePageSlug, string>> = {
 // Sidebar labels where the admin needs more context than the public page name.
 const adminLabels: Partial<Record<WebsitePageSlug, string>> = {
   'services-overview': 'Services overview',
+  'products-overview': 'Products overview',
   'guides-overview': 'Guides overview (Ratgeber)',
   impressum: 'Legal notice (Impressum)',
   terms: 'Terms and conditions (AGB)',

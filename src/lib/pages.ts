@@ -8,6 +8,7 @@ import { answersParam } from '@/lib/shop/pricing'
 export const websitePages = [
   { slug: 'home', path: '/', de: 'Startseite', en: 'Home' },
   { slug: 'services-overview', path: '/services', de: 'Leistungen', en: 'Services' },
+  { slug: 'products-overview', path: '/products', de: 'Produkte', en: 'Products' },
   { slug: 'pricing', path: '/pricing', de: 'Pakete & Preise', en: 'Packages & pricing' },
   { slug: 'about', path: '/about', de: 'Über uns', en: 'About us' },
   { slug: 'how-it-works', path: '/how-it-works', de: 'So arbeiten wir', en: 'How we work' },
@@ -30,6 +31,11 @@ export function websitePage(slug: string) {
 export const LOGIN_PATH = '/login'
 
 export const servicePath = (slug: string) => `/services/${slug}`
+
+export const productPath = (slug: string) => `/products/${slug}`
+
+/** The contact form, already set to an enquiry about this product. */
+export const productEnquiryPath = (slug: string) => `/contact?product=${slug}#contact-form`
 
 /** The order page of a service that can be ordered online. */
 export const orderPath = (slug: string) => `/services/${slug}/order`

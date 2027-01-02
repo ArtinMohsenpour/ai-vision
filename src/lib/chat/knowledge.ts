@@ -6,7 +6,14 @@ import type { Payload } from 'payload'
 
 import { localizedPath } from '@/i18n/routing'
 import { isServicePagePath } from '@/lib/chat/service-page'
-import { orderPath, quotePath, servicePath, websitePages, type WebsiteLocale } from '@/lib/pages'
+import {
+  orderPath,
+  productPath,
+  quotePath,
+  servicePath,
+  websitePages,
+  type WebsiteLocale,
+} from '@/lib/pages'
 import { offerView } from '@/lib/shop/offer'
 import { WEBSITE_CACHE_BUILD, WEBSITE_CACHE_SECONDS, WEBSITE_CACHE_TAG } from '@/lib/website/cache'
 import { contactEmail, telegramUsername, telephoneHref, whatsappNumber } from '@/lib/website/contact'
@@ -16,6 +23,7 @@ import {
   loadFooter,
   loadGuideTexts,
   loadPage,
+  loadProducts,
   loadServices,
   loadShopSettings,
   type ContentSection,
@@ -92,17 +100,25 @@ function pageSections(title: string, href: string, sections: ContentSection[] = 
 }
 
 const approvedPages = websitePages.filter(({ slug }) =>
-  ['home', 'services-overview', 'pricing', 'how-it-works', 'about', 'faq', 'contact'].includes(
-    slug,
-  ),
+  [
+    'home',
+    'services-overview',
+    'products-overview',
+    'pricing',
+    'how-it-works',
+    'about',
+    'faq',
+    'contact',
+  ].includes(slug),
 )
 
 // Cache a small projection of the public CMS. It expires with normal website publishing.
 const loadPassages = unstable_cache(
   async (locale: WebsiteLocale): Promise<Passage[]> => {
-    const [pages, services, settings, { footer }, guides] = await Promise.all([
+    const [pages, services, products, settings, { footer }, guides] = await Promise.all([
       Promise.all(approvedPages.map(({ slug }) => loadPage(slug, locale))),
       loadServices(locale),
+      loadProducts(locale),
       loadShopSettings(locale),
       loadFooter(locale),
       // Full text, without guides hidden from search engines (seo.noIndex).
@@ -201,6 +217,30 @@ const loadPassages = unstable_cache(
         href: href(offer.kind === 'order' ? orderPath(service.slug) : quotePath(service.slug)),
         body,
       })
+    }
+
+    for (const product of products.filter(({ seo }) => !seo?.noIndex)) {
+      const available = product.state === 'available'
+      const path = href(available ? productPath(product.slug) : '/products')
+      passages.push({
+        title: `${de ? 'Produkt' : 'Product'} · ${product.title}`,
+        href: path,
+        body: [
+          product.audience,
+          product.headline,
+          product.summary,
+          available
+            ? de
+              ? 'Preis auf Anfrage über das Kontaktformular.'
+              : 'Price on request through the contact form.'
+            : de
+              ? 'Dieses Produkt ist in Vorbereitung und noch nicht erhältlich.'
+              : 'This product is in preparation and not available yet.',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      })
+      if (available) passages.push(...pageSections(product.title, path, product.sections ?? []))
     }
 
     passages.push(...guidePassages(guides, locale))

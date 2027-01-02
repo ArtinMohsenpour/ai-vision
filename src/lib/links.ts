@@ -1,7 +1,7 @@
 import { internalPath } from '@/i18n/paths'
 import { localizedPath } from '@/i18n/routing'
 
-import { servicePath, websitePage } from './pages'
+import { productPath, servicePath, websitePage } from './pages'
 
 /** A local path without a language prefix (next-intl adds /en for English). Returns null when unsafe. */
 export function internalHref(value: unknown): string | null {
@@ -35,6 +35,7 @@ export type StoredLink = {
   type?: string | null
   page?: string | null
   service?: number | { slug?: string | null } | null
+  product?: number | { slug?: string | null; state?: string | null } | null
   url?: string | null
   newTab?: boolean | null
 }
@@ -49,7 +50,13 @@ export function resolveLink(link: StoredLink | null | undefined): ResolvedLink |
     const page = link.page ? websitePage(link.page) : undefined
     if (page) return { href: page.path, external: false, newTab }
     const slug = typeof link.service === 'object' ? link.service?.slug : null
-    return slug ? { href: servicePath(slug), external: false, newTab } : null
+    if (slug) return { href: servicePath(slug), external: false, newTab }
+    const product = typeof link.product === 'object' ? link.product : null
+    if (!product?.slug) return null
+    // A product in preparation has no page yet, only its place on the overview.
+    const href =
+      product.state === 'available' ? productPath(product.slug) : websitePage('products-overview')!.path
+    return { href, external: false, newTab }
   }
   if (link.type === 'external') {
     const href = externalHref(link.url)

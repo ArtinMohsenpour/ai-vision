@@ -518,9 +518,19 @@ describe('REST API isolation', () => {
 
   it('hides drafts, versions and private shop settings from visitors and customers', async () => {
     for (const token of [undefined, tokens.A]) {
-      for (const path of ['/guides/versions', '/services/versions', '/globals/home/versions'])
+      for (const path of [
+        '/guides/versions',
+        '/services/versions',
+        '/products/versions',
+        '/globals/home/versions',
+      ])
         expect([path, (await rest('GET', path, token)).status]).toEqual([path, 403])
-      for (const path of ['/guides?draft=true', '/services?draft=true', '/globals/home?draft=true'])
+      for (const path of [
+        '/guides?draft=true',
+        '/services?draft=true',
+        '/products?draft=true',
+        '/globals/home?draft=true',
+      ])
         expect([path, (await rest('GET', path, token)).status]).toEqual([path, 403])
       const drafts = await rest('GET', '/services?where[_status][equals]=draft&limit=0', token)
       expect((drafts.json?.docs ?? []) as unknown[]).toHaveLength(0)

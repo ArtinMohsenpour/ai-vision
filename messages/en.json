@@ -32,9 +32,12 @@
     "topicPlaceholder": "Select a topic",
     "topics": {
       "project": "A new project",
+      "product": "One of our products",
       "existing": "An existing project",
       "other": "Something else"
     },
+    "product": "Which product?",
+    "productPlaceholder": "Select a product",
     "message": "Your message",
     "messagePlaceholder": "What would you like to build or improve? If you have a timeframe in mind, include it here.",
     "privacyNote": "We use your details to handle your enquiry.",
@@ -217,6 +220,21 @@
     "offerClosed": "Online ordering is closed right now. Write to us and we will gladly send you a quote.",
     "priceFacts": "Price and delivery",
     "atAGlance": "At a glance"
+  },
+  "Products": {
+    "overview": "Products",
+    "breadcrumb": "Breadcrumb",
+    "listTitle": "All products",
+    "onRequest": "Price on request",
+    "preparing": "In preparation",
+    "readMore": "Learn more",
+    "demo": "Try it live",
+    "newTab": "opens in a new tab",
+    "enquire": "Enquire",
+    "interest": "Register your interest",
+    "closingTitle": "Does this sound like you?",
+    "closingText": "Tell us briefly what you need. We’ll reply by email.",
+    "empty": "Our products will appear here soon."
   },
   "NotFound": {
     "title": "Page not found",
