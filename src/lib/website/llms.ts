@@ -2,6 +2,7 @@ import { localizedPath } from '@/i18n/routing'
 import { productPath, servicePath } from '@/lib/pages'
 import { formatEuros } from '@/lib/shop/money'
 import { offerView } from '@/lib/shop/offer'
+import { productOffer } from '@/lib/shop/product-packages'
 import type { Product, Service } from '@/payload-types'
 
 type Guide = { title?: string | null; summary?: string | null; path: string }
@@ -40,10 +41,13 @@ export function llmsText({
   }
   const available = products.filter(({ state, seo }) => state === 'available' && !seo?.noIndex)
   if (available.length) {
-    const bullets = available.map(
-      (product) =>
-        `- [${line(product.title)}](${url(productPath(product.slug))})${after(product.summary)}`,
-    )
+    const bullets = available.map((product) => {
+      const packages = (productOffer(product, settings)?.packages ?? []).map(
+        ({ name, price, billing }) =>
+          `${name} ${formatEuros(price, 'de')}${billing === 'monthly' ? ' im Monat' : ''}`,
+      )
+      return `- [${line(product.title)}](${url(productPath(product.slug))})${after(product.summary)}${packages.length ? ` Preise: ${packages.join(', ')}.` : ''}`
+    })
     sections.push(`## Produkte\n\n${bullets.join('\n')}`)
   }
   const titled = guides.filter((guide) => line(guide.title))

@@ -21,6 +21,45 @@ export const tryOnImage = {
   en: 'The try-on on a phone: a smiling woman wears blue glasses, with more frames to choose from below.',
 }
 
+/** No amounts here: they stand in the packages above the questions, always up to date. */
+export const TRY_ON_PRICE_ANSWER = {
+  de: 'Die Preise stehen oben bei den Paketen. Sie richten sich danach, **wie viele Brillen** Sie zeigen. Eine Einrichtungsgebühr gibt es nicht. Der erste Monat ist **kostenlos** und beginnt erst, wenn der Knopf bei Ihnen läuft. Danach können Sie **jeden Monat kündigen**.',
+  en: 'You find the prices with the packages above. They depend on **how many frames** you show. There is no setup fee. The first month is **free** and only starts once the button works on your website. After that you can **cancel every month**.',
+}
+
+/** The packages of the try-on: net cents per month. */
+const TRY_ON_PACKAGES = [
+  { frames: ['20', '20'], price: 1000, de: 'Für den Anfang mit Ihren beliebtesten Modellen.', en: 'To start with your most popular models.' },
+  { frames: ['100', '100'], price: 2000, de: 'Für das Sortiment eines Ladens.', en: 'For the range of one shop.' },
+  { frames: ['1.000', '1,000'], price: 15000, de: 'Für große Läden und mehrere Filialen.', en: 'For large shops and several branches.' },
+]
+
+export function tryOnOrdering(locale: Locale) {
+  const t = pick(locale)
+  return {
+    mode: 'order',
+    trialMonths: 1,
+    needsSetup: true,
+    packages: TRY_ON_PACKAGES.map(({ frames, price, de, en }) => ({
+      name: t(`Bis ${frames[0]} Brillen`, `Up to ${frames[1]} frames`),
+      billing: 'monthly',
+      price,
+      description: t(de, en),
+      includes: [
+        { text: t('3D-Brillen aus Ihren Fotos', '3D frames made from your photos') },
+        { text: t('Knopf „Live anprobieren“ für Ihre Website', '“Try on live” button for your website') },
+      ],
+      highlighted: false,
+      active: true,
+    })),
+    contactNote: t('Mehr als 1.000 Brillen? Schreiben Sie uns.', 'More than 1,000 frames? Write to us.'),
+    nextSteps: t(
+      'Schicken Sie uns nach der Bestellung per E-Mail: je Brille ein Foto von vorn, die Maße aus dem Bügel und die Adresse Ihrer Website. Wir bauen die 3D-Brillen, sehen uns jede einzelne an und melden uns, sobald Ihr Knopf bereit ist.',
+      'After ordering, please email us one photo from the front for each frame, the sizes printed inside the arm, and the address of your website. We build the 3D frames, look at every single one, and tell you when your button is ready.',
+    ),
+  }
+}
+
 function tryOnSections(locale: Locale) {
   const t = pick(locale)
   return [
@@ -163,8 +202,8 @@ function tryOnSections(locale: Locale) {
         [
           t('Was kostet es?', 'What does it cost?'),
           t(
-            'Den Preis nennen wir Ihnen auf Anfrage. [Schreiben Sie uns](/contact?product=brillen-anprobe#contact-form), **wie viele Brillen** Sie zeigen möchten.',
-            'We give you a price on request. [Tell us](/contact?product=brillen-anprobe#contact-form) **how many frames** you would like to show.',
+            TRY_ON_PRICE_ANSWER.de,
+            TRY_ON_PRICE_ANSWER.en,
           ),
         ],
         [
@@ -197,6 +236,7 @@ const tryOn = (locale: Locale, image?: number) => {
     ...(image ? { image } : {}),
     imageNote: t('Echtes Bildschirmfoto. Die Person ist mit KI erstellt.', 'Real screenshot. The person was made with AI.'),
     sections: tryOnSections(locale),
+    ordering: tryOnOrdering(locale),
     seo: {
       title: t('Brillen online anprobieren: für Optiker | Rheino', 'Virtual Glasses Try-On for Opticians | Rheino'),
       description: t(

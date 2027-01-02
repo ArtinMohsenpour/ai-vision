@@ -2,9 +2,19 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import { getLocalTestPayload } from '../helpers/seedUser'
+import { shopFixture } from '../helpers/shop'
 
 const TRY_ON = '/produkte/brillen-anprobe'
 const DEMO = 'https://klarvik-optik.vercel.app'
+
+// Ordering itself is tested in product-orders.e2e.spec.ts. Here the shop is closed, as on a site
+// before its launch: prices show, and every button leads to the contact form.
+let shop: Awaited<ReturnType<typeof shopFixture>>
+test.beforeAll(async ({ playwright, baseURL }) => {
+  shop = await shopFixture(await playwright.request.newContext({ baseURL }))
+  await shop.settings({ orderingEnabled: false })
+})
+test.afterAll(() => shop.cleanup())
 
 test('the menu leads to the products, and from there to the try-on', async ({ page }) => {
   await page.goto('/')
@@ -24,7 +34,7 @@ test('the menu leads to the products, and from there to the try-on', async ({ pa
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Brillen-Anprobe')
 })
 
-test('the product page shows the demo, says honestly what it is, and names no price', async ({ page }) => {
+test('the product page shows the demo, says honestly what it is, and its prices', async ({ page }) => {
   await page.goto(TRY_ON)
   const hero = page.locator('[data-product-hero]')
   const demo = hero.getByRole('link', { name: /^Live ausprobieren/ })
@@ -32,12 +42,18 @@ test('the product page shows the demo, says honestly what it is, and names no pr
   await expect(demo).toHaveAttribute('target', '_blank')
   await expect(demo).toHaveAttribute('rel', /noopener/)
   await expect(hero).toContainText('unserem erfundenen Beispielladen')
-  await expect(hero).toContainText('Preis auf Anfrage')
+  await expect(hero).toContainText(/Ab 10\s€ im Monat · 1 Monat kostenlos testen/)
   await expect(hero).toContainText('Die Person ist mit KI erstellt')
   const picture = hero.getByRole('img', { name: /blaue Brille/ })
   await expect(picture).toBeVisible()
   expect(await picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
-  await expect(page.locator('main')).not.toContainText('€')
+  const packages = page.locator('[data-product-packages] article')
+  await expect(packages.getByRole('heading')).toHaveText(['Bis 20 Brillen', 'Bis 100 Brillen', 'Bis 1.000 Brillen'])
+  for (const [index, price] of [/^10\s€/, /^20\s€/, /^150\s€/].entries())
+    await expect(packages.nth(index).getByText(price)).toBeVisible()
+  await expect(page.getByText('Die Online-Bestellung ist noch nicht geöffnet')).toBeVisible()
+  await expect(packages.first().getByRole('link', { name: /^Anfragen/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Mehr als 1.000 Brillen? Schreiben Sie uns.' })).toHaveAttribute('href', /\/kontakt\?product=brillen-anprobe/)
   await expect(page.getByRole('heading', { name: 'Was die Anprobe kann und was nicht' })).toBeVisible()
 })
 
@@ -102,6 +118,9 @@ test('addresses lead to one place, and nothing unfinished has a page', async ({ 
   expect(await status('/en/produkte')).toBe(308)
   expect(await status('/produkte/taxful')).toBe(404)
   expect(await status('/produkte/unknown')).toBe(404)
+  expect(await status('/produkte/taxful/order')).toBe(404)
+  // Closed: the order page sends people to the contact form.
+  expect(await status('/produkte/brillen-anprobe/order')).toBe(307)
   // The live preview answers only the admin.
   expect(await status('/preview/products/1')).toBe(404)
   const sitemap = await (await request.get('/sitemap.xml')).text()

@@ -46,6 +46,8 @@ export function maintenanceAdminEndpoint(kind: MaintenanceReference['kind']): En
             return fail('This record has no Stripe subscription.', 404)
 
           if (operation === 'replacement') {
+            // A product's price comes from its packages; the customer changes the package.
+            if (kind === 'product') return fail('Maintenance action not found.', 404)
             const field = kind === 'order' ? 'replacesProject' : 'replacesSubscription'
             const {
               docs: [existing],
@@ -100,7 +102,7 @@ export function maintenanceAdminEndpoint(kind: MaintenanceReference['kind']): En
               : fail('The subscription or cancellation date changed. Review it again.', 409)
           }
           const subscription = await retrieveOwnedSubscription(stripe, target, stripeCustomerId)
-          const endsAt = subscription && maintenanceEndDate(subscription)
+          const endsAt = subscription && maintenanceEndDate(subscription, new Date(), kind)
           return endsAt
             ? Response.json({ endsAt })
             : fail('Stripe has no active subscription to cancel for this record.', 409)

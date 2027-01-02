@@ -103,12 +103,26 @@ export const Customers: CollectionConfig = {
   hooks: {
     beforeDelete: [
       async ({ id, req }) => {
-        const count = async (collection: 'orders' | 'bills', where: Where) =>
+        const count = async (
+          collection: 'orders' | 'bills' | 'product-subscriptions',
+          where: Where,
+        ) =>
           (await req.payload.count({ collection, where, overrideAccess: true, req })).totalDocs
         // Orders (and the invoices behind them) must be kept for 8 years.
         if (await count('orders', { customer: { equals: id } }))
           throw new APIError(
             'Customers with orders cannot be deleted. Orders must be kept for 8 years.',
+            400,
+          )
+        // Stripe bills these every month, and its invoices must be kept as well.
+        if (
+          await count('product-subscriptions', {
+            customer: { equals: id },
+            'maintenanceBilling.subscriptionId': { exists: true },
+          })
+        )
+          throw new APIError(
+            'Customers with a product subscription cannot be deleted. Its invoices must be kept for 8 years.',
             400,
           )
         // Remove an unused bill explicitly in Bills before deleting its customer.
@@ -138,7 +152,7 @@ export const Customers: CollectionConfig = {
         // What is left (messages, draft bills and quote requests) goes with the customer, deleted as the
         // system. The bill delete names drafts itself, so a sent bill could never be caught by it.
         const leftovers: {
-          collection: 'customer-messages' | 'bills' | 'quote-requests'
+          collection: 'customer-messages' | 'bills' | 'quote-requests' | 'product-subscriptions'
           where: Where
         }[] = [
           // Messages are updates only; they go with the customer.
@@ -154,6 +168,8 @@ export const Customers: CollectionConfig = {
             },
           },
           { collection: 'quote-requests', where: { customer: { equals: id } } },
+          // Only checkouts that never became a subscription are left (see above).
+          { collection: 'product-subscriptions', where: { customer: { equals: id } } },
         ]
         // Passing `context` with `req` replaces `req.context`; the customer delete gets its own back.
         const context = req.context
@@ -352,6 +368,11 @@ export const Customers: CollectionConfig = {
                 ],
               },
             ),
+            join('productSubscriptions', 'product-subscriptions', 'Product subscriptions', {
+              description: 'Ordered by the customer on a product page.',
+              defaultColumns: ['title', 'packageName', 'maintenanceBilling.status', 'readyAt'],
+              allowCreate: false,
+            }),
             join('directBills', 'bills', 'Bills', {
               description:
                 'Payment requests for quoted or extra work. Add a separate one if needed.',

@@ -139,6 +139,12 @@ function OpenWork({ open, adminRoute }: { open: BusinessStatistics['open']; admi
       collection: 'bills',
       where: OPEN_WORK.bills,
     },
+    {
+      label: 'Ordered products to set up',
+      count: open.productSetups,
+      collection: 'product-subscriptions',
+      where: OPEN_WORK.productSetups,
+    },
   ] as const
   return (
     <section aria-labelledby="statistics-open">
@@ -168,7 +174,11 @@ function OpenWork({ open, adminRoute }: { open: BusinessStatistics['open']; admi
   )
 }
 
-function ThisMonth({ statistics: { months, maintenance } }: { statistics: BusinessStatistics }) {
+function ThisMonth({
+  statistics: { months, maintenance, products },
+}: {
+  statistics: BusinessStatistics
+}) {
   const [last, current] = months.slice(-2)
   const tiles = [
     { label: 'Payments received', value: money(current.payments), last: money(last.payments) },
@@ -194,6 +204,13 @@ function ThisMonth({ statistics: { months, maintenance } }: { statistics: Busine
           <span className="statistics__note">
             {maintenance.subscriptions} running{' '}
             {maintenance.subscriptions === 1 ? 'subscription' : 'subscriptions'}
+          </span>
+        </li>
+        <li className="statistics__tile">
+          <span className="statistics__label">Products per month (net)</span>
+          <span className="statistics__value">{money(products.monthlyNet)}</span>
+          <span className="statistics__note">
+            {products.subscriptions} running, {products.trials} of them free for now
           </span>
         </li>
       </ul>

@@ -26,6 +26,7 @@ export async function PortalShell({
     | 'payments'
     | 'invoices'
     | 'projects'
+    | 'products'
     | 'messages'
   user: Customer
   locale: Locale
@@ -36,6 +37,7 @@ export async function PortalShell({
   const links = [
     { key: 'profile', href: '/account' },
     { key: 'projects', href: '/account/projects' },
+    { key: 'products', href: '/account/products' },
     { key: 'messages', href: '/account/messages' },
     { key: 'orders', href: '/account/orders' },
     { key: 'requests', href: '/account/requests' },
@@ -100,7 +102,14 @@ export async function PortalShell({
           </form>
         </aside>
         <div className={styles.content}>
-          <ClientMessages namespaces={['CustomerAuth', 'CustomerPortal', 'Bills', 'Shop']}>
+          <ClientMessages namespaces={[
+              'CustomerAuth',
+              'CustomerPortal',
+              'Bills',
+              'Shop',
+              'ProductAccount',
+              'ProductOrder',
+            ]}>
             {children}
           </ClientMessages>
         </div>

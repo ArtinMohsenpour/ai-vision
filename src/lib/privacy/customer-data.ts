@@ -8,6 +8,7 @@ const OWNED = [
   'quote-requests',
   'customer-messages',
   'maintenance-enrollments',
+  'product-subscriptions',
 ] as const satisfies CollectionSlug[]
 
 /** Never part of an export: they protect the account and say nothing about the person. */

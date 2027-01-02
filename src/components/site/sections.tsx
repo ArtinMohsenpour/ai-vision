@@ -280,7 +280,7 @@ const tones = {
   strong: `${panel} tone-strong section-dots`,
 } as const
 
-export function Sections({ sections, locale, services = [] }: { sections: WebsitePage['sections']; locale: WebsiteLocale; services?: Service[] }) {
+export function Sections({ sections, locale, services = [], offset = 0 }: { sections: WebsitePage['sections']; locale: WebsiteLocale; services?: Service[]; /** Sections of the page before these, so anchors go on counting. */ offset?: number }) {
   if (!sections?.length) return null
   // Each FAQ answer gets an anchor from its question, so /faq#question links open it.
   const anchors = new Map(faqEntries(sections).map(({ entry, anchor }) => [entry, anchor]))
@@ -288,7 +288,7 @@ export function Sections({ sections, locale, services = [] }: { sections: Websit
     <div className="space-y-8 pb-8 sm:space-y-12">
       {sections.map((section, index) => {
         const columns = sectionColumns(section)
-        const id = sectionId(index)
+        const id = sectionId(offset + index)
         const hasHeading = section.eyebrow?.trim() || section.title?.trim() || section.subtitle?.trim()
         // "Beside": the heading takes a narrow left column on wide screens (1280 px and up) and stays above otherwise.
         const beside = Boolean(hasHeading) && section.headingPosition === 'beside'

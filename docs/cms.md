@@ -112,10 +112,10 @@ In **Pages → Service pages**, change **Active on website** and publish to show
 
 **Products.** A product is ready-made software, the same for every customer; a service is made for one customer. Products live in **Pages → Product pages** and are listed on `/produkte` between the heading and the sections of the **Products overview** page, in their **Sort order**.
 
-- **State** in the sidebar: _On request_ gives the product its own page with "Anfragen" and "Price on request". _In preparation_ lists it on the overview only, with "Interesse melden"; its address answers 404, and links to it lead to the overview.
+- **State** in the sidebar: _Available_ gives the product its own page. _In preparation_ lists it on the overview only, with "Interesse melden"; its address answers 404, and links to it lead to the overview.
 - **Heading** tab: name, who it is for, one main sentence, summary, a **demo link** ("Live ausprobieren", one address per language), a note that says honestly what the demo is, and an upright phone screenshot with its own note. Say so when a person in a picture was made with AI.
 - "Anfragen" opens the contact form with the product already chosen (`/kontakt?product=<slug>`). The enquiry keeps the product's name under **Product**. The closing call to action and the buttons are texts in `messages/*.json` (`Products`).
-- There are no prices, orders or subscriptions for products yet.
+- **Ordering** tab: packages with prices, free months and what happens after the order (`docs/shop.md`, "Products"). With packages, the page shows them before the questions and answers, and **Online bestellen** becomes the main button. Without them it says "Price on request".
 - Starter content: `scripts/seed/products.ts` (glasses try-on, Taxful). Its first lines hold the wording rules for the try-on: it shows how a frame looks, never whether the size is right.
 
 **AI starter package.** The service `ki-einstieg` (starter content: `scripts/seed/ai-start.ts`) is taught live **in English**, and every document comes in German and English. The page, the package description and the FAQ say so; keep them in step. The extra "Workshop und Schulung live auf Deutsch" is prepared but not **Active**. Turn it on only when a German-speaking trainer has agreed, check its price against the trainer's fee, and then update the FAQ answers about the language in both languages.

@@ -4,6 +4,7 @@ import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical
 import { localizedPath } from '@/i18n/routing'
 import { orderPath, productPath, quotePath, servicePath, websitePage, type WebsiteLocale } from '@/lib/pages'
 import { offerView } from '@/lib/shop/offer'
+import { productOffer } from '@/lib/shop/product-packages'
 import { mediaPath } from '@/lib/media-url'
 import type { Author, Footer, Guide, Media, Product, Service } from '@/payload-types'
 
@@ -251,9 +252,14 @@ export function servicesOverviewJsonLd(
 /**
  * The products overview (Home › Products) with its list, or one product page
  * (Home › Products › product) with the software it describes. Products in preparation have no page
- * and are left out. No price and no rating: there is none to show yet.
+ * and are left out. Prices come from the packages; there are no ratings to show.
  */
-export function productsJsonLd(locale: WebsiteLocale, products: Product[], current?: Product) {
+export function productsJsonLd(
+  locale: WebsiteLocale,
+  products: Product[],
+  current?: Product,
+  settings?: ShopSettingsView,
+) {
   const url = (path: string) => absoluteUrl(locale, path)
   const overview = websitePage('products-overview')!
   const crumbs = [
@@ -263,6 +269,7 @@ export function productsJsonLd(locale: WebsiteLocale, products: Product[], curre
   ]
   const software = (product: Product) => {
     const productUrl = url(productPath(product.slug))
+    const offer = settings && productOffer(product, settings)
     return {
       '@type': 'SoftwareApplication',
       '@id': `${productUrl}#product`,
@@ -272,6 +279,28 @@ export function productsJsonLd(locale: WebsiteLocale, products: Product[], curre
       applicationCategory: 'BusinessApplication',
       operatingSystem: 'Web',
       publisher: { '@id': organizationId() },
+      ...(offer
+        ? {
+            offers: offer.packages.map((entry) => ({
+              '@type': 'Offer',
+              name: entry.name,
+              url: productUrl,
+              price: entry.price / 100,
+              priceCurrency: 'EUR',
+              ...(entry.billing === 'monthly'
+                ? {
+                    priceSpecification: {
+                      '@type': 'UnitPriceSpecification',
+                      price: entry.price / 100,
+                      priceCurrency: 'EUR',
+                      unitCode: 'MON',
+                      valueAddedTaxIncluded: offer.vatRate === 0,
+                    },
+                  }
+                : {}),
+            })),
+          }
+        : {}),
     }
   }
   const available = products.filter(({ state }) => state === 'available')

@@ -15,6 +15,7 @@ export function maintenanceNeedsSync(
     status?: string | null
     invoiceStatus?: string | null
     endsAt?: string | null
+    renewsAt?: string | null
   } | null,
 ) {
   return Boolean(
@@ -24,6 +25,10 @@ export function maintenanceNeedsSync(
       billing.status === 'incomplete' ||
       billing.status === 'past_due' ||
       billing.invoiceStatus === 'processing' ||
+      // The free months are over; the webhook with the first payment may be late.
+      (billing.status === 'trialing' &&
+        billing.renewsAt &&
+        Date.parse(billing.renewsAt) <= Date.now()) ||
       (billing.endsAt && Date.parse(billing.endsAt) <= Date.now())),
   )
 }

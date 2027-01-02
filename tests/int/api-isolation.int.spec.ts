@@ -32,6 +32,7 @@ const privateCollections = [
   'quote-requests',
   'customer-messages',
   'maintenance-enrollments',
+  'product-subscriptions',
   'enquiry-drafts',
   'form-submissions',
 ] as const
@@ -41,6 +42,7 @@ const adminOnly = [
   'enquiry-drafts',
   'form-submissions',
   'discount-codes',
+  'trial-codes',
   'maintenance-plans',
   'stripe-events',
 ] as const
@@ -214,6 +216,14 @@ describe('REST API isolation', () => {
         context: { maintenanceSystem: true },
       })
     ).id
+    foreign['product-subscriptions'] = (
+      await payload.create({
+        collection: 'product-subscriptions',
+        data: { customer, title: secretNote, packageName: secretNote, monthlyNet: 1000, vatRate: 19 },
+        overrideAccess: true,
+        context: { maintenanceSystem: true },
+      })
+    ).id
     foreign['enquiry-drafts'] = (
       await payload.create({
         collection: 'enquiry-drafts',
@@ -260,6 +270,7 @@ describe('REST API isolation', () => {
       payload.delete({ collection, id, ...system }).catch(() => undefined)
     await remove('customer-messages', foreign['customer-messages'])
     await remove('maintenance-enrollments', foreign['maintenance-enrollments'])
+    await remove('product-subscriptions', foreign['product-subscriptions'])
     await remove('invoices', foreign.invoices)
     await remove('bills', foreign.bills)
     await remove('orders', foreign.orders)
@@ -284,6 +295,7 @@ describe('REST API isolation', () => {
       'quote-requests',
       'customer-messages',
       'maintenance-enrollments',
+      'product-subscriptions',
     ] as const) {
       const own = await rest('GET', `/${collection}/${foreign[collection]}`, tokens.B)
       expect([collection, own.status]).toEqual([collection, 200])
@@ -351,6 +363,8 @@ describe('REST API isolation', () => {
         ['customer-messages', { customer: customerB.id, subject: 'X', body: 'X', status: 'sent' }],
         ['quote-requests', { customer: customerB.id, description: 'x'.repeat(30) }],
         ['maintenance-enrollments', { customer: customerA.id, monthlyNet: 1, title: 'X' }],
+        ['product-subscriptions', { customer: customerA.id, monthlyNet: 1, title: 'X', packageName: 'X' }],
+        ['trial-codes', { code: 'FREE', months: 12 }],
         ['form-submissions', { name: 'X', email: 'x@example.test', message: 'x'.repeat(20) }],
         ['enquiry-drafts', { enquiryCollection: 'quote-requests', enquiryId: 1 }],
         ['discount-codes', { code: 'FREE', percent: 50 }],
@@ -465,6 +479,8 @@ describe('REST API isolation', () => {
         `/orders/${foreign.orders}/manage-maintenance/cancel`,
         `/orders/${foreign.orders}/manage-maintenance/replacement`,
         `/maintenance-enrollments/${foreign['maintenance-enrollments']}/manage-maintenance/cancel`,
+        `/product-subscriptions/${foreign['product-subscriptions']}/manage-maintenance/cancel`,
+        `/product-subscriptions/${foreign['product-subscriptions']}/ready`,
         `/form-submissions/${foreign['form-submissions']}/reply/email`,
         `/customer-messages/${foreign['customer-messages']}/email`,
         `/globals/shop-settings/create-missing-invoices`,

@@ -31,11 +31,13 @@ export async function beginMaintenance(
   target: MaintenanceTarget,
   customer: string,
   returnUrl: string,
+  /** Where Stripe's back link leads; the return page by default. */
+  cancelUrl = returnUrl,
 ) {
-  const { offer, ref } = target
+  const { offer, ref, product } = target
   if (!offer || !target.canStart) return null
   const stored = target.billing ?? {}
-  const successUrl = `${returnUrl}?maintenance=return${ref.kind === 'enrollment' ? `&subscription=${ref.id}` : ''}`
+  const successUrl = `${returnUrl}?maintenance=return${ref.kind === 'order' ? '' : `&subscription=${ref.id}`}`
   if (stored.subscriptionId) {
     const current = await retrieveMaintenance(stripe, stored.subscriptionId)
     if (maintenanceIsOpen(current.status)) return null
@@ -49,7 +51,9 @@ export async function beginMaintenance(
   }
 
   const attempt = createHash('sha256')
-    .update(`${ref.kind === 'order' ? '' : 'enrollment:'}${ref.id}:${stored.sessionId ?? 'first'}`)
+    .update(
+      `${ref.kind === 'order' ? '' : `${ref.kind}:`}${ref.id}:${stored.sessionId ?? 'first'}${product ? `:${product.createdAt}` : ''}`,
+    )
     .digest('hex')
     .slice(0, 24)
   const metadata = {
@@ -69,7 +73,11 @@ export async function beginMaintenance(
       integration_identifier: 'rheino-maintenance-ylzsqmea',
       locale: target.locale,
       client_reference_id:
-        ref.kind === 'order' ? `maintenance-${ref.id}` : `maintenance-enrollment-${ref.id}`,
+        ref.kind === 'order'
+          ? `maintenance-${ref.id}`
+          : ref.kind === 'product'
+            ? `product-subscription-${ref.id}`
+            : `maintenance-enrollment-${ref.id}`,
       metadata,
       line_items: [
         {
@@ -84,12 +92,19 @@ export async function beginMaintenance(
       ],
       subscription_data: {
         metadata,
-        billing_cycle_anchor_config: { day_of_month: 1, hour: 0, minute: 0, second: 0 },
-        proration_behavior: 'create_prorations',
+        // Maintenance is billed on the first of the month; a product from the day it is paid for.
+        ...(product
+          ? product.trialDays
+            ? { trial_period_days: product.trialDays }
+            : {}
+          : {
+              billing_cycle_anchor_config: { day_of_month: 1, hour: 0, minute: 0, second: 0 },
+              proration_behavior: 'create_prorations' as const,
+            }),
         ...(taxRate ? { default_tax_rates: [taxRate] } : {}),
       },
       success_url: successUrl,
-      cancel_url: returnUrl,
+      cancel_url: cancelUrl,
     },
     { idempotencyKey: `rheino-maintenance-${attempt}` },
   )

@@ -30,6 +30,7 @@ import { default as default_b1b3648ac218fcb67782e8b9ab615ea8 } from '../../../co
 import { default as default_4a0ea1f11f2cb290e0606c95debbbd64 } from '../../../components/admin/bill-status-field'
 import { default as default_00bca8c998b47c28c8484550b5301d33 } from '../../../components/admin/invoice-download'
 import { default as default_306265488304e5f528eb504d2db01d6c } from '../../../components/admin/json-view'
+import { default as default_c8ada9dece7263a409f24a4dba271514 } from '../../../components/admin/product-controls'
 import { default as default_ccba2af11dcbec5f0a15be5aa8cc4e4f } from '../../../components/admin/second-factor'
 import { default as default_a6232babe7b3e5a3cd182bab0b4978bd } from '../../../components/admin/link-target-field'
 import { default as default_f8b4d1d69f2774fdffe4361f17e1eff9 } from '../../../components/admin/create-missing-invoices'
@@ -73,6 +74,7 @@ export const importMap = {
   "/components/admin/bill-status-field#default": default_4a0ea1f11f2cb290e0606c95debbbd64,
   "/components/admin/invoice-download#default": default_00bca8c998b47c28c8484550b5301d33,
   "/components/admin/json-view#default": default_306265488304e5f528eb504d2db01d6c,
+  "/components/admin/product-controls#default": default_c8ada9dece7263a409f24a4dba271514,
   "/components/admin/second-factor#default": default_ccba2af11dcbec5f0a15be5aa8cc4e4f,
   "/components/admin/link-target-field#default": default_a6232babe7b3e5a3cd182bab0b4978bd,
   "/components/admin/create-missing-invoices#default": default_f8b4d1d69f2774fdffe4361f17e1eff9,

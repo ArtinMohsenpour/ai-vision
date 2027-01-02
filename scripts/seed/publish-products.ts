@@ -4,6 +4,7 @@ import type { Payload, PayloadRequest } from 'payload'
 
 import { forgetEarlierUpload } from '../../src/lib/media-storage'
 import { productSeeds, tryOnImage } from './products'
+import { withRowIds } from './row-ids'
 
 const assets = fileURLToPath(new URL('../../src/migrations/assets/products/', import.meta.url))
 
@@ -50,7 +51,7 @@ export async function publishProducts(payload: Payload, req?: PayloadRequest) {
   const [german, english] = [productSeeds('de', image), productSeeds('en', image)]
   for (const [index, data] of german.entries()) {
     if (existing.has(data.slug)) continue
-    const { id } = await payload.create({
+    const saved = await payload.create({
       collection: 'products',
       locale: 'de',
       depth: 0,
@@ -59,10 +60,11 @@ export async function publishProducts(payload: Payload, req?: PayloadRequest) {
     })
     await payload.update({
       collection: 'products',
-      id,
+      id: saved.id,
       locale: 'en',
       depth: 0,
-      data: { ...english[index], _status: 'published' } as never,
+      // Packages are shared rows: the English update names the same ones.
+      data: { ...(withRowIds(saved, english[index]) as object), _status: 'published' } as never,
       req,
     })
   }

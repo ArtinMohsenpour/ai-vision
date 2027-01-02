@@ -362,10 +362,12 @@ export const Orders: CollectionConfig = {
           fields: [
             { name: 'serviceId', admin: { hidden: true }, type: 'number' },
             { name: 'serviceSlug', admin: { hidden: true }, type: 'text' },
+            // Set instead of the service for a product with a one-off price.
+            { name: 'productId', admin: { hidden: true }, type: 'number' },
             {
               type: 'row',
               fields: [
-                { name: 'serviceTitle', label: 'Service', type: 'text' },
+                { name: 'serviceTitle', label: 'Service or product', type: 'text' },
                 { name: 'baseName', label: 'Package', type: 'text' },
               ],
             },

@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { isAdmin, publishedOrAdmin } from '@/access'
 import { sectionsField } from '@/blocks/layouts'
 import { validateExternalURL } from '@/fields/link'
+import { productOrderingTab } from '@/fields/product-ordering'
 import { seoFields } from '@/fields/seo'
 import { slugField } from '@/fields/slug'
 import { indexNowProduct } from '@/hooks/indexnow'
@@ -54,7 +55,7 @@ export const Products: CollectionConfig = {
       required: true,
       defaultValue: 'preparing',
       options: [
-        { label: 'On request (has its own page)', value: 'available' },
+        { label: 'Available (has its own page)', value: 'available' },
         { label: 'In preparation (only on the overview)', value: 'preparing' },
       ],
       admin: { position: 'sidebar' },
@@ -148,6 +149,7 @@ export const Products: CollectionConfig = {
           ],
         },
         { label: 'Content', fields: [sectionsField()] },
+        productOrderingTab,
         { label: 'SEO', fields: seoFields },
       ],
     },

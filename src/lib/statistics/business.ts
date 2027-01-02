@@ -1,7 +1,7 @@
 import type { Payload, PayloadRequest, Where } from 'payload'
 
 import { stripeTestMode } from '@/lib/invoices/issue'
-import { enrollmentTarget, maintenanceIsOpen, orderTarget } from '@/lib/shop/maintenance'
+import { enrollmentTarget, maintenanceIsOpen, orderTarget, productTarget } from '@/lib/shop/maintenance'
 import { countByMonth, lastMonths, paymentsByMonth } from './months'
 
 export type MonthStatistics = {
@@ -26,8 +26,12 @@ export type BusinessStatistics = {
     bills: number
     /** Gross cents still due on sent bills. */
     billsAmount: number
+    /** Ordered products that are not marked as ready yet. */
+    productSetups: number
   }
   maintenance: { subscriptions: number; monthlyNet: number }
+  /** Running product subscriptions; `trials` of them are in their free months. */
+  products: { subscriptions: number; trials: number; monthlyNet: number }
   /** Until Stripe is live, the numbers include test payments. */
   testMode: boolean
 }
@@ -38,6 +42,11 @@ export const OPEN_WORK = {
   quoteRequests: { status: { in: ['new', 'in_review'] } },
   orders: { status: { equals: 'new' } },
   bills: { status: { equals: 'sent' }, paymentStatus: { in: ['unpaid', 'deposit_paid'] } },
+  productSetups: {
+    needsSetup: { equals: true },
+    readyAt: { exists: false },
+    'maintenanceBilling.status': { in: ['trialing', 'active'] },
+  },
 } satisfies Record<string, Where>
 
 const DAY = 24 * 60 * 60 * 1000
@@ -76,6 +85,7 @@ export async function loadBusinessStatistics(
     openBills,
     projectPlans,
     standalonePlans,
+    productPlans,
   ] = await Promise.all([
     payload.find({
       collection: 'customers',
@@ -114,6 +124,7 @@ export async function loadBusinessStatistics(
     }),
     payload.find({ collection: 'orders', where: subscribed, ...options }),
     payload.find({ collection: 'maintenance-enrollments', where: subscribed, ...options }),
+    payload.find({ collection: 'product-subscriptions', where: subscribed, ...options }),
   ])
 
   const testMode = stripeTestMode()
@@ -133,6 +144,11 @@ export async function loadBusinessStatistics(
     ...projectPlans.docs.map(orderTarget),
     ...standalonePlans.docs.map(enrollmentTarget),
   ].filter((plan) => maintenanceIsOpen(plan.billing?.status))
+  const runningProducts = productPlans.docs.filter(({ maintenanceBilling }) =>
+    maintenanceIsOpen(maintenanceBilling?.status),
+  )
+  const isTrial = ({ maintenanceBilling }: (typeof runningProducts)[number]) =>
+    maintenanceBilling?.status === 'trialing'
 
   return {
     months: months.map((month, index) => ({
@@ -149,10 +165,19 @@ export async function loadBusinessStatistics(
       orders: openOrders.totalDocs,
       bills: openBills.docs.length,
       billsAmount: openBills.docs.reduce((sum, bill) => sum + (bill.balanceDue ?? 0), 0),
+      productSetups: runningProducts.filter((record) => record.needsSetup && !record.readyAt).length,
     },
     maintenance: {
       subscriptions: plans.length,
       monthlyNet: plans.reduce((sum, plan) => sum + (plan.offer?.net ?? 0), 0),
+    },
+    products: {
+      subscriptions: runningProducts.length,
+      trials: runningProducts.filter(isTrial).length,
+      // Free months bring nothing in yet.
+      monthlyNet: runningProducts
+        .filter((record) => !isTrial(record))
+        .reduce((sum, record) => sum + (productTarget(record).offer?.net ?? 0), 0),
     },
     testMode,
   }
