@@ -11,6 +11,14 @@ export function siteOrigin() {
   return new URL(process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000').origin
 }
 
+/** The Cologne skyline, shown in link previews of pages without their own sharing image. */
+export const defaultShareImage = (alt: string) => ({
+  url: '/hero/rhine-services-share.jpg',
+  alt,
+  width: 1200,
+  height: 630,
+})
+
 const OG_LOCALES = { de: 'de_DE', en: 'en_GB' } as const
 
 type Seo =
