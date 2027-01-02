@@ -1,6 +1,6 @@
 import type { Payload } from 'payload'
 
-import type { MaintenanceEnrollment, Order } from '@/payload-types'
+import type { MaintenanceEnrollment, Order, ProductSubscription } from '@/payload-types'
 import { stripeClient } from './stripe'
 
 export type MaintenanceInvoice = {
@@ -19,9 +19,10 @@ export async function listMaintenanceInvoices(
   customer: number,
   orders: Order[],
   subscriptions: MaintenanceEnrollment[],
+  products: ProductSubscription[] = [],
 ): Promise<MaintenanceInvoice[]> {
   const stripe = stripeClient()
-  const records = [...orders, ...subscriptions]
+  const records = [...orders, ...subscriptions, ...products]
   if (!stripe || !records.some(({ maintenanceBilling }) => maintenanceBilling?.renewsAt)) return []
   const { stripeCustomerId } = await payload.findByID({
     collection: 'customers',
@@ -34,6 +35,7 @@ export async function listMaintenanceInvoices(
 
   // Only surface invoices for the maintenance records the caller could read as this customer.
   const enrollmentTitles = new Map(subscriptions.map((plan) => [String(plan.id), plan.title]))
+  const productTitles = new Map(products.map(({ id, title }) => [String(id), title]))
   const orderTitles = new Map(orders.map((order) => [String(order.id), order.snapshot]))
   const invoices: MaintenanceInvoice[] = []
   try {
@@ -42,9 +44,11 @@ export async function listMaintenanceInvoices(
       const snapshot = metadata?.maintenanceOrder
         ? orderTitles.get(metadata.maintenanceOrder)
         : null
-      const title = metadata?.maintenanceEnrollment
-        ? enrollmentTitles.get(metadata.maintenanceEnrollment)
-        : snapshot?.serviceTitle
+      const title = metadata?.productSubscription
+        ? productTitles.get(metadata.productSubscription)
+        : metadata?.maintenanceEnrollment
+          ? enrollmentTitles.get(metadata.maintenanceEnrollment)
+          : snapshot?.serviceTitle
       const url = invoice.hosted_invoice_url
       const status = (['paid', 'open', 'void', 'uncollectible'] as const).find(
         (state) => state === invoice.status,
@@ -53,14 +57,16 @@ export async function listMaintenanceInvoices(
         !title ||
         !url?.startsWith('https://invoice.stripe.com/') ||
         invoice.currency !== 'eur' ||
-        !status
+        !status ||
+        // Stripe writes an invoice over nothing when free months begin.
+        (metadata?.productSubscription && invoice.total === 0)
       )
         continue
       invoices.push({
         id: invoice.id,
         reference: invoice.number,
         title,
-        includesHosting: Boolean(snapshot?.hostingMonthly),
+        includesHosting: Boolean(snapshot?.hostingMonthly || metadata?.productSubscription),
         date: (invoice.status_transitions?.paid_at ?? invoice.created) * 1000,
         status,
         amount: invoice.total,

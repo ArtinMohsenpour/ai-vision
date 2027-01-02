@@ -161,7 +161,9 @@ const operations: [string, Record<Person, Result>, (person: Person) => Promise<R
   ['Read B’s maintenance offer', ownerAndAdmin, read('maintenance-enrollments')],
   ['Read a contact enquiry', adminOnly, read('form-submissions')],
   ['Read an AI reply draft', adminOnly, read('enquiry-drafts')],
+  ['Read B’s product subscription', ownerAndAdmin, read('product-subscriptions')],
   ['Read discount codes', adminOnly, read('discount-codes')],
+  ['Read free-month codes', adminOnly, read('trial-codes')],
   ['Read the security log', adminOnly, async (person) =>
     (await rest(person, 'GET', '/security-events?limit=1')) === 200 ? 'yes' : 'no'],
   ['Read the off switches', adminOnly, async (person) =>
@@ -188,6 +190,7 @@ const operations: [string, Record<Person, Result>, (person: Person) => Promise<R
   ['Change B’s bill', adminOnly, change('bills', { adminNotes: 'x' })],
   ['Change B’s quote request', adminOnly, change('quote-requests', { adminNotes: 'x' })],
   ['Change B’s invoice', only(), change('invoices', { amount: 1 })],
+  ['Change B’s product subscription', adminOnly, change('product-subscriptions', { adminNotes: 'x' })],
   ['Suspend B', adminOnly, async (person) => {
     // Customers may save their own profile, so look at the result, not at the status.
     await rest(person, 'PATCH', `/customers/${ids.customers}`, { suspended: true })
@@ -208,6 +211,8 @@ const operations: [string, Record<Person, Result>, (person: Person) => Promise<R
   ['Reply to an enquiry', adminOnly, cms(() => `/form-submissions/${ids['form-submissions']}/reply/external`)],
   ['Send a message email again', adminOnly, cms(() => `/customer-messages/${ids['customer-messages']}/email`)],
   ['Cancel B’s maintenance in the CMS', adminOnly, cms(() => `/orders/${ids.orders}/manage-maintenance/cancel`)],
+  ['Cancel B’s product in the CMS', adminOnly, cms(() => `/product-subscriptions/${ids['product-subscriptions']}/manage-maintenance/cancel`)],
+  ['Mark B’s product as ready', adminOnly, cms(() => `/product-subscriptions/${ids['product-subscriptions']}/ready`)],
   ['Create missing invoices', adminOnly, cms(() => '/globals/shop-settings/create-missing-invoices')],
   ['Ask for a new AI draft', adminOnly, cms(() => `/enquiry-drafts/retry/form-submissions/${ids['form-submissions']}`)],
   ['Remove an authenticator', adminOnly, cms(() => `/users/2147483000/reset-second-factor`)],
@@ -342,6 +347,19 @@ describe('permission matrix', () => {
         context: { maintenanceSystem: true },
       })
     ).id
+    ids['product-subscriptions'] = (
+      await payload.create({
+        collection: 'product-subscriptions',
+        data: { customer, title: 'Test', packageName: 'Test', monthlyNet: 1000, vatRate: 19 },
+        ...system,
+      })
+    ).id
+    ids['trial-codes'] = (
+      await payload.create({
+        collection: 'trial-codes',
+        data: { code: `MT${randomBytes(4).toString('hex').toUpperCase()}`, months: 3, usage: 'single', active: false, startsAt: now, endsAt: now },
+      })
+    ).id
     ids['form-submissions'] = (
       await payload.create({
         collection: 'form-submissions',
@@ -375,9 +393,10 @@ describe('permission matrix', () => {
       data: { orderingEnabled: previous.orderingEnabled, vatRate: previous.vatRate },
     })
     const mine = { customer: { in: Object.values(accounts).map(({ id }) => id) } }
-    for (const collection of ['customer-messages', 'maintenance-enrollments', 'invoices', 'bills', 'orders', 'quote-requests'] as CollectionSlug[])
+    for (const collection of ['customer-messages', 'maintenance-enrollments', 'product-subscriptions', 'invoices', 'bills', 'orders', 'quote-requests'] as CollectionSlug[])
       await payload.delete({ collection, where: mine, ...system })
     if (ids['discount-codes']) await payload.delete({ collection: 'discount-codes', id: ids['discount-codes'] })
+    if (ids['trial-codes']) await payload.delete({ collection: 'trial-codes', id: ids['trial-codes'] })
     if (service) await payload.delete({ collection: 'services', id: service.id })
     for (const collection of ['form-submissions', 'customers', 'users'] as const)
       await payload.delete({ collection, where: { email: { like: `-${stamp}@example.test` } } })

@@ -9,6 +9,7 @@ const iconPaths = {
   lock: 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 14v3',
   logout: 'M10 17l5-5-5-5m5 5H3m10-8h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5',
   projects: 'M3 7h7l2 2h9v10H3zM3 7V5h7l2 2h9v2',
+  products: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
   orders: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3',
   requests: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
   messages: 'M3 6h18v12H3zM3 7l9 6 9-6',

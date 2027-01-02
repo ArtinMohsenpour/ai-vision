@@ -3,8 +3,9 @@ import { NotFound, type Payload, type PayloadRequest } from 'payload'
 import type Stripe from 'stripe'
 
 import { authDatabase, authTransaction } from '@/lib/customer-auth/transaction'
-import type { MaintenanceEnrollment, Order } from '@/payload-types'
+import type { MaintenanceEnrollment, Order, ProductSubscription } from '@/payload-types'
 import { maintenanceCancellation } from './maintenance-calendar'
+import { trialDays } from './trial'
 
 export type Billing = NonNullable<Order['maintenanceBilling']>
 
@@ -46,7 +47,12 @@ export function maintenanceIsOpen(status?: string | null) {
 const stripeId = (value: string | { id: string } | null | undefined) =>
   typeof value === 'string' ? value : value?.id
 
-export type MaintenanceReference = { kind: 'order' | 'enrollment'; id: number }
+/**
+ * What a Stripe subscription belongs to: a project's maintenance (order), assigned or chosen
+ * maintenance (enrollment), or a product (src/collections/ProductSubscriptions.ts). All three share
+ * the locks, checkout, webhook and recovery in these files.
+ */
+export type MaintenanceReference = { kind: 'order' | 'enrollment' | 'product'; id: number }
 type MaintenanceOffer = { net: number; vatRate: 0 | 19; total: number }
 
 export type MaintenanceTarget = {
@@ -58,6 +64,8 @@ export type MaintenanceTarget = {
   offer: MaintenanceOffer | null
   canStart: boolean
   replaces?: MaintenanceReference | null
+  /** Products only: free days at the start; the month then runs from the day it ends. */
+  product?: { trialDays: number; createdAt: string }
 }
 
 export function standaloneOffer(
@@ -117,15 +125,37 @@ export function orderTarget(order: Order): MaintenanceTarget {
   }
 }
 
-export const maintenanceMetadataKey = (kind: MaintenanceReference['kind']) =>
-  kind === 'order' ? 'maintenanceOrder' : 'maintenanceEnrollment'
+export function productTarget(record: ProductSubscription): MaintenanceTarget {
+  const offer = standaloneOffer(record.monthlyNet, record.vatRate)
+  const status = record.maintenanceBilling?.status
+  return {
+    ref: { kind: 'product', id: record.id },
+    customerId: typeof record.customer === 'object' ? record.customer.id : record.customer,
+    billing: record.maintenanceBilling,
+    name: `${record.title} · ${record.packageName}`,
+    locale: record.checkoutLocale ?? 'de',
+    offer,
+    canStart: offer !== null && status !== 'canceled' && !maintenanceIsOpen(status),
+    product: {
+      trialDays: record.trialMonths ? trialDays(new Date(record.createdAt), record.trialMonths) : 0,
+      createdAt: record.createdAt,
+    },
+  }
+}
+
+const METADATA_KEYS = {
+  order: 'maintenanceOrder',
+  enrollment: 'maintenanceEnrollment',
+  product: 'productSubscription',
+} as const
+export const maintenanceMetadataKey = (kind: MaintenanceReference['kind']) => METADATA_KEYS[kind]
 
 export async function lockMaintenance(
   req: PayloadRequest,
   id: number,
   kind: MaintenanceReference['kind'] = 'order',
 ) {
-  const namespace = kind === 'order' ? 784521 : 784522
+  const namespace = { order: 784521, enrollment: 784522, product: 784525 }[kind]
   await authDatabase(req).execute(
     sql`SELECT pg_advisory_xact_lock(${namespace}::integer, ${id}::integer)`,
   )
@@ -142,6 +172,10 @@ export async function readMaintenance(
         await req.payload.findByID({ collection: 'maintenance-enrollments', ...options }),
       )
     }
+    if (ref.kind === 'product')
+      return productTarget(
+        await req.payload.findByID({ collection: 'product-subscriptions', ...options }),
+      )
     return orderTarget(await req.payload.findByID({ collection: 'orders', ...options }))
   } catch (error) {
     if (error instanceof NotFound) return null
@@ -154,9 +188,9 @@ export async function writeMaintenance(
   ref: MaintenanceReference,
   data: Billing,
 ) {
-  if (ref.kind === 'enrollment') {
+  if (ref.kind !== 'order') {
     await req.payload.update({
-      collection: 'maintenance-enrollments',
+      collection: ref.kind === 'product' ? 'product-subscriptions' : 'maintenance-enrollments',
       id: ref.id,
       data: { maintenanceBilling: data },
       req,
@@ -240,12 +274,18 @@ export async function retrieveOwnedSubscription(
     : null
 }
 
-export function maintenanceEndDate(subscription: Stripe.Subscription, now = new Date()) {
+/** When a cancellation made now takes effect: maintenance has a notice period, a product none. */
+export function maintenanceEndDate(
+  subscription: Stripe.Subscription,
+  now = new Date(),
+  kind: MaintenanceReference['kind'] = 'order',
+) {
   if (!maintenanceIsOpen(subscription.status)) return null
   if (subscription.cancel_at) return iso(subscription.cancel_at)
   const renewal = subscription.items.data[0]?.current_period_end
   if (subscription.cancel_at_period_end) return iso(renewal)
   if (!renewal || renewal * 1000 <= now.getTime()) return null
+  if (kind === 'product') return iso(renewal)
   return maintenanceCancellation(new Date(renewal * 1000), now).ends.toISOString()
 }
 
@@ -274,7 +314,7 @@ export async function endMaintenance(
   if (!stored?.subscriptionId) return false
   let subscription = await retrieveOwnedSubscription(stripe, target, customer)
   if (!subscription) return false
-  const ends = maintenanceEndDate(subscription, now)
+  const ends = maintenanceEndDate(subscription, now, target.ref.kind)
   if (!ends || ends !== expectedEnd) return false
   if (!subscription.cancel_at && !subscription.cancel_at_period_end) {
     subscription = await stripe.subscriptions.update(subscription.id, {

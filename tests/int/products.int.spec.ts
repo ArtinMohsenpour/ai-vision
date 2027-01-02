@@ -292,6 +292,7 @@ describe('products', () => {
     expect(productsOverviewData('en').sections).toHaveLength(productsOverviewData('de').sections.length)
     // The try-on does not prove a size yet, and "AI" is no selling point.
     const texts = JSON.stringify([productSeeds('de')[0], productSeeds('en')[0]])
+    expect(texts).toContain('Bis 1.000 Brillen')
     expect(texts).not.toMatch(/passgenau|millimetergenau|perfect fit|exact size|richtige Größe finden/i)
   })
 })

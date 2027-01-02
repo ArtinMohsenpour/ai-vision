@@ -621,6 +621,8 @@ export interface Config {
     bills: Bill;
     invoices: Invoice;
     'discount-codes': DiscountCode;
+    'product-subscriptions': ProductSubscription;
+    'trial-codes': TrialCode;
     'maintenance-plans': MaintenancePlan;
     'maintenance-enrollments': MaintenanceEnrollment;
     users: User;
@@ -636,6 +638,7 @@ export interface Config {
       orders: 'orders';
       quoteRequests: 'quote-requests';
       maintenanceSubscriptions: 'maintenance-enrollments';
+      productSubscriptions: 'product-subscriptions';
       directBills: 'bills';
       invoices: 'invoices';
       messages: 'customer-messages';
@@ -654,6 +657,9 @@ export interface Config {
       orders: 'orders';
       bills: 'bills';
     };
+    'trial-codes': {
+      subscriptions: 'product-subscriptions';
+    };
   };
   collectionsSelect: {
     services: ServicesSelect<false> | ServicesSelect<true>;
@@ -670,6 +676,8 @@ export interface Config {
     bills: BillsSelect<false> | BillsSelect<true>;
     invoices: InvoicesSelect<false> | InvoicesSelect<true>;
     'discount-codes': DiscountCodesSelect<false> | DiscountCodesSelect<true>;
+    'product-subscriptions': ProductSubscriptionsSelect<false> | ProductSubscriptionsSelect<true>;
+    'trial-codes': TrialCodesSelect<false> | TrialCodesSelect<true>;
     'maintenance-plans': MaintenancePlansSelect<false> | MaintenancePlansSelect<true>;
     'maintenance-enrollments': MaintenanceEnrollmentsSelect<false> | MaintenanceEnrollmentsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -1140,6 +1148,61 @@ export interface Product {
    * Add, reorder and reuse layouts. Columns stack in reading order on mobile. Each language has its own sections; English falls back to German until you add English sections.
    */
   sections?: (FullWidthSection | TwoColumnSection | ThreeColumnSection)[] | null;
+  ordering?: {
+    mode?: ('off' | 'order') | null;
+    /**
+     * Drag to reorder. Prices are net; VAT follows Shop settings.
+     */
+    packages?:
+      | {
+          /**
+           * For example "Up to 20 frames".
+           */
+          name?: string | null;
+          billing: 'monthly' | 'once';
+          /**
+           * Per month for a subscription, otherwise once. Changes apply to new orders only.
+           */
+          price?: number | null;
+          /**
+           * Shown on the order.
+           */
+          days?: number | null;
+          /**
+           * Optional. One short line about who this package suits.
+           */
+          description?: string | null;
+          includes?:
+            | {
+                text: string;
+                id?: string | null;
+              }[]
+            | null;
+          highlighted?: boolean | null;
+          /**
+           * Switch off to stop new orders. Running ones continue.
+           */
+          active?: boolean | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Optional line below the packages with a link to the contact form, for example "More than 1,000 frames? Write to us."
+     */
+    contactNote?: string | null;
+    /**
+     * Each customer gets them once per product. Give single customers more with a code under Sales & billing → Free-month codes.
+     */
+    trialMonths?: number | null;
+    /**
+     * The free months start again when you press "Ready" on the subscription. Until then the trial extends itself, so nobody pays before it works.
+     */
+    needsSetup?: boolean | null;
+    /**
+     * Shown on the order page, in the customer account and in the confirmation email. Say what you need from the customer.
+     */
+    nextSteps?: string | null;
+  };
   seo?: {
     /**
      * Optional. Falls back to the page title and the site name.
@@ -1327,6 +1390,14 @@ export interface Customer {
     totalDocs?: number;
   };
   /**
+   * Ordered by the customer on a product page.
+   */
+  productSubscriptions?: {
+    docs?: (number | ProductSubscription)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
    * Payment requests for quoted or extra work. Add a separate one if needed.
    */
   directBills?: {
@@ -1428,6 +1499,7 @@ export interface Order {
   snapshot: {
     serviceId?: number | null;
     serviceSlug?: string | null;
+    productId?: number | null;
     serviceTitle?: string | null;
     baseName?: string | null;
     basePrice?: number | null;
@@ -1963,6 +2035,101 @@ export interface DiscountCode {
   createdAt: string;
 }
 /**
+ * Created when a customer orders a product with a monthly package. Stripe collects the money. Press "Ready" once the product works for the customer.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-subscriptions".
+ */
+export interface ProductSubscription {
+  id: number;
+  customer: number | Customer;
+  product?: (number | null) | Product;
+  title: string;
+  packageName: string;
+  packageId?: string | null;
+  monthlyNet: number;
+  vatRate?: number | null;
+  trialMonths?: number | null;
+  trialCode?: (number | null) | TrialCode;
+  needsSetup?: boolean | null;
+  readyAt?: string | null;
+  reminderSentFor?: string | null;
+  termsAcceptedAt?: string | null;
+  checkoutLocale?: ('de' | 'en') | null;
+  /**
+   * Subscription and latest renewal status synchronized from Stripe.
+   */
+  maintenanceBilling?: {
+    sessionId?: string | null;
+    attempt?: string | null;
+    subscriptionId?: string | null;
+    plan?: ('basic' | 'plus') | null;
+    monthlyNet?: number | null;
+    authorizedAt?: string | null;
+    consentedAt?: string | null;
+    status?: string | null;
+    renewsAt?: string | null;
+    endsAt?: string | null;
+    invoiceStatus?: string | null;
+    invoiceUrl?: string | null;
+  };
+  /**
+   * For example the address of the customer’s website. Only you see them.
+   */
+  adminNotes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Free months for a new product subscription. Customers enter the code when ordering, or you send them a link that ends with ?code=THE-CODE.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "trial-codes".
+ */
+export interface TrialCode {
+  id: number;
+  /**
+   * Saved in capitals; customers may type any case.
+   */
+  code: string;
+  /**
+   * In total, not on top of the usual free month.
+   */
+  months: number;
+  /**
+   * Optional. Empty: works for every product with a subscription.
+   */
+  product?: (number | null) | Product;
+  usage: 'single' | 'unlimited';
+  /**
+   * From the start of this day (Berlin time).
+   */
+  startsAt: string;
+  /**
+   * Last day to order with it. The free months run on.
+   */
+  endsAt: string;
+  /**
+   * Who got the code. Only you see it.
+   */
+  note?: string | null;
+  /**
+   * Switch off to stop the code early.
+   */
+  active?: boolean | null;
+  /**
+   * Off, Scheduled, Running, Ended or Used.
+   */
+  status?: string | null;
+  subscriptions?: {
+    docs?: (number | ProductSubscription)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Updates to one customer, for example about their project. Sending emails the message and shows it in the customer’s account under Messages.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2237,6 +2404,14 @@ export interface PayloadLockedDocument {
         value: number | DiscountCode;
       } | null)
     | ({
+        relationTo: 'product-subscriptions';
+        value: number | ProductSubscription;
+      } | null)
+    | ({
+        relationTo: 'trial-codes';
+        value: number | TrialCode;
+      } | null)
+    | ({
         relationTo: 'maintenance-plans';
         value: number | MaintenancePlan;
       } | null)
@@ -2422,6 +2597,33 @@ export interface ProductsSelect<T extends boolean = true> {
   image?: T;
   imageNote?: T;
   sections?: T | {};
+  ordering?:
+    | T
+    | {
+        mode?: T;
+        packages?:
+          | T
+          | {
+              name?: T;
+              billing?: T;
+              price?: T;
+              days?: T;
+              description?: T;
+              includes?:
+                | T
+                | {
+                    text?: T;
+                    id?: T;
+                  };
+              highlighted?: T;
+              active?: T;
+              id?: T;
+            };
+        contactNote?: T;
+        trialMonths?: T;
+        needsSetup?: T;
+        nextSteps?: T;
+      };
   seo?:
     | T
     | {
@@ -2570,6 +2772,7 @@ export interface CustomersSelect<T extends boolean = true> {
   orders?: T;
   quoteRequests?: T;
   maintenanceSubscriptions?: T;
+  productSubscriptions?: T;
   directBills?: T;
   invoices?: T;
   messages?: T;
@@ -2730,6 +2933,7 @@ export interface OrdersSelect<T extends boolean = true> {
     | {
         serviceId?: T;
         serviceSlug?: T;
+        productId?: T;
         serviceTitle?: T;
         baseName?: T;
         basePrice?: T;
@@ -2970,6 +3174,63 @@ export interface DiscountCodesSelect<T extends boolean = true> {
   status?: T;
   orders?: T;
   bills?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-subscriptions_select".
+ */
+export interface ProductSubscriptionsSelect<T extends boolean = true> {
+  customer?: T;
+  product?: T;
+  title?: T;
+  packageName?: T;
+  packageId?: T;
+  monthlyNet?: T;
+  vatRate?: T;
+  trialMonths?: T;
+  trialCode?: T;
+  needsSetup?: T;
+  readyAt?: T;
+  reminderSentFor?: T;
+  termsAcceptedAt?: T;
+  checkoutLocale?: T;
+  maintenanceBilling?:
+    | T
+    | {
+        sessionId?: T;
+        attempt?: T;
+        subscriptionId?: T;
+        plan?: T;
+        monthlyNet?: T;
+        authorizedAt?: T;
+        consentedAt?: T;
+        status?: T;
+        renewsAt?: T;
+        endsAt?: T;
+        invoiceStatus?: T;
+        invoiceUrl?: T;
+      };
+  adminNotes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "trial-codes_select".
+ */
+export interface TrialCodesSelect<T extends boolean = true> {
+  code?: T;
+  months?: T;
+  product?: T;
+  usage?: T;
+  startsAt?: T;
+  endsAt?: T;
+  note?: T;
+  active?: T;
+  status?: T;
+  subscriptions?: T;
   updatedAt?: T;
   createdAt?: T;
 }

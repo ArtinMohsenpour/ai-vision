@@ -3,8 +3,8 @@ import type { Payload, PayloadRequest, RequiredDataFromCollectionSlug } from 'pa
 
 import { localizedPath } from '@/i18n/routing'
 import { authDatabase, authTransaction } from '@/lib/customer-auth/transaction'
-import { orderSelectionPath } from '@/lib/pages'
-import type { Customer, DiscountCode, Order, Service } from '@/payload-types'
+import { orderSelectionPath, productOrderPath } from '@/lib/pages'
+import type { Customer, DiscountCode, Order } from '@/payload-types'
 import { discountProblemError, type CheckoutError } from './checkout-state'
 import { orderingConfig, readShopSettings, vatRateOf } from './config'
 import type { DiscountTerms } from './discount'
@@ -28,6 +28,7 @@ import {
   unansweredQuestions,
   vatFor,
 } from './pricing'
+import { findProductPackage } from './product-packages'
 import type { StripeGateway } from './stripe'
 import {
   OfferChangedError,
@@ -35,6 +36,7 @@ import {
   type Charge,
   type MaintenancePlan,
   type MaintenanceQuote,
+  type OrderingConfig,
   type OrderQuote,
   type PaymentKind,
 } from './types'
@@ -43,6 +45,8 @@ export type CheckoutInput = { customer: Customer; locale: 'de' | 'en'; origin: s
   | {
       kind: 'new'
       slug: string
+      /** Set for a product with a one-off price; `slug` is then the product's. */
+      packageId?: string
       extraIds: string[]
       /** Defaults to "none". */
       maintenance?: MaintenancePlan
@@ -167,13 +171,40 @@ async function openSession(
   return { url: session.url }
 }
 
-async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, { kind: 'new' }>) {
-  if (!input.termsAccepted) return { error: 'termsRequired' } as const
-  const settings = await readShopSettings(deps.payload)
-  if (!settings.orderingEnabled) return { error: 'orderingClosed' } as const
+/** What is being bought, at today's published prices: a service, or one package of a product. */
+type Offer = {
+  slug: string
+  title: string
+  reference: { serviceId: number; serviceSlug: string } | { productId: number }
+  config: OrderingConfig
+}
 
+async function offerFor(
+  payload: Payload,
+  input: Extract<CheckoutInput, { kind: 'new' }>,
+): Promise<Offer | null> {
+  if (input.packageId !== undefined) {
+    const found = await findProductPackage(payload, input.slug, input.packageId, input.locale)
+    if (found?.entry.billing !== 'once') return null
+    const { product, entry } = found
+    return {
+      slug: product.slug,
+      title: product.title,
+      reference: { productId: product.id },
+      config: {
+        mode: 'order',
+        baseName: entry.name,
+        basePrice: entry.price,
+        baseDays: entry.days,
+        depositPercent: null,
+        questions: [],
+        extras: [],
+        maintenance: { basic: null, plus: null, plusHours: null },
+      },
+    }
+  }
   // Fresh published prices, never the website cache.
-  const { docs } = await deps.payload.find({
+  const { docs } = await payload.find({
     collection: 'services',
     where: { and: [{ slug: { equals: input.slug } }, { _status: { equals: 'published' } }] },
     draft: false,
@@ -184,7 +215,23 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
     limit: 1,
   })
   const service = docs[0]
-  if (!service) return { error: 'offerChanged' } as const
+  return service
+    ? {
+        slug: service.slug,
+        title: service.title,
+        reference: { serviceId: service.id, serviceSlug: service.slug },
+        config: orderingConfig(service),
+      }
+    : null
+}
+
+async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, { kind: 'new' }>) {
+  if (!input.termsAccepted) return { error: 'termsRequired' } as const
+  const settings = await readShopSettings(deps.payload)
+  if (!settings.orderingEnabled) return { error: 'orderingClosed' } as const
+
+  const offer = await offerFor(deps.payload, input)
+  if (!offer) return { error: 'offerChanged' } as const
   const now = deps.now?.() ?? new Date()
 
   // The code's dates now; whether a single-use code is still free is checked under a lock below.
@@ -204,7 +251,7 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
   let basicOffer: number | null
   let plusOffer: number | null
   try {
-    const config = orderingConfig(service)
+    const { config } = offer
     const answers = input.answers ?? {}
     quote = quoteOrder(config, input.extraIds, settings.vatRate, answers, terms)
     // A question the customer has not seen (added after the page loaded) counts as a change too.
@@ -251,9 +298,8 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
         }
       : {}),
     snapshot: {
-      serviceId: service.id,
-      serviceSlug: service.slug,
-      serviceTitle: service.title,
+      ...offer.reference,
+      serviceTitle: offer.title,
       baseName: quote.lines[0].title,
       basePrice: quote.lines[0].net,
       baseDays: quote.lines[0].days,
@@ -311,7 +357,7 @@ async function startNewOrder(deps: CheckoutDeps, input: Extract<CheckoutInput, {
         ? await createWithSingleUseCode(ready, input.customer.id, code, now, data, req)
         : await deps.payload.create({ collection: 'orders', data, req, ...system })
     if (!order) return { error: 'discountUsed' }
-    return openNewOrder(ready, input, order, quote, maintenance, service, req)
+    return openNewOrder(ready, input, order, quote, maintenance, offer, req)
   })
 }
 
@@ -372,13 +418,13 @@ function openNewOrder(
   order: Order,
   quote: OrderQuote,
   maintenance: MaintenanceQuote | null,
-  service: Service,
+  offer: Offer,
   req: PayloadRequest,
 ) {
   const kind: PaymentKind = quote.depositPercent ? 'deposit' : 'full'
   const charge = chargeFor(quote, kind, {
     orderNumber: order.number ?? `#${order.id}`,
-    serviceTitle: service.title,
+    serviceTitle: offer.title,
     ...chargeLabels(input.locale, quote.vatRate),
   })
   const extras = quote.lines.flatMap((line) => (line.kind === 'extra' && line.id ? [line.id] : []))
@@ -388,13 +434,15 @@ function openNewOrder(
     order,
     kind,
     charge,
-    orderSelectionPath(
-      service.slug,
-      extras,
-      maintenance?.plan ?? 'none',
-      Object.fromEntries(quote.answers.map((answer) => [answer.questionId, answer.answerId])),
-      quote.discount?.code ?? null,
-    ),
+    input.packageId
+      ? productOrderPath(offer.slug, { package: input.packageId, code: quote.discount?.code })
+      : orderSelectionPath(
+          offer.slug,
+          extras,
+          maintenance?.plan ?? 'none',
+          Object.fromEntries(quote.answers.map((answer) => [answer.questionId, answer.answerId])),
+          quote.discount?.code ?? null,
+        ),
     req,
   )
 }

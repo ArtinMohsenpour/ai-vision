@@ -17,7 +17,9 @@ test with `WRITE_PERMISSION_MATRIX=1`.
 | Read B’s maintenance offer | – | – | allowed | – | – | allowed |
 | Read a contact enquiry | – | – | – | – | – | allowed |
 | Read an AI reply draft | – | – | – | – | – | allowed |
+| Read B’s product subscription | – | – | allowed | – | – | allowed |
 | Read discount codes | – | – | – | – | – | allowed |
+| Read free-month codes | – | – | – | – | – | allowed |
 | Read the security log | – | – | – | – | – | allowed |
 | Read the off switches | – | – | – | – | – | allowed |
 | Read an admin account | – | – | – | – | – | allowed |
@@ -28,12 +30,15 @@ test with `WRITE_PERMISSION_MATRIX=1`.
 | Change B’s bill | – | – | – | – | – | allowed |
 | Change B’s quote request | – | – | – | – | – | allowed |
 | Change B’s invoice | – | – | – | – | – | – |
+| Change B’s product subscription | – | – | – | – | – | allowed |
 | Suspend B | – | – | – | – | – | allowed |
 | Turn an off switch | – | – | – | – | – | allowed |
 | Create an admin | – | – | – | – | – | allowed |
 | Reply to an enquiry | – | – | – | – | – | allowed |
 | Send a message email again | – | – | – | – | – | allowed |
 | Cancel B’s maintenance in the CMS | – | – | – | – | – | allowed |
+| Cancel B’s product in the CMS | – | – | – | – | – | allowed |
+| Mark B’s product as ready | – | – | – | – | – | allowed |
 | Create missing invoices | – | – | – | – | – | allowed |
 | Ask for a new AI draft | – | – | – | – | – | allowed |
 | Remove an authenticator | – | – | – | – | – | allowed |

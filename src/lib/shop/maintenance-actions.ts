@@ -40,7 +40,10 @@ export async function submitMaintenance(
   const unavailable = { error: 'unavailable' } as const
   if ((locale !== 'de' && locale !== 'en') || !Number.isInteger(id) || id < 1 || id > 2147483647)
     return unavailable
-  if (kind !== 'order' && kind !== 'enrollment' && kind !== 'catalog') return unavailable
+  if (kind !== 'order' && kind !== 'enrollment' && kind !== 'product' && kind !== 'catalog')
+    return unavailable
+  // A product starts on its order page only (product-actions.ts).
+  if (kind === 'product' && operation !== 'cancel' && operation !== 'portal') return unavailable
   if (
     kind === 'catalog'
       ? operation !== 'subscribe'
@@ -58,7 +61,12 @@ export async function submitMaintenance(
   const stripe = stripeClient()
   const gateway = stripeGateway()
   if (!stripe || !gateway || !process.env.STRIPE_WEBHOOK_SECRET) return unavailable
-  const detailPath = kind === 'order' ? `/account/orders/${id}` : '/account/payments'
+  const detailPath =
+    kind === 'order'
+      ? `/account/orders/${id}`
+      : kind === 'product'
+        ? '/account/products'
+        : '/account/payments'
   const path = localizedPath(locale, detailPath)
   let redirectTo: string | null
   try {

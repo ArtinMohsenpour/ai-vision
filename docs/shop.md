@@ -82,6 +82,25 @@ Paying: `/account/payments/<id>` shows **Pay €X** with the AGB checkbox while 
 
 The note under the totals follows the bill's own VAT, which is frozen when it is sent: the **Price note** from Shop settings while the shop still charges that rate, otherwise a fixed text for the bill's rate ("No VAT charged (small business, § 19 UStG)." or "All prices net plus 19% VAT."); reverse charge bills keep the reverse-charge note. A cancelled bill says it is cancelled; if money arrived on it anyway, the page and the "Payment received" email tell the customer it will be refunded.
 
+## Products
+
+Products (`docs/cms.md`) can be ordered online like services: log in, choose a package, pay through Stripe. Open **Pages → Product pages → (product) → Ordering** and choose **Order online**.
+
+- **Packages** (up to six): name, price (net), a short line, included points, and how it is paid. **Every month** starts a subscription; **Once** becomes a normal order with its invoice, work status and discount codes. Prices of running subscriptions never change when you edit a package.
+- **Free months** apply to subscriptions, once per customer and product. The customer enters a payment method at the start; Stripe collects after the free time.
+- **We set it up first:** for a product that only works once you have done something, like the glasses try-on. The free months start again when you press **Ready** on the subscription. If you have not pressed it three days before they end, they extend themselves by one month and you get an email. So nobody pays before it works. The one exception: a customer who cancelled and comes back has no second free time and pays at once; the email to you says so.
+- **What happens after the order** is shown on the order page, in the account and in the confirmation email. Say there what you need from the customer.
+
+**Free-month codes** (**Sales & billing → Free-month codes**) give a new customer more free months, for example three instead of one for a shop you visited. The months are the total, not extra. A code works for **one customer** or for any number until its end date, and for one product or all. Customers type it on the order page, or you send a link: `/produkte/<slug>/order?code=THE-CODE`. Discount codes are separate and never touch subscriptions.
+
+**Product subscriptions** lists who ordered what. The price, package and free months were agreed at checkout and cannot be edited; **Ready** and **Cancel for the customer** are buttons, notes are yours. The same customer can have one running subscription per product. A record that stays **checkout** or **expired** is an unfinished order. Statistics shows ordered products still to set up and the monthly amount.
+
+**What customers see:** packages on the product page, `/produkte/<slug>/order`, and **Mein Konto → Meine Produkte** (`/account/products`) with the state, the next payment, **change package** (at once; Stripe settles the difference with the next payment) and **cancel** (to the end of the paid month or the free time, no notice period). Stripe's invoices appear under Payments. Emails: order confirmed, ready, free time ends in three days.
+
+While online ordering is closed in Shop settings, prices still show and the buttons lead to the contact form.
+
+Code: `src/fields/product-ordering.ts`, `src/collections/ProductSubscriptions.ts`, `src/collections/TrialCodes.ts`, `src/lib/shop/product-*.ts`, `trial.ts`, `trial-codes.ts`; the Stripe part is shared with maintenance (`maintenance*.ts`, kind `product`). Tests: `tests/int/product-orders.int.spec.ts`, `tests/e2e/product-orders.e2e.spec.ts`.
+
 ## Discount codes
 
 **Shop → Discount codes** holds percentage discounts for online orders and bills. Maintenance plans, hosting and other recurring prices are never discounted.
@@ -155,7 +174,7 @@ Customers can subscribe to standalone maintenance in **My account → Payments �
 - The customer accepts recurring billing on the order page and authorizes their selected payment method at Stripe Checkout. Stripe bills the remaining days of the first month and renews on the first of each month. The monthly price uses the order’s agreed maintenance amount and VAT rate. Review the German VAT treatment for cross-border or previously agreed orders before enabling automatic maintenance for them.
 - To skip a month, cancel before midnight in Berlin at the start of the day 14 calendar days before that month. For December, the cutoff is the start of November 17. Requests after the cutoff stop billing at the following month boundary. The account shows the effective date before confirmation. The Stripe portal handles invoices and payment methods. Customers schedule cancellation in Rheino so the same notice rule applies.
 - Enable cards and eligible SEPA Direct Debit in Stripe's payment method settings. PayPal can appear once Stripe enables recurring PayPal for the account. In Stripe Billing configure payment-failure and authorization emails and recovery, and keep SEPA debit notification emails enabled. The site displays Stripe’s latest invoice status.
-- Extend the existing webhook endpoint and local Stripe listener with `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.finalized`, `invoice.paid`, `invoice.payment_failed`, `invoice.payment_action_required`, `invoice.voided`, `invoice.marked_uncollectible`, `charge.dispute.created`, and `radar.early_fraud_warning.created`. Keep the events listed below, including `charge.refunded`. Stripe controls renewal timing. The app does not run a billing job.
+- Extend the existing webhook endpoint and local Stripe listener with `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.trial_will_end`, `invoice.finalized`, `invoice.paid`, `invoice.payment_failed`, `invoice.payment_action_required`, `invoice.voided`, `invoice.marked_uncollectible`, `charge.dispute.created`, and `radar.early_fraud_warning.created`. Keep the events listed below, including `charge.refunded`. Stripe controls renewal timing. The app does not run a billing job.
 - Check **Orders → Automatic maintenance and hosting billing** in the CMS or use Stripe Dashboard for the complete invoice history. For customers already billed manually, coordinate the switch to prevent two invoices for the same month.
 
 ## Stripe test setup
@@ -167,7 +186,7 @@ Stripe stays in test mode until the business registration. Live keys are refused
 
    ```bash
    stripe listen \
-     --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,charge.refunded,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.finalized,invoice.paid,invoice.payment_failed,invoice.payment_action_required,invoice.voided,invoice.marked_uncollectible,charge.dispute.created,radar.early_fraud_warning.created \
+     --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,charge.refunded,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.trial_will_end,invoice.finalized,invoice.paid,invoice.payment_failed,invoice.payment_action_required,invoice.voided,invoice.marked_uncollectible,charge.dispute.created,radar.early_fraud_warning.created \
      --forward-to localhost:3000/api/stripe/webhook
    ```
 

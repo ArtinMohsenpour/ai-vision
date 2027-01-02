@@ -96,7 +96,14 @@ export default async function AccountPaymentsPage({
       (!maintenanceBilling?.status ||
         ['checkout', 'expired', 'incomplete_expired'].includes(maintenanceBilling.status)),
   )
-  const renewals = await listMaintenanceInvoices(payload, user.id, orders.docs, subscriptions.docs)
+  const products = await payload.find({ ...own, collection: 'product-subscriptions' })
+  const renewals = await listMaintenanceInvoices(
+    payload,
+    user.id,
+    orders.docs,
+    subscriptions.docs,
+    products.docs,
+  )
   return (
     <PortalShell section="payments" user={user} locale={locale}>
       <PortalBills

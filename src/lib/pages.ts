@@ -34,6 +34,17 @@ export const servicePath = (slug: string) => `/services/${slug}`
 
 export const productPath = (slug: string) => `/products/${slug}`
 
+/** The order page of a product, optionally with a package and a code already chosen. */
+export function productOrderPath(
+  slug: string,
+  chosen: { package?: string | null; code?: string | null } = {},
+) {
+  const query = (['package', 'code'] as const)
+    .flatMap((key) => (chosen[key] ? [`${key}=${encodeURIComponent(chosen[key])}`] : []))
+    .join('&')
+  return `/products/${slug}/order${query ? `?${query}` : ''}`
+}
+
 /** The contact form, already set to an enquiry about this product. */
 export const productEnquiryPath = (slug: string) => `/contact?product=${slug}#contact-form`
 

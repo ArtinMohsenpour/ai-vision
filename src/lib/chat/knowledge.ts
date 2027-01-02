@@ -15,6 +15,7 @@ import {
   type WebsiteLocale,
 } from '@/lib/pages'
 import { offerView } from '@/lib/shop/offer'
+import { productOffer } from '@/lib/shop/product-packages'
 import { WEBSITE_CACHE_BUILD, WEBSITE_CACHE_SECONDS, WEBSITE_CACHE_TAG } from '@/lib/website/cache'
 import { contactEmail, telegramUsername, telephoneHref, whatsappNumber } from '@/lib/website/contact'
 import { faqEntries, sectionId } from '@/lib/website/faq'
@@ -222,6 +223,15 @@ const loadPassages = unstable_cache(
     for (const product of products.filter(({ seo }) => !seo?.noIndex)) {
       const available = product.state === 'available'
       const path = href(available ? productPath(product.slug) : '/products')
+      const offer = productOffer(product, settings)
+      const prices = offer?.packages.map(({ name, description, price, billing }) =>
+        [
+          `${name}: ${currency.format(price / 100)}${offer.vatRate ? (de ? ' netto' : ' excluding VAT') : ''} ${billing === 'monthly' ? (de ? 'pro Monat' : 'per month') : de ? 'einmalig' : 'one-off'}`,
+          description,
+        ]
+          .filter(Boolean)
+          .join('. '),
+      )
       passages.push({
         title: `${de ? 'Produkt' : 'Product'} · ${product.title}`,
         href: path,
@@ -229,7 +239,15 @@ const loadPassages = unstable_cache(
           product.audience,
           product.headline,
           product.summary,
-          available
+          ...(prices ?? []),
+          offer?.trialMonths
+            ? de
+              ? `Kostenlos testen: ${offer.trialMonths} ${offer.trialMonths === 1 ? 'Monat' : 'Monate'}. Danach monatlich kündbar.`
+              : `Free trial: ${offer.trialMonths} ${offer.trialMonths === 1 ? 'month' : 'months'}. Cancel any month after that.`
+            : null,
+          offer
+            ? offer.contactNote
+            : available
             ? de
               ? 'Preis auf Anfrage über das Kontaktformular.'
               : 'Price on request through the contact form.'

@@ -11,14 +11,21 @@ import {
   retrieveMaintenance,
   writeMaintenance,
 } from './maintenance'
+import { productTrialEnding } from './product-trial'
 import { stripeClient } from './stripe'
 
 function stripeMaintenanceReference(
   metadata?: Stripe.Metadata | null,
 ): MaintenanceReference | null {
-  const id = metadata?.maintenanceEnrollment ?? metadata?.maintenanceOrder
+  const id =
+    metadata?.productSubscription ?? metadata?.maintenanceEnrollment ?? metadata?.maintenanceOrder
   if (!id || !/^\d{1,10}$/.test(id) || Number(id) < 1 || Number(id) > 2147483647) return null
-  return { kind: metadata?.maintenanceEnrollment ? 'enrollment' : 'order', id: Number(id) }
+  const kind = metadata?.productSubscription
+    ? 'product'
+    : metadata?.maintenanceEnrollment
+      ? 'enrollment'
+      : 'order'
+  return { kind, id: Number(id) }
 }
 
 type LegacyInvoice = Stripe.Invoice & {
@@ -70,8 +77,16 @@ export async function applyMaintenanceEvent(req: PayloadRequest, event: Stripe.E
   if (checkout) return syncMaintenanceCheckout(stripe, req, target, checkout)
   if (!subscriptionId || (stored.subscriptionId && stored.subscriptionId !== subscriptionId))
     return false
-  const subscription = await retrieveMaintenance(stripe, subscriptionId)
+  let subscription: Stripe.Subscription = await retrieveMaintenance(stripe, subscriptionId)
   if (subscription.metadata.maintenanceAttempt !== stored.attempt) return false
+  if (ref.kind === 'product' && event.type === 'customer.subscription.trial_will_end')
+    subscription = await productTrialEnding(
+      stripe,
+      req,
+      ref.id,
+      subscription,
+      (event.data.object as Stripe.Subscription).trial_end,
+    )
   await writeMaintenance(req, ref, maintenanceProjection(subscription, stored, event))
   return true
 }

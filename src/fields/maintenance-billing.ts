@@ -2,11 +2,15 @@ import type { GroupField } from 'payload'
 
 import { isAdminField } from '@/access'
 
-export function maintenanceBillingField(): GroupField {
+/** `controls`: replacement offers and cancellation with notice; products have their own. */
+export function maintenanceBillingField({
+  label = 'Automatic maintenance and hosting billing',
+  controls = true,
+}: { label?: string; controls?: boolean } = {}): GroupField {
   const admin = { readOnly: true }
   return {
     name: 'maintenanceBilling',
-    label: 'Automatic maintenance and hosting billing',
+    label,
     type: 'group',
     admin: { description: 'Subscription and latest renewal status synchronized from Stripe.' },
     fields: [
@@ -22,11 +26,15 @@ export function maintenanceBillingField(): GroupField {
       { name: 'endsAt', type: 'date', admin },
       { name: 'invoiceStatus', type: 'text', admin },
       { name: 'invoiceUrl', type: 'text', admin },
-      {
-        name: 'maintenanceControls',
-        type: 'ui',
-        admin: { components: { Field: '/components/admin/maintenance-controls' } },
-      },
+      ...(controls
+        ? [
+            {
+              name: 'maintenanceControls',
+              type: 'ui' as const,
+              admin: { components: { Field: '/components/admin/maintenance-controls' } },
+            },
+          ]
+        : []),
     ],
   }
 }

@@ -5,7 +5,10 @@ import { isPublicMedia, ResponsiveImage } from '@/components/site/media-image'
 import { DemoLink } from '@/components/site/product-page'
 import { Link } from '@/i18n/navigation'
 import { productEnquiryPath, productPath, type WebsiteLocale } from '@/lib/pages'
+import { productOffer } from '@/lib/shop/product-packages'
+import { loadShopSettings } from '@/lib/website/load'
 import type { Product } from '@/payload-types'
+import { productPriceLine } from './product-packages'
 
 /**
  * Every published product, one below the other. An available one leads to its page; one in
@@ -19,7 +22,18 @@ export async function ProductList({
   products: Product[]
   locale: WebsiteLocale
 }) {
-  const t = await getTranslations({ locale, namespace: 'Products' })
+  const [t, settings] = await Promise.all([
+    getTranslations({ locale, namespace: 'Products' }),
+    loadShopSettings(locale),
+  ])
+  const prices = new Map(
+    await Promise.all(
+      products.map(async (product) => {
+        const offer = productOffer(product, settings)
+        return [product.id, offer && (await productPriceLine(offer, locale))] as const
+      }),
+    ),
+  )
   if (!products.length)
     return <p className="pb-16 text-center text-muted">{t('empty')}</p>
   return (
@@ -79,6 +93,14 @@ export async function ProductList({
                   <p className="mt-3 max-w-2xl leading-relaxed text-pretty text-muted">
                     {product.summary}
                   </p>
+                  {prices.get(product.id) && (
+                    <p data-product-price="" className="mt-4 text-sm">
+                      <span className="font-semibold">{prices.get(product.id)?.price}</span>
+                      {prices.get(product.id)?.trial && (
+                        <span className="text-muted"> · {prices.get(product.id)?.trial}</span>
+                      )}
+                    </p>
+                  )}
                   <div className="mt-auto flex flex-wrap items-center gap-3 pt-7">
                     {available ? (
                       <>
